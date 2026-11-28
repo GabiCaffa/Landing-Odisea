@@ -2350,7 +2350,13 @@ tiene un millón de caras.
     derecha. `lisoft-horizontal.png` (1200×391, la misma medida que la de Ferant) y
     `lisoft-cuadrado.png` (560×586, ícono con la palabra abajo, la proporción del panel),
     armados del proyecto de logo que pasó el autor y **aplanados sobre blanco** por la
-    trampa de arriba. Sólo está en la Plaza, como Ferant; el Golf no tiene lonas.
+    trampa de arriba.
+  - **En el Golf, sólo Lisoft** (pedido del autor; Ferant no está ahí): 6 lonas sobre la
+    media sombra, mirando hacia adentro —dos en la pared oeste de General, dos en la este,
+    y dos en la pista electrónica (fondo y derecha)— y un panel cuadrado a cada costado del
+    escenario. Van medio metro hacia adentro de la valla para no pegarse a la tela. En la
+    pared oeste se esquivan la barra (y≈305 del mapa) y los baños de adentro (y≈432): la
+    primera versión quedaba escondida detrás de la barra.
 
 ### El brillo de las luces y la luz de ambiente (`postproceso.ts`, sin archivos)
 

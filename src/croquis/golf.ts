@@ -80,6 +80,37 @@ const piezas: Pieza[] = [
   { tipo: "contenedor", ...en(150, 222) },
   { tipo: "bandera", ...en(92, 732) },
   { tipo: "bandera", ...en(284, 732) },
+  // Sponsor: Lisoft. Lonas sobre la media sombra del perímetro, mirando hacia
+  // adentro (rot 0 mira al sur, 90 al este, -90 al oeste), y un panel a cada
+  // costado del escenario.
+  ...[
+    // Sobre la pared oeste, esquivando la barra (y≈305) y los baños de adentro (y≈432).
+    { ...en(60, 268), rot: 90 },
+    { ...en(60, 362), rot: 90 },
+    { ...en(225, 270), rot: -90 },
+    { ...en(225, 400), rot: -90 },
+    { ...en(406, 314), rot: 0 },
+    { ...en(445, 360), rot: -90 },
+  ].map(({ x, z, rot }) => ({
+    tipo: "lona" as const,
+    // Medio metro hacia adentro de la valla, para no pegarse a la tela.
+    x: x + Math.sin((rot * Math.PI) / 180) * 0.5,
+    z: z + Math.cos((rot * Math.PI) / 180) * 0.5,
+    rot,
+    largo: 4.3,
+    alto: 1.4,
+    altura: 0.35,
+    imagen: "/sponsors/lisoft-horizontal.png",
+  })),
+  ...[-1, 1].map((lado) => ({
+    tipo: "lona" as const,
+    x: en(140, 272).x + lado * 13.5,
+    z: en(140, 272).z + 3,
+    largo: 2.6,
+    alto: 2.72,
+    altura: 3.2,
+    imagen: "/sponsors/lisoft-cuadrado.png",
+  })),
 ];
 
 const golf: Predio = {
