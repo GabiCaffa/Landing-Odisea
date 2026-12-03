@@ -2232,13 +2232,36 @@ const PendingBadge = () => (
 
 // Botonera de acciones de una entrega. Compartida por las tarjetas (mobile) y la
 // tabla (desktop) para no duplicar la lógica.
-/** Cuándo, cuánto y cómo se devolvió (v50). Sólo en las devueltas. */
-const InfoDevolucion = ({ d, moneda }: { d: TicketDelivery; moneda: Moneda }) =>
+/**
+ * Cuándo, cuánto y cómo se devolvió (v50), y si está el comprobante (v51).
+ * Sólo en las devueltas. Tocar el comprobante abre la devolución para verlo,
+ * agregarlo o corregir el monto y la nota.
+ */
+const InfoDevolucion = ({
+  d,
+  moneda,
+  onAbrir,
+}: {
+  d: TicketDelivery;
+  moneda: Moneda;
+  onAbrir: (d: TicketDelivery) => void;
+}) =>
   d.status === "devuelto" ? (
     <p className="text-xs text-destructive">
       Devuelta{d.refundedAt ? ` el ${formatEventDate(d.refundedAt.slice(0, 10))}` : ""}
       {d.refundAmount != null ? ` · ${fmtMoney(d.refundAmount, moneda)}` : ""}
       {d.refundNote ? ` · ${d.refundNote}` : ""}
+      {" · "}
+      <button
+        type="button"
+        onClick={() => onAbrir(d)}
+        className={`inline-flex min-h-[28px] items-center gap-1 font-semibold underline underline-offset-2 ${
+          d.refundReceiptPath ? "text-foreground" : "text-amber-600"
+        }`}
+      >
+        <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+        {d.refundReceiptPath ? "Ver comprobante" : "Falta el comprobante"}
+      </button>
     </p>
   ) : null;
 
@@ -2656,7 +2679,8 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     setBorrandoLote(true);
     const r = await borrarVentas(elegidas, (id) => {
       const d = deliveries.find((x) => x.id === id);
-      return d ? comprobantes(d).map((c) => c.path) : [];
+      // Los de pago (v45) y el de la devolución (v51).
+      return d ? [...comprobantes(d).map((c) => c.path), ...(d.refundReceiptPath ? [d.refundReceiptPath] : [])] : [];
     });
     setBorrandoLote(false);
     await reload();
@@ -2781,6 +2805,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     if (!result.ok) return toast.error(result.error ?? "No se pudo eliminar");
     // Borrar la fila no borra el archivo del bucket (misma lección que v17).
     for (const c of comprobantes(d)) await removeComprobante(c.path);
+    if (d.refundReceiptPath) await removeComprobante(d.refundReceiptPath);
     await reload();
     toast.success("Cliente eliminado");
   };
@@ -3025,7 +3050,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                     )}
                     {d.phone && <p className="font-mono">{formatPhoneDisplay(d.phone)}</p>}
                     <ComentarioVenta d={d} />
-                    <InfoDevolucion d={d} moneda={monedaDeVenta(d)} />
+                    <InfoDevolucion d={d} moneda={monedaDeVenta(d)} onAbrir={setDevolviendo} />
                     {statusFilter === "sent" && d.sentAt && (
                       <p>Enviada el {formatEventDate(d.sentAt.slice(0, 10))}</p>
                     )}
@@ -3091,7 +3116,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                           <PedidoInfo d={d} />
                         </div>
                         <ComentarioVenta d={d} />
-                    <InfoDevolucion d={d} moneda={monedaDeVenta(d)} />
+                    <InfoDevolucion d={d} moneda={monedaDeVenta(d)} onAbrir={setDevolviendo} />
                       </Td>
                       <Td>
                         <p className="text-xs font-mono">{d.email}</p>

@@ -36,7 +36,13 @@ export function CampoComprobante({
   valor,
   onChange,
   onVer,
+  etiqueta = "Comprobante",
+  ayuda = "En WhatsApp Web: click derecho en la imagen → Copiar imagen. También podés arrastrarlo o tocar acá para elegirlo.",
 }: {
+  /** Título del campo. */
+  etiqueta?: string;
+  /** Texto chico del recuadro vacío. */
+  ayuda?: string;
   valor: ComprobanteValor | null;
   /** Se llama con el archivo YA subido, o con `null` al quitarlo. */
   onChange: (valor: ComprobanteValor | null) => void;
@@ -91,7 +97,7 @@ export function CampoComprobante({
   return (
     <div>
       <span className="mb-2 block text-xs uppercase tracking-[0.2em] text-muted-foreground">
-        Comprobante
+        {etiqueta}
       </span>
 
       {valor ? (
@@ -170,10 +176,7 @@ export function CampoComprobante({
           <span className="font-semibold">
             {subiendo ? "Subiendo…" : "Pegá el comprobante con Ctrl+V"}
           </span>
-          <span className="text-xs text-muted-foreground">
-            En WhatsApp Web: click derecho en la imagen → Copiar imagen. También podés arrastrarlo
-            o tocar acá para elegirlo.
-          </span>
+          <span className="text-xs text-muted-foreground">{ayuda}</span>
         </button>
       )}
 

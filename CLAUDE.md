@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2540,6 +2540,32 @@ Para ver qué quedó en la base de Falsa Boda (SQL Editor, no cambia nada):
     from public.ticket_deliveries
     where event_id = (select id from public.events where slug = 'falsa-boda')
     group by status;
+
+> **Resultado en la base (03/12/2026):** 2 por enviar ($2.200) y 11 enviadas ($19.200);
+> ninguna por confirmar. Las por enviar estaban; no se sabe si hubo por confirmar que se
+> borraron antes de v50.
+
+**v51 — Comprobante de la devolución.** En el modal de "Devolver" se adjunta la captura o
+el PDF de la transferencia que se le hizo al cliente (Ctrl+V, arrastrar o elegir, con el
+mismo `CampoComprobante` de Cargar ventas, que ahora acepta `etiqueta` y `ayuda`). Va en
+`ticket_deliveries.refund_receipt_path`, en el bucket privado `comprobantes` (URL firmada
+de 5 min).
+
+- **Columna aparte y no una fila de `delivery_receipts`** (v45): ésos son los pagos que
+  ENTRARON, y la plata que salió no se puede mezclar con lo cobrado.
+- En **Devueltas**, cada venta dice "Ver comprobante" o, en ámbar, "Falta el comprobante".
+  Las dos abren la misma devolución, ya cargada, para verlo, agregarlo, cambiarlo o
+  corregir el monto y la nota (botón "Guardar", sin cambiar el estado).
+- **Deshacer la devolución NO borra el comprobante** (el trigger de v50 no toca esta
+  columna): es la prueba de una transferencia real. Si se vuelve a devolver, sigue ahí.
+- Se sube al elegirlo. Lo subido que no se guarda se borra al cerrar; el que se reemplaza o
+  se quita se borra **después** de guardar, para no perder la prueba si el guardado falla.
+  Borrar la venta borra también este archivo.
+- **Sin v51 corrida**, una devolución sin comprobante se guarda igual (la columna sólo viaja
+  si se tocó); con comprobante, el error dice que falta la migración.
+- Probado: la migración en pglite (5 chequeos: dos corridas, guardar, cambiar, deshacer no
+  lo borra) y el modal en navegador con Storage simulado (pegar, reemplazar, cancelar,
+  quitar). **No probado con el panel logueado ni subiendo a Storage de verdad.**
 
 ### Ganadores destacados al cerrar la votación (v42)
 
