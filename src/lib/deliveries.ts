@@ -91,6 +91,8 @@ export interface TicketDelivery {
   refundAmount?: number;
   refundNote?: string;
   refundFrom?: DeliveryStatus;
+  /** Comprobante de la transferencia de la devolución (v51). */
+  refundReceiptPath?: string;
 }
 
 /** Campos editables al crear/actualizar una entrega. */
@@ -161,6 +163,7 @@ function fromDb(row: any): TicketDelivery {
     refundAmount: row.refund_amount != null ? Number(row.refund_amount) : undefined,
     refundNote: row.refund_note ?? undefined,
     refundFrom: row.refund_from ?? undefined,
+    refundReceiptPath: row.refund_receipt_path ?? undefined,
   };
 }
 
@@ -189,6 +192,9 @@ function traducirError(message: string): string {
   if (/receipt_(path|hash)/i.test(message)) {
     return "Falta correr la migración v39 para guardar el comprobante.";
   }
+  if (/refund_receipt_path/i.test(message)) {
+    return "Falta correr la migración v51 para guardar el comprobante de la devolución.";
+  }
   if (/refund_|devuelto|status_check/i.test(message)) {
     return "Falta correr la migración v50 para marcar devoluciones.";
   }
@@ -196,18 +202,23 @@ function traducirError(message: string): string {
 }
 
 /**
- * Marca la venta como devuelta (v50). El monto por defecto es el total de la
- * venta; la nota dice cómo se devolvió (a qué cuenta, quién la hizo). La base
- * guarda de qué estado venía, para poder deshacerla.
+ * Marca la venta como devuelta (v50), o corrige una que ya lo está. El monto
+ * por defecto es el total de la venta; la nota dice cómo se devolvió (a qué
+ * cuenta, quién la hizo). La base guarda de qué estado venía, para poder
+ * deshacerla. El comprobante (v51) sólo viaja si se tocó: así, sin la
+ * migración corrida, una devolución sin comprobante se sigue guardando.
  */
 export async function marcarDevuelta(
   id: string,
-  { monto, nota }: { monto: number; nota?: string }
+  { monto, nota, comprobante }: { monto: number; nota?: string; comprobante?: string | null }
 ): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await supabase
-    .from("ticket_deliveries")
-    .update({ status: "devuelto", refund_amount: monto, refund_note: nota?.trim() || null })
-    .eq("id", id);
+  const cambios: Record<string, unknown> = {
+    status: "devuelto",
+    refund_amount: monto,
+    refund_note: nota?.trim() || null,
+  };
+  if (comprobante !== undefined) cambios.refund_receipt_path = comprobante;
+  const { error } = await supabase.from("ticket_deliveries").update(cambios).eq("id", id);
   return error ? { ok: false, error: traducirError(error.message) } : { ok: true };
 }
 
