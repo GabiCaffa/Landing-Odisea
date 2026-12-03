@@ -10,6 +10,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import SpookySpiders from "./SpookySpiders";
 import { useAhora } from "@/lib/proximamente";
 import { esBlackFriday, promoVigente } from "@/lib/ticketPromos";
+import { fueraDeVenta } from "@/lib/eventoEstado";
 
 /**
  * Las próximas fechas, como un carrusel con la elegida grande al centro y las
@@ -51,7 +52,7 @@ const EventsSection = () => {
   const visibleEvents = useMemo(
     () =>
       // El orden lo elige el staff desde el panel (v32); sin elegir, por fecha.
-      agruparEventos(events.filter((e) => e.status !== "finalizado")).sort(compararParaHome),
+      agruparEventos(events.filter((e) => !fueraDeVenta(e.status))).sort(compararParaHome),
     // `ahora` fuerza el recálculo en el momento del desbloqueo (v49).
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [events, ahora]

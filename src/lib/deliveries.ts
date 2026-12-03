@@ -18,14 +18,17 @@ import { traerTodo } from "@/lib/traerTodo";
  * - `sent`: se mandaron las entradas.
  * - `vencido`: lo usaba el vencimiento a las 48 hs, que se sacó en v41. Queda
  *   por si hay filas viejas; ninguna pasa sola a este estado.
+ * - `devuelto` (v50): se le devolvió la plata (un evento cancelado, o una
+ *   devolución suelta). Deja de contar como venta en todos lados.
  */
-export type DeliveryStatus = "por_confirmar" | "pending" | "sent" | "vencido";
+export type DeliveryStatus = "por_confirmar" | "pending" | "sent" | "vencido" | "devuelto";
 
 export const ESTADO_LABEL: Record<DeliveryStatus, string> = {
   por_confirmar: "Por confirmar",
   pending: "Por enviar",
   sent: "Enviada",
   vencido: "Vencido",
+  devuelto: "Devuelta",
 };
 
 /**
@@ -83,6 +86,11 @@ export interface TicketDelivery {
   /** `web` = lo registró el sitio; `manual` = lo cargó el staff (v40). */
   origin: "manual" | "web";
   createdAt: string;
+  /** Devolución (v50): cuándo, cuánto, cómo y de qué estado venía. */
+  refundedAt?: string;
+  refundAmount?: number;
+  refundNote?: string;
+  refundFrom?: DeliveryStatus;
 }
 
 /** Campos editables al crear/actualizar una entrega. */
@@ -149,6 +157,10 @@ function fromDb(row: any): TicketDelivery {
     // Sin v40 la columna no existe: todo lo cargado hasta ahí es manual.
     origin: row.origin === "web" ? "web" : "manual",
     createdAt: row.created_at,
+    refundedAt: row.refunded_at ?? undefined,
+    refundAmount: row.refund_amount != null ? Number(row.refund_amount) : undefined,
+    refundNote: row.refund_note ?? undefined,
+    refundFrom: row.refund_from ?? undefined,
   };
 }
 
@@ -177,7 +189,33 @@ function traducirError(message: string): string {
   if (/receipt_(path|hash)/i.test(message)) {
     return "Falta correr la migración v39 para guardar el comprobante.";
   }
+  if (/refund_|devuelto|status_check/i.test(message)) {
+    return "Falta correr la migración v50 para marcar devoluciones.";
+  }
   return message;
+}
+
+/**
+ * Marca la venta como devuelta (v50). El monto por defecto es el total de la
+ * venta; la nota dice cómo se devolvió (a qué cuenta, quién la hizo). La base
+ * guarda de qué estado venía, para poder deshacerla.
+ */
+export async function marcarDevuelta(
+  id: string,
+  { monto, nota }: { monto: number; nota?: string }
+): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase
+    .from("ticket_deliveries")
+    .update({ status: "devuelto", refund_amount: monto, refund_note: nota?.trim() || null })
+    .eq("id", id);
+  return error ? { ok: false, error: traducirError(error.message) } : { ok: true };
+}
+
+/** Deshace una devolución: vuelve al estado que tenía (o a Por enviar). */
+export async function deshacerDevolucion(d: TicketDelivery): Promise<{ ok: boolean; error?: string }> {
+  const vuelve: DeliveryStatus = d.refundFrom && d.refundFrom !== "devuelto" ? d.refundFrom : "pending";
+  const { error } = await supabase.from("ticket_deliveries").update({ status: vuelve }).eq("id", d.id);
+  return error ? { ok: false, error: traducirError(error.message) } : { ok: true };
 }
 
 /**

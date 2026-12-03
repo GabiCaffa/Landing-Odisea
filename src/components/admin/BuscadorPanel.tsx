@@ -25,7 +25,7 @@ import { foldText } from "@/lib/utils";
 export interface IrA {
   tab: AdminTab;
   busqueda?: string;
-  estado?: "por_confirmar" | "pending" | "sent";
+  estado?: "por_confirmar" | "pending" | "sent" | "devuelto";
   n: number;
 }
 

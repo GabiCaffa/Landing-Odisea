@@ -159,6 +159,8 @@ import EventPromosEditor, {
 import AdminShell from "@/components/admin/AdminShell";
 import AsignarEventoCumple from "@/components/admin/AsignarEventoCumple";
 import { BarraSeleccion, BotonSeleccionar, Casilla } from "@/components/admin/Seleccion";
+import DevolucionModal from "@/components/admin/DevolucionModal";
+import { deshacerDevolucion } from "@/lib/deliveries";
 import { useSeleccion } from "@/lib/seleccion";
 import { borrarCumples, borrarVentas } from "@/lib/borrarEnLote";
 import { deEventosPasados, sinEvento } from "@/lib/cumplesConEvento";
@@ -463,6 +465,7 @@ const StatusBadge = ({ status }: { status: AdminEvent["status"] }) => {
     activo: "border-foreground text-foreground",
     agotado: "border-destructive text-destructive",
     finalizado: "border-muted-foreground text-muted-foreground",
+    cancelado: "border-destructive bg-destructive text-destructive-foreground",
   } as const;
   return (
     <span
@@ -1927,7 +1930,13 @@ const EventFormModal = ({
                   <option value="activo">Activo</option>
                   <option value="agotado">Agotado</option>
                   <option value="finalizado">Finalizado</option>
+                  <option value="cancelado">Cancelado</option>
                 </select>
+                {form.status === "cancelado" && (
+                  <p className="mt-1 text-xs text-destructive">
+                    Sale de la web y no se vende más. Sus ventas quedan en Entregas para devolver la plata y no se pueden borrar.
+                  </p>
+                )}
               </FormField>
             </div>
 
@@ -2223,6 +2232,16 @@ const PendingBadge = () => (
 
 // Botonera de acciones de una entrega. Compartida por las tarjetas (mobile) y la
 // tabla (desktop) para no duplicar la lógica.
+/** Cuándo, cuánto y cómo se devolvió (v50). Sólo en las devueltas. */
+const InfoDevolucion = ({ d, moneda }: { d: TicketDelivery; moneda: Moneda }) =>
+  d.status === "devuelto" ? (
+    <p className="text-xs text-destructive">
+      Devuelta{d.refundedAt ? ` el ${formatEventDate(d.refundedAt.slice(0, 10))}` : ""}
+      {d.refundAmount != null ? ` · ${fmtMoney(d.refundAmount, moneda)}` : ""}
+      {d.refundNote ? ` · ${d.refundNote}` : ""}
+    </p>
+  ) : null;
+
 const DeliveryActions = ({
   d,
   eventName,
@@ -2232,6 +2251,9 @@ const DeliveryActions = ({
   onEdit,
   onDelete,
   onVerComprobante,
+  cancelado = false,
+  onDevolver,
+  onDeshacerDevolucion,
   comprobantes = 0,
   otraCuenta = false,
 }: {
@@ -2247,6 +2269,10 @@ const DeliveryActions = ({
   onEdit: (d: TicketDelivery) => void;
   onDelete: (d: TicketDelivery) => void;
   onVerComprobante: (d: TicketDelivery) => void;
+  /** El evento se canceló (v50): en vez de confirmar o enviar, se devuelve. */
+  cancelado?: boolean;
+  onDevolver?: (d: TicketDelivery) => void;
+  onDeshacerDevolucion?: (d: TicketDelivery) => void;
 }) => {
   const sinConfirmar = d.status === "por_confirmar" || d.status === "vencido";
   // Volver a mandar la confirmación (v39): el aviso sale al cargar la venta,
@@ -2266,7 +2292,25 @@ const DeliveryActions = ({
       : null;
   return (
   <div className="flex flex-wrap items-center gap-1">
-    {sinConfirmar ? (
+    {d.status === "devuelto" ? (
+      <button
+        onClick={() => onDeshacerDevolucion?.(d)}
+        className="p-2 hover:bg-secondary transition-colors"
+        title="Deshacer la devolución"
+        aria-label="Deshacer la devolución"
+      >
+        <Undo2 className="w-4 h-4" />
+      </button>
+    ) : cancelado ? (
+      // Evento cancelado (v50): no se confirma ni se envía nada, se devuelve.
+      <button
+        onClick={() => onDevolver?.(d)}
+        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-destructive px-3 text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
+        title="Anotar que se le devolvió la plata"
+      >
+        <Undo2 className="w-4 h-4" /> Devolver
+      </button>
+    ) : sinConfirmar ? (
       // Un pedido de la web no se envía sin antes confirmar el pago (v40).
       <button
         onClick={() => onConfirm(d)}
@@ -2397,6 +2441,8 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   const [revisandoIndex, setRevisandoIndex] = useState<number | null>(null);
   const [revisada, setRevisada] = useState<VentaRevisada | null>(null);
   const [verComprobante, setVerComprobante] = useState<TicketDelivery | null>(null);
+  // La venta a la que se le está anotando la devolución (v50).
+  const [devolviendo, setDevolviendo] = useState<TicketDelivery | null>(null);
   // Todos los comprobantes por venta (v45). `null` = falta la migración: se usa
   // el comprobante único de v39.
   const [mapaComprobantes, setMapaComprobantes] = useState<Map<string, ComprobanteVenta[]> | null>(null);
@@ -2548,6 +2594,9 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   // Moneda de cada venta = la de su evento (v48): las ventas no la guardan.
   const monedas = useMemo(() => new Map(events.map((e) => [e.id, e.currency])), [events]);
   const monedaDeVenta = (d: { eventId: string }): Moneda => monedas.get(d.eventId) ?? "UYU";
+  // Eventos cancelados (v50): sus ventas se devuelven y no se borran.
+  const cancelados = useMemo(() => new Set(events.filter((e) => e.status === "cancelado").map((e) => e.id)), [events]);
+  const eventoCancelado = (eventId: string) => cancelados.has(eventId);
 
   // Filtramos por estado + búsqueda + filtros y agrupamos por evento (con un
   // evento elegido queda un solo grupo).
@@ -2584,7 +2633,15 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   // Borrar varias de una: sólo las que se están viendo (ver Seleccion.tsx).
   const sel = useSeleccion(useMemo(() => groups.flatMap((g) => g.rows.map((d) => d.id)), [groups]));
   const borrarSeleccion = async () => {
-    const elegidas = deliveries.filter((d) => sel.elegidas.includes(d.id));
+    const todas = deliveries.filter((d) => sel.elegidas.includes(d.id));
+    const deCancelados = todas.filter((d) => eventoCancelado(d.eventId)).length;
+    if (deCancelados) {
+      toast.error(
+        `${deCancelados} de las elegidas ${deCancelados === 1 ? "es" : "son"} de un evento cancelado: no se borran, hacen falta para devolver la plata.`
+      );
+      if (deCancelados === todas.length) return;
+    }
+    const elegidas = todas.filter((d) => !eventoCancelado(d.eventId));
     const n = elegidas.length;
     const confirmadas = elegidas.filter(esConfirmada).length;
     const ok = await confirm({
@@ -2690,6 +2747,18 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     await reload();
     toast.success("Pago confirmado: pasó a Por enviar");
   };
+  const handleDeshacerDevolucion = async (d: TicketDelivery) => {
+    const ok = await confirm({
+      title: "Deshacer la devolución",
+      description: `¿${d.firstName} ${d.lastName} no recibió la devolución? Vuelve al estado que tenía y se borra lo anotado.`,
+      confirmText: "Deshacer",
+    });
+    if (!ok) return;
+    const r = await deshacerDevolucion(d);
+    if (!r.ok) return toast.error(r.error ?? "No se pudo deshacer");
+    await reload();
+    toast.success("Devolución deshecha");
+  };
   const handleMarkPending = async (d: TicketDelivery) => {
     const result = await setDeliveryStatus(d.id, "pending");
     if (!result.ok) return toast.error(result.error ?? "No se pudo actualizar");
@@ -2697,6 +2766,10 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     toast.success("Devuelta a pendientes");
   };
   const handleDelete = async (d: TicketDelivery) => {
+    if (eventoCancelado(d.eventId)) {
+      toast.error("El evento está cancelado: esta venta no se borra, hace falta para devolver la plata.");
+      return;
+    }
     const ok = await confirm({
       title: "Eliminar cliente",
       description: `¿Eliminar a ${d.firstName} ${d.lastName} de la lista? Esta acción no se puede deshacer.`,
@@ -2760,13 +2833,51 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
         />
       )}
 
+      {filtros.evento !== TODOS && eventoCancelado(filtros.evento) && (() => {
+        const delEvento = deliveries.filter((d) => d.eventId === filtros.evento);
+        const aDevolver = delEvento.filter((d) => d.status !== "devuelto");
+        const devueltas = delEvento.filter((d) => d.status === "devuelto");
+        const moneda = monedas.get(filtros.evento) ?? "UYU";
+        const suma = (l: TicketDelivery[], f: (d: TicketDelivery) => number) => l.reduce((a, d) => a + f(d), 0);
+        const porEstado = (st: TicketDelivery["status"]) => aDevolver.filter((d) => d.status === st).length;
+        return (
+          <div className="rounded-lg border border-destructive bg-destructive/5 p-3 text-sm">
+            <p className="font-bold uppercase tracking-wide text-destructive">Evento cancelado</p>
+            <p className="mt-1">
+              A devolver: <b>{aDevolver.length}</b> venta{aDevolver.length === 1 ? "" : "s"} ·{" "}
+              <b>{fmtMoney(suma(aDevolver, (d) => d.value), moneda)}</b>
+              {aDevolver.length > 0 && (
+                <span className="text-muted-foreground">
+                  {" "}
+                  ({porEstado("por_confirmar")} por confirmar, {porEstado("pending")} por enviar, {porEstado("sent")} enviadas)
+                </span>
+              )}
+            </p>
+            <p>
+              Devueltas: <b>{devueltas.length}</b> · <b>{fmtMoney(suma(devueltas, (d) => d.refundAmount ?? d.value), moneda)}</b>
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Las "por confirmar" son pedidos de la web: puede que esa persona todavía no haya transferido. Fijate el
+              comprobante antes de devolver. Las ventas de este evento no se pueden borrar.
+            </p>
+          </div>
+        );
+      })()}
+
       {/* Toolbar */}
       <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
         {/* El orden es el del camino de una venta (v40). */}
         <div className="flex flex-wrap rounded-lg border border-border overflow-hidden self-start">
           {/* "Vencidos" ya no existe (v41); la pestaña aparece sólo si quedó alguno. */}
-          {(["por_confirmar", "pending", "sent", "vencido"] as const)
-            .filter((s) => s !== "vencido" || cuantos(s) > 0 || statusFilter === s)
+          {(["por_confirmar", "pending", "sent", "devuelto", "vencido"] as const)
+            .filter(
+              (s) =>
+                (s !== "vencido" && s !== "devuelto") ||
+                cuantos(s) > 0 ||
+                statusFilter === s ||
+                // Con un evento cancelado a la vista, "Devueltas" siempre.
+                (s === "devuelto" && filtros.evento !== TODOS && eventoCancelado(filtros.evento))
+            )
             .map((s) => (
             <button
               key={s}
@@ -2777,7 +2888,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                   : "bg-background text-muted-foreground hover:bg-secondary"
               }`}
             >
-              {ESTADO_LABEL[s].replace("Enviada", "Enviadas").replace("Vencido", "Vencidos")} ({cuantos(s)})
+              {ESTADO_LABEL[s].replace("Enviada", "Enviadas").replace("Vencido", "Vencidos").replace("Devuelta", "Devueltas")} ({cuantos(s)})
             </button>
           ))}
         </div>
@@ -2914,6 +3025,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                     )}
                     {d.phone && <p className="font-mono">{formatPhoneDisplay(d.phone)}</p>}
                     <ComentarioVenta d={d} />
+                    <InfoDevolucion d={d} moneda={monedaDeVenta(d)} />
                     {statusFilter === "sent" && d.sentAt && (
                       <p>Enviada el {formatEventDate(d.sentAt.slice(0, 10))}</p>
                     )}
@@ -2928,6 +3040,9 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                       onEdit={openEdit}
                       onDelete={handleDelete}
                       onVerComprobante={setVerComprobante}
+                      cancelado={eventoCancelado(d.eventId)}
+                      onDevolver={setDevolviendo}
+                      onDeshacerDevolucion={handleDeshacerDevolucion}
                       comprobantes={comprobantes(d).length}
                       otraCuenta={pagoAOtraCuenta(d)}
                     />
@@ -2976,6 +3091,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                           <PedidoInfo d={d} />
                         </div>
                         <ComentarioVenta d={d} />
+                    <InfoDevolucion d={d} moneda={monedaDeVenta(d)} />
                       </Td>
                       <Td>
                         <p className="text-xs font-mono">{d.email}</p>
@@ -3009,6 +3125,9 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                           onEdit={openEdit}
                           onDelete={handleDelete}
                           onVerComprobante={setVerComprobante}
+                      cancelado={eventoCancelado(d.eventId)}
+                      onDevolver={setDevolviendo}
+                      onDeshacerDevolucion={handleDeshacerDevolucion}
                           comprobantes={comprobantes(d).length}
                           otraCuenta={pagoAOtraCuenta(d)}
                         />
@@ -3082,6 +3201,16 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
         onBorrar={() => void borrarSeleccion()}
         borrando={borrandoLote}
       />
+
+      {devolviendo && (
+        <DevolucionModal
+          venta={devolviendo}
+          eventName={events.find((e) => e.id === devolviendo.eventId)?.name ?? "Evento eliminado"}
+          moneda={monedaDeVenta(devolviendo)}
+          onClose={() => setDevolviendo(null)}
+          onHecho={reload}
+        />
+      )}
 
       {verComprobante && (() => {
         // La venta al día (después de agregar o quitar, `verComprobante` es la vieja).

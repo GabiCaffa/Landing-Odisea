@@ -374,7 +374,7 @@ export function paginasDeEventos(url?: string, key?: string): Plugin {
         // sobreviva si esta consulta falla: es preferible un sitemap con tres
         // rutas que ningún sitemap.
         const hoy = new Date().toISOString().slice(0, 10);
-        const vigentes = conSlug.filter((e) => e.date >= hoy && e.status !== "finalizado");
+        const vigentes = conSlug.filter((e) => e.date >= hoy && e.status !== "finalizado" && e.status !== "cancelado");
         const rutas = [
           { loc: "/", priority: "1.0" },
           ...vigentes.map((e) => ({ loc: `${RUTA_EVENTO}/${e.slug}`, priority: "0.8" })),

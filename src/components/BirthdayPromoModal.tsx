@@ -23,6 +23,7 @@ import { DEFAULT_COUNTRY_CODE } from "@/lib/locations";
 import { CountryCode } from "libphonenumber-js";
 import { toast } from "sonner";
 import CampoFecha from "@/components/CampoFecha";
+import { fueraDeVenta } from "@/lib/eventoEstado";
 
 interface BirthdayPromoModalProps {
   isOpen: boolean;
@@ -75,7 +76,7 @@ const BirthdayPromoModal = ({ isOpen, onClose }: BirthdayPromoModalProps) => {
   // Eventos a los que puede ir, con los días que separan su cumple de la fecha.
   const eventOptions = useMemo(() => {
     const upcoming = events
-      .filter((e) => e.status !== "finalizado")
+      .filter((e) => !fueraDeVenta(e.status))
       .slice()
       .sort((a, b) => a.date.localeCompare(b.date));
     return upcoming.map((e) => {
