@@ -75,6 +75,9 @@ const Pedido = () => {
 
   const consulta = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hola! Consulto por mi pedido #${numero}`)}`;
   const paso = pedido ? pasoDe(pedido.estado) : 0;
+  // Evento cancelado o plata devuelta (v50): en vez de los tres pasos, se dice eso.
+  const cancelado = pedido ? events.find((e) => e.slug === pedido.slug)?.status === "cancelado" : false;
+  const devuelto = pedido?.estado === "devuelto";
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -149,7 +152,16 @@ const Pedido = () => {
                 </div>
               </div>
 
+              {(devuelto || cancelado) && (
+                <p className="rounded-2xl border border-charrua/40 bg-charrua/10 p-4 text-sm">
+                  {devuelto
+                    ? "Te devolvimos el dinero de este pedido. Si no lo ves en tu cuenta, consultanos por WhatsApp."
+                    : "Este evento se canceló. Te vamos a escribir para devolverte el dinero; si ya transferiste y no te escribimos, consultanos por WhatsApp."}
+                </p>
+              )}
+
               {/* Los tres pasos: lo hecho con tilde, lo que sigue apagado. */}
+              {!devuelto && !cancelado && (
               <ol className="space-y-3" aria-label="Estado del pedido">
                 {PASOS.map((p, i) => {
                   const hecho = i <= paso;
@@ -173,8 +185,11 @@ const Pedido = () => {
                   );
                 })}
               </ol>
+              )}
 
-              <p className="rounded-2xl border border-celeste/30 bg-celeste/10 p-4 text-sm">{MENSAJES[paso]}</p>
+              {!devuelto && !cancelado && (
+                <p className="rounded-2xl border border-celeste/30 bg-celeste/10 p-4 text-sm">{MENSAJES[paso]}</p>
+              )}
 
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => void cargar()} className="btn-techno-outline inline-flex items-center gap-2">

@@ -1,5 +1,6 @@
 import type { AdminEvent } from "@/contexts/AuthContext";
 import { foldText } from "@/lib/utils";
+import { fueraDeVenta } from "@/lib/eventoEstado";
 
 /**
  * Fiestas "aparte": las que NO son parte de la temporada del sitio.
@@ -43,5 +44,5 @@ export const esFiestaAparte = (e: AdminEvent): boolean => {
  */
 export const fiestaAparte = (events: AdminEvent[]): AdminEvent | undefined =>
   events
-    .filter((e) => e.status !== "finalizado" && esFiestaAparte(e))
+    .filter((e) => !fueraDeVenta(e.status) && esFiestaAparte(e))
     .sort((a, b) => a.date.localeCompare(b.date))[0];

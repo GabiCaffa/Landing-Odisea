@@ -100,7 +100,8 @@ export interface AdminEvent {
   description: string;
   price: number;
   capacity: number;
-  status: "activo" | "agotado" | "finalizado";
+  /** `cancelado` (v50): no se hace; sus ventas quedan para devolver la plata. */
+  status: "activo" | "agotado" | "finalizado" | "cancelado";
   /** ISO datetime. Pasado este momento la venta se cierra sola (queda "agotado"). */
   saleEndsAt?: string;
   /** Cuenta a la que transfiere la gente de este evento (payment_accounts.id). */

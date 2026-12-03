@@ -23,6 +23,8 @@ const ESTADO: Record<EstadoPedido["estado"], { texto: string; clase: string }> =
   vencido: { texto: "Pago por confirmar", clase: "border-border text-muted-foreground" },
   pending: { texto: "Pago confirmado", clase: "border-celeste/50 bg-celeste/10 text-celeste-deep" },
   sent: { texto: "Entradas enviadas", clase: "border-green-600/40 bg-green-600/10 text-green-700" },
+  // v50: se le devolvió la plata (por ejemplo, un evento cancelado).
+  devuelto: { texto: "Dinero devuelto", clase: "border-charrua/40 bg-charrua/10 text-charrua" },
 };
 
 const MisPedidos = () => {
@@ -93,7 +95,12 @@ const MisPedidos = () => {
           {pedidos && pedidos.length > 0 && (
             <ul className="space-y-3">
               {pedidos.map((p) => {
-                const estado = ESTADO[p.estado] ?? ESTADO.por_confirmar;
+                // Evento cancelado (v50) y todavía sin devolver: eso es lo que importa.
+                const cancelado = events.find((e) => e.slug === p.slug)?.status === "cancelado";
+                const estado =
+                  cancelado && p.estado !== "devuelto"
+                    ? { texto: "Evento cancelado", clase: "border-charrua/40 bg-charrua/10 text-charrua" }
+                    : ESTADO[p.estado] ?? ESTADO.por_confirmar;
                 return (
                   <li key={p.codigo}>
                     <Link

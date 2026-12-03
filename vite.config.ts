@@ -221,6 +221,7 @@ function bakeEventos(url?: string, key?: string): Plugin {
             (e) =>
               e.date >= hoy &&
               e.status !== "finalizado" &&
+              e.status !== "cancelado" &&
               !(e.reveal_at && Date.parse(e.reveal_at) > Date.now())
           );
           if (vigentes.length === 0) {

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { formatEventDate, useAuth } from "@/contexts/AuthContext";
 import { BirthdaySignup, updateBirthday } from "@/lib/birthdays";
 import { hoyLocal } from "@/lib/cumplesConEvento";
+import { fueraDeVenta } from "@/lib/eventoEstado";
 
 /**
  * Selector para asignarle el evento a un cumpleañero que quedó sin evento.
@@ -16,7 +17,7 @@ const AsignarEventoCumple = ({ b, onListo }: { b: BirthdaySignup; onListo: () =>
   const [guardando, setGuardando] = useState(false);
   const hoy = hoyLocal();
   const proximos = events
-    .filter((e) => e.status !== "finalizado" && e.date.slice(0, 10) >= hoy)
+    .filter((e) => !fueraDeVenta(e.status) && e.date.slice(0, 10) >= hoy)
     .sort((a, b) => a.date.localeCompare(b.date));
 
   const asignar = async (eventId: string) => {

@@ -193,7 +193,10 @@ const Evento = () => {
   const promos = evento.promos.filter((p) => promoVigente(p));
   // Mismo criterio que la tarjeta del carrusel, para que no digan cosas
   // distintas: agotado si lo marcaron, si venció la venta o si no hay entradas.
+  // Cancelado (v50): no se vende, y la página lo dice en vez de "agotado".
+  const cancelado = evento.status === "cancelado";
   const agotado =
+    cancelado ||
     evento.status === "agotado" ||
     comprables.length === 0 ||
     (evento.saleEndsAt ? new Date() >= new Date(evento.saleEndsAt) : false);
@@ -248,7 +251,7 @@ const Evento = () => {
               {agotado && (
                 <div className="absolute inset-0 flex items-center justify-center bg-velo/70 backdrop-blur-[1px]">
                   <span className="title-display -rotate-6 rounded-lg bg-charrua px-6 py-2 text-4xl text-white shadow-[var(--shadow-lg)] md:text-5xl">
-                    AGOTADO
+                    {cancelado ? "CANCELADO" : "AGOTADO"}
                   </span>
                 </div>
               )}
@@ -437,7 +440,16 @@ const Evento = () => {
 
               {/* ── La compra, sin modal de por medio ──────────────────── */}
               <div className="clear-both mt-2 border-t border-border pt-2 sm:mt-4 sm:pt-4">
-                {agotado ? (
+                {cancelado ? (
+                  <div className="border border-charrua p-4 text-center">
+                    <p className="font-sport text-lg font-black uppercase tracking-wide text-charrua">
+                      Evento cancelado
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Si compraste una entrada, te vamos a escribir para devolverte el dinero.
+                    </p>
+                  </div>
+                ) : agotado ? (
                   <div className="border border-border p-4 text-center">
                     <p className="font-sport text-lg font-black uppercase tracking-wide">
                       Entradas agotadas

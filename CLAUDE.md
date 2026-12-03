@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2489,6 +2489,57 @@ Al llegar a cero **se desbloquea sola** (flyer, descripción y venta), sin recar
   destino prefiere uno ya revelado. No se cargan desde `FiestaFormModal` (se edita cada día).
 - Verificado en navegador con datos de prueba: tarjeta, desbloqueo automático a la hora (cierre a
   25 s) y la página directa. **No se vio el panel con sesión real.**
+
+### Eventos cancelados y devoluciones (v50)
+
+Caso real: se canceló **Falsa Boda** (05/12/2026) y en Entregas el staff dejó de ver los
+pedidos "por confirmar" y "por enviar" de ese evento; sólo quedaban las enviadas. **No hay
+nada en el código que esconda ventas por el estado del evento** (la lista no mira
+`events.status`) **ni nada en la base que las borre solo** (la FK es `restrict` y el evento
+seguía existiendo, en "finalizado"). Lo único que borra ventas es el staff, de a una o con
+"Seleccionar → Borrar". Hay que confirmarlo en la base (consulta abajo) antes de dar por
+perdidos los datos; si se borraron, sólo vuelven de un backup de Supabase.
+
+- **Estado de evento `cancelado`** (y `events.cancelled_at`, que pone un trigger). Se elige
+  en el formulario del evento ("Cancelado", con un aviso en rojo). **Sale de la home, de los
+  selectores y del sitemap** como "finalizado" (`fueraDeVenta` en `src/lib/eventoEstado.ts`),
+  pero la página del evento sigue: sello **CANCELADO** sobre el flyer y "Si compraste una
+  entrada, te vamos a escribir para devolverte el dinero" en vez de la compra.
+- **Las ventas de un evento cancelado no se pueden borrar**: un trigger en la base
+  (`ticket_deliveries_no_borrar_cancelado`) y, en el panel, el botón de borrar y
+  "Seleccionar → Borrar" las saltean con un aviso. Son la lista de a quién devolverle.
+- **Estado de venta `devuelto`**, con `refunded_at`, `refund_amount` (por defecto el total),
+  `refund_note` (cómo se devolvió) y `refund_from` (de qué estado venía, para deshacer). Un
+  trigger sella todo al pasar a devuelto y lo limpia al salir. **Sirve para cualquier
+  devolución**, no sólo de eventos cancelados. No cuenta como venta en ningún lado: la
+  recaudación, el Excel, la Historia, "ya compró" y los cupos miran sólo `pending` y `sent`.
+- **Panel → Entregas, con un evento cancelado elegido**:
+  - Aviso rojo arriba: cuántas ventas y cuánta plata **a devolver** (y cuántas por
+    confirmar, por enviar y enviadas), y cuántas **devueltas**.
+  - En cada venta, en vez de confirmar o enviar, **"Devolver"**: abre `DevolucionModal`, con
+    un botón de WhatsApp que **le pide al cliente los datos de su cuenta**, el monto y una
+    nota. "Ya la devolví" la pasa a **Devueltas**, y ahí aparece "Avisarle que ya se
+    devolvió" por WhatsApp. El panel **no transfiere nada**: sólo anota lo hecho en el banco.
+  - Pestaña **Devueltas** (siempre con un evento cancelado elegido, y en los demás si hay
+    alguna), con fecha, monto y nota de cada devolución, y un botón para deshacerla.
+  - Las "por confirmar" son pedidos de la web: **puede que esa persona no haya transferido**;
+    el aviso lo recuerda (fijarse el comprobante antes de devolver).
+- **El cliente** ve en "Mi pedido" "Este evento se canceló…" o "Te devolvimos el dinero…" en
+  vez de los tres pasos, y en "Mis pedidos" la etiqueta "Evento cancelado" o "Dinero
+  devuelto".
+- Mensajes de WhatsApp en `src/lib/devolucionMessage.ts` (mismas reglas: sin emojis y que no
+  suene a IA). **El texto lo tiene que validar el autor.**
+- Probado: la migración en un Postgres temporal (pglite, 18 chequeos: corre dos veces,
+  cancelado y `cancelled_at`, no deja borrar ventas de un cancelado y sí de otros, devuelto
+  con y sin monto, deshacer, descancelar) y en navegador la página de un evento cancelado y
+  el modal de devolución. **No probado con el panel logueado.**
+
+Para ver qué quedó en la base de Falsa Boda (SQL Editor, no cambia nada):
+
+    select status, count(*), sum(value)
+    from public.ticket_deliveries
+    where event_id = (select id from public.events where slug = 'falsa-boda')
+    group by status;
 
 ### Ganadores destacados al cerrar la votación (v42)
 

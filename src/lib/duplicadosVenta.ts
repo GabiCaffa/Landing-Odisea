@@ -64,6 +64,7 @@ const ESTADOS: Record<TicketDelivery["status"], string> = {
   pending: "por enviar",
   sent: "ya enviada",
   vencido: "pedido vencido",
+  devuelto: "ya devuelta",
 };
 const estadoDe = (d: TicketDelivery) => ESTADOS[d.status] ?? d.status;
 
@@ -171,6 +172,9 @@ export function revisarEvento(
   ahora: Date = new Date()
 ): AvisoVenta[] {
   if (!evento) return [];
+  if (evento.status === "cancelado") {
+    return [{ nivel: "aviso", texto: "El evento está CANCELADO: esta venta es para devolver. ¿Es el evento correcto?" }];
+  }
   if (evento.status === "finalizado") {
     return [{ nivel: "aviso", texto: "El evento figura como finalizado. ¿Es el evento correcto?" }];
   }

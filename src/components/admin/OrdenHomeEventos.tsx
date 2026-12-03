@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { agruparEventos, compararParaHome } from "@/lib/grupos";
 import { guardarOrdenHome, restablecerOrdenHome, faltaMigracionOrden } from "@/lib/ordenEventos";
+import { fueraDeVenta } from "@/lib/eventoEstado";
 
 /**
  * El orden de las tarjetas de la home, elegido a mano (v32).
@@ -27,7 +28,7 @@ const OrdenHomeEventos = () => {
 
   const filas = useMemo(
     () =>
-      agruparEventos(events.filter((e) => e.status !== "finalizado")).sort(compararParaHome),
+      agruparEventos(events.filter((e) => !fueraDeVenta(e.status))).sort(compararParaHome),
     [events]
   );
   // ¿Alguien eligió un orden alguna vez? Si no, todo va por fecha.
