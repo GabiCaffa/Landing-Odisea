@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2566,6 +2566,54 @@ de 5 min).
 - Probado: la migración en pglite (5 chequeos: dos corridas, guardar, cambiar, deshacer no
   lo borra) y el modal en navegador con Storage simulado (pegar, reemplazar, cancelar,
   quitar). **No probado con el panel logueado ni subiendo a Storage de verdad.**
+
+**v52 — Roles de verdad (operador = admin, moderador nuevo) y la caja: gastos y transferencias.**
+Pedido del autor: que los roles existan bien, y llevar en el panel los gastos de la web y lo
+que se le va transfiriendo a **Martín Larrama** (el administrador, que recibe todo lo
+recaudado) o a terceros.
+
+    is_admin()           → admin                                → roles y bajas de usuarios
+    is_direccion()       → admin, operador              ← NUEVA → cuentas, tema, comisión, borrados, Deploy Hook
+    is_staff()           → admin, operador                      → la plata: Entregas, Historia, Gastos, Transferencias
+    is_manager()         → admin, operador, moderador           → contenido del sitio
+    is_birthday_staff()  → admin, operador, moderador, cumples  → Cumpleaños
+
+- **Operador = admin, menos una cosa**: cambiar roles y dar de baja usuarios (lo sigue
+  decidiendo la cuenta única de v6). Todo lo que en v13/v19/v22/v25 era `is_admin()` —cuentas
+  de cobro, ajustes del sitio, Deploy Hook, borrar eventos y catálogos, borrar flyers y el
+  candado de la cuenta de cobro de un evento— pasa a `is_direccion()`. En el front,
+  `operador: TODOS.filter((p) => p !== "usuarios:editar")`.
+- **Moderador (rol nuevo)**: eventos, entradas, promos, banners, galería, votación, cartel y
+  cumpleaños. **No ve plata**: ni Entregas, ni Historia, ni Gastos, ni Transferencias, ni
+  Cuentas, ni Usuarios (la lista trae lo que gastó cada uno); en Inicio no ve los números de
+  usuarios ni las ventas de la semana. Tampoco borra eventos/catálogos ni cambia la cuenta de
+  un evento ya creado (sí la elige al crearlo). Se asigna desde Usuarios con la cuenta admin.
+  > **Ojo:** puede LEER `profiles` por la política de cumpleaños de v20
+  > (`profiles_select_birthday_staff`, la necesita el buscador de usuarios de esa pestaña).
+  > El panel no se la muestra, pero el dato le llega, igual que al rol `cumples`.
+- **`is_direccion()` e `is_staff()` dan hoy el mismo conjunto** y son dos funciones por lo
+  mismo que v22 separó `is_manager()`: "toca la configuración del negocio" contra "ve la plata".
+- **La caja: tabla `cash_movements`** (sólo `is_staff()`): cada fila es un `gasto` o una
+  `transferencia`, con fecha, monto > 0, moneda, cuenta de la que salió (opcional), evento
+  (opcional), concepto, comprobante (bucket privado `comprobantes`, como los pagos) y notas.
+  Gasto lleva categoría (texto libre; el panel sugiere Anuncios, Hosting y dominio…);
+  transferencia lleva `recipient_kind` (`administrador` | `tercero`) y `recipient`, que la
+  base exige. **Una tabla y no dos**: tienen los mismos campos salvo esos y el saldo los resta
+  juntos.
+- **Pestañas Transferencias y Gastos** (`CajaAdmin` con `tipo`, `MovimientoModal`). Arriba de
+  las dos, el **saldo**: cobrado (ventas `pending`/`sent` y también las `devuelto`, que
+  entraron) − devuelto (`refund_amount`) − gastos − transferido = **queda en las cuentas**.
+  Transferencias suma "a quién se transfirió" (el administrador primero; los terceros se
+  juntan sin tildes ni mayúsculas) y **por cuenta** (una venta entra en la cuenta de su
+  evento; un gasto o transferencia sale de la que se eligió). Gastos suma por categoría.
+  Buscador, filtro por mes, CSV de lo filtrado, editar y borrar (borra también el
+  comprobante). El comprobante funciona como en Devolver (v51). Nunca suma pesos con dólares.
+  Cuentas en `src/lib/cajaCalculo.ts`, probadas con `scripts/probar-caja.mjs` (20 chequeos).
+- Probado: la migración en pglite con los cinco roles (20 chequeos: dos corridas, funciones
+  por rol, el moderador no ve ni carga la caja ni cambia la cuenta de un evento, el operador
+  crea cuentas de cobro, transferencia sin destinatario y monto 0 rechazados) y las pestañas
+  en navegador con Supabase simulado (cargar una transferencia a un tercero con comprobante
+  pegado, cancelar borra lo subido, borrar un gasto). **No probado con el panel logueado.**
 
 ### Ganadores destacados al cerrar la votación (v42)
 

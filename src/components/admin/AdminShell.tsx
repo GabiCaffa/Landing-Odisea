@@ -2,6 +2,8 @@ import { ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Archive,
+  ArrowRightLeft,
+  Wallet,
   Cake,
   CalendarDays,
   CreditCard,
@@ -94,6 +96,19 @@ const TAB_META: Record<AdminTab, TabMeta> = {
     icon: <Archive className="h-[18px] w-[18px]" />,
     kicker: "Eventos y ranking",
     title: "HISTORIA DE ODÍSEA",
+  },
+  transfers: {
+    label: "Transferencias",
+    corto: "Transf.",
+    icon: <ArrowRightLeft className="h-[18px] w-[18px]" />,
+    kicker: "Plata que salió de las cuentas",
+    title: "TRANSFERENCIAS",
+  },
+  expenses: {
+    label: "Gastos",
+    icon: <Wallet className="h-[18px] w-[18px]" />,
+    kicker: "Lo que paga la web",
+    title: "GASTOS",
   },
   birthdays: {
     label: "Cumpleaños",

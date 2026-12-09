@@ -12,17 +12,18 @@ import { useAuth, type UserRole } from "@/contexts/AuthContext";
  * políticas RLS, y cada permiso de acá tiene su espejo en la base:
  *
  *   eventos          → events_insert/update_manager        (v22)
- *   eventos:borrar   → events_delete_admin                 (v22)
- *   cuentas          → payment_accounts_*_admin            (v13)
+ *   eventos:borrar   → events_delete_admin                 (v22; is_direccion() v52)
+ *   cuentas          → payment_accounts_*_admin            (v13; is_direccion() v52)
  *   usuarios:editar  → profiles_update/delete_admin        (schema)
- *   apariencia       → site_settings_*_admin               (v19)
+ *   apariencia       → site_settings_*_admin               (v19; is_direccion() v52)
  *   apariencia:cartel→ site_settings_write_cartel_manager  (v30)
  *   banners          → site_banners_write_manager          (v30)
  *   galeria          → gallery_items_write_manager         (v33)
  *   votacion         → contests*_write_manager             (v35)
  *   entregas         → is_staff()                          (v11)
  *   cumples          → is_birthday_staff()                 (v20)
- *   evento:cuenta    → trigger events_payment_account_lock (v22)
+ *   evento:cuenta    → trigger events_payment_account_lock (v22; is_direccion() v52)
+ *   caja             → cash_movements_staff = is_staff()   (v52)
  *
  * Si acá se agrega un permiso que la base no tiene, el botón aparece y la
  * acción falla con un error de RLS. Al tocar esta tabla, mirar la migración.
@@ -41,6 +42,8 @@ export type AdminTab =
   | "voting"
   | "deliveries"
   | "history"
+  | "expenses"
+  | "transfers"
   | "birthdays";
 
 export type Permiso =
@@ -95,6 +98,11 @@ export type Permiso =
   | "votacion"
   /** Entregas de entradas (incluye ver la recaudación). */
   | "entregas"
+  /**
+   * Gastos de la web y transferencias al administrador o a terceros (v52), con
+   * el saldo. Es plata: mismo corte que Entregas (`is_staff()`).
+   */
+  | "caja"
   /** Promo de cumpleaños. */
   | "cumples";
 
@@ -116,6 +124,7 @@ const TODOS: readonly Permiso[] = [
   "galeria",
   "votacion",
   "entregas",
+  "caja",
   "cumples",
 ];
 
@@ -123,22 +132,28 @@ const PERMISOS: Record<UserRole, readonly Permiso[]> = {
   admin: TODOS,
 
   /**
-   * El operador hace el trabajo del día. Lo que le falta contra el admin:
-   * los tres borrados, las cuentas de cobro, el tema y la comisión de
-   * ticketera, y escribir sobre usuarios (la lista la ve entera, en modo
-   * lectura). Desde v30 sí carga banners y edita el cartel de las tarjetas.
+   * Desde v52 el operador puede lo mismo que el admin, menos una cosa:
+   * cambiar roles y dar de baja usuarios. Quién entra al panel lo sigue
+   * decidiendo una sola cuenta (el admin único de v6); la lista de usuarios
+   * la ve entera.
    */
-  operador: [
+  operador: TODOS.filter((p) => p !== "usuarios:editar"),
+
+  /**
+   * El moderador (v52) gestiona el contenido del sitio pero NO ve plata: ni
+   * ventas, ni historia, ni gastos, ni transferencias, ni cuentas de cobro, ni
+   * la lista de usuarios (que trae lo que gastó cada uno). Tampoco borra
+   * eventos ni catálogos, ni cambia el tema o la comisión.
+   */
+  moderador: [
     "dashboard",
     "eventos",
     "entradas",
     "promos",
-    "usuarios",
     "banners",
     "galeria",
     "votacion",
     "apariencia:cartel",
-    "entregas",
     "cumples",
   ],
 
@@ -183,6 +198,8 @@ export const PERMISO_DE_TAB: Record<AdminTab, Permiso> = {
   deliveries: "entregas",
   // La historia son montos y compradores: lo mismo que Entregas (v47).
   history: "entregas",
+  expenses: "caja",
+  transfers: "caja",
   birthdays: "cumples",
 };
 
@@ -194,6 +211,8 @@ export const ORDEN_TABS: readonly AdminTab[] = [
   "promos",
   "deliveries",
   "history",
+  "transfers",
+  "expenses",
   "birthdays",
   "accounts",
   "users",
@@ -213,5 +232,6 @@ export const tabsDe = (role: UserRole | undefined | null): AdminTab[] =>
 export const rotuloDePanel = (role: UserRole | undefined | null): string => {
   if (role === "cumples") return "Panel Cumpleaños";
   if (role === "operador") return "Panel Operador";
+  if (role === "moderador") return "Panel Moderador";
   return "Panel Admin";
 };

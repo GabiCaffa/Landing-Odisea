@@ -199,7 +199,7 @@ const Header = () => {
                         className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-secondary"
                       >
                         <ShieldCheck className="w-4 h-4" />
-                        {currentUser.role === "admin" ? "Panel admin" : "Entregas"}
+                        {currentUser.role === "cumples" ? "Cumpleaños" : "Panel"}
                       </Link>
                     )}
                     <button
@@ -280,7 +280,7 @@ const Header = () => {
                   <Link
                     to="/admin"
                     className="flex h-11 w-11 items-center justify-center rounded-full border border-border"
-                    aria-label={currentUser.role === "admin" ? "Panel admin" : "Entregas"}
+                    aria-label={currentUser.role === "cumples" ? "Cumpleaños" : "Panel"}
                   >
                     <ShieldCheck className="w-4 h-4" />
                   </Link>

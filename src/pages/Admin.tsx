@@ -166,6 +166,7 @@ import { borrarCumples, borrarVentas } from "@/lib/borrarEnLote";
 import { deEventosPasados, sinEvento } from "@/lib/cumplesConEvento";
 import BuscadorPanel, { IrA } from "@/components/admin/BuscadorPanel";
 import TareasDelDia from "@/components/admin/TareasDelDia";
+import CajaAdmin from "@/components/admin/CajaAdmin";
 import HistoriaAdmin from "@/components/admin/HistoriaAdmin";
 import { usePanelTema } from "@/lib/panelTema";
 import { Pendientes, insigniasDe, usePendientesPanel } from "@/lib/pendientesPanel";
@@ -271,7 +272,7 @@ const Admin = () => {
     >
       <BuscadorPanel abierto={buscando} onAbierto={setBuscando} tabs={tabs} onIr={ir} />
       {activeTab === "dashboard" && (
-        <Dashboard users={users} events={events} onGo={setTab} pendientes={pendientes} onIr={ir} />
+        <Dashboard users={users} events={events} onGo={setTab} pendientes={pendientes} onIr={ir} veUsuarios={tabs.includes("users")} />
       )}
       {activeTab === "events" && <EventsAdmin irA={irA?.tab === "events" ? irA : null} />}
       {activeTab === "tickets" && <TicketTypesAdmin />}
@@ -284,6 +285,8 @@ const Admin = () => {
       {activeTab === "appearance" && <AppearanceAdmin />}
       {activeTab === "deliveries" && <DeliveriesAdmin irA={irA?.tab === "deliveries" ? irA : null} />}
       {activeTab === "history" && <HistoriaAdmin />}
+      {activeTab === "transfers" && <CajaAdmin key="transferencia" tipo="transferencia" />}
+      {activeTab === "expenses" && <CajaAdmin key="gasto" tipo="gasto" />}
       {activeTab === "birthdays" && <BirthdaysAdmin />}
     </AdminShell>
   );
@@ -298,12 +301,15 @@ const Dashboard = ({
   onGo,
   pendientes,
   onIr,
+  veUsuarios,
 }: {
   users: User[];
   events: AdminEvent[];
   onGo: (t: AdminTab) => void;
   pendientes: Pendientes;
   onIr: (destino: Omit<IrA, "n">) => void;
+  /** El moderador (v52) no ve la lista de usuarios: ni el número ni los últimos. */
+  veUsuarios: boolean;
 }) => {
   const activeEvents = events.filter((e) => e.status === "activo").length;
   const totalCapacity = events.reduce((acc, e) => acc + e.capacity, 0);
@@ -328,13 +334,15 @@ const Dashboard = ({
     <div className="space-y-6">
       <TareasDelDia pendientes={pendientes} onIr={onIr} />
       <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground">Resumen</h2>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          icon={<Users className="w-5 h-5" />}
-          label="Usuarios"
-          value={users.length}
-          hint={`${newThisMonth} este mes`}
-        />
+      <div className={`grid grid-cols-2 gap-4 ${veUsuarios ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+        {veUsuarios && (
+          <StatCard
+            icon={<Users className="w-5 h-5" />}
+            label="Usuarios"
+            value={users.length}
+            hint={`${newThisMonth} este mes`}
+          />
+        )}
         <StatCard
           icon={<CalendarDays className="w-5 h-5" />}
           label="Eventos activos"
@@ -355,7 +363,7 @@ const Dashboard = ({
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className={`grid grid-cols-1 gap-4 ${veUsuarios ? "lg:grid-cols-2" : ""}`}>
         <div className="bg-card border border-border p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="title-sport text-2xl font-black tracking-wide">PRÓXIMOS EVENTOS</h3>
@@ -397,6 +405,7 @@ const Dashboard = ({
           </ul>
         </div>
 
+        {veUsuarios && (
         <div className="bg-card border border-border p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="title-sport text-2xl font-black tracking-wide">ÚLTIMOS USUARIOS</h3>
@@ -434,6 +443,7 @@ const Dashboard = ({
               ))}
           </ul>
         </div>
+        )}
       </div>
     </div>
   );

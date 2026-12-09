@@ -165,6 +165,7 @@ const ROLES: Array<{ v: Filtros["rol"]; label: string }> = [
   { v: "todos", label: "Todos los roles" },
   { v: "user", label: "Usuario" },
   { v: "operador", label: "Operador" },
+  { v: "moderador", label: "Moderador" },
   { v: "cumples", label: "Encargado de cumples" },
   { v: "admin", label: "Admin" },
 ];
@@ -903,6 +904,7 @@ const UsersAdmin = ({ irA }: { irA?: IrA | null }) => {
                             >
                               <option value="user">user</option>
                               <option value="operador">operador</option>
+                              <option value="moderador">moderador</option>
                               <option value="cumples">cumples</option>
                             </select>
                           ) : (
@@ -1147,7 +1149,8 @@ const FichaModal = ({
               className="h-11 w-full border border-border bg-background px-2 text-base sm:text-sm"
             >
               <option value="user">user · sólo el sitio público</option>
-              <option value="operador">operador · panel sin cuentas, usuarios ni borrados</option>
+              <option value="operador">operador · todo, menos cambiar roles y dar de baja</option>
+              <option value="moderador">moderador · eventos y contenido, sin ventas ni plata</option>
               <option value="cumples">cumples · sólo la pestaña Cumpleaños</option>
             </select>
           </section>
