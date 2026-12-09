@@ -178,8 +178,8 @@ const CajaAdmin = ({ tipo }: { tipo: TipoMovimiento }) => {
               className="input-techno w-full pl-9"
             />
           </div>
-          <div className="flex gap-2">
-            <select value={mes} onChange={(e) => setMes(e.target.value)} className="input-techno min-h-[44px] flex-1 sm:flex-none">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <select value={mes} onChange={(e) => setMes(e.target.value)} className="input-techno col-span-2 min-h-[44px] w-full min-w-0 sm:w-auto">
               <option value="">Todos los meses</option>
               {meses.map((m) => (
                 <option key={m} value={m}>
@@ -190,13 +190,13 @@ const CajaAdmin = ({ tipo }: { tipo: TipoMovimiento }) => {
             <button
               onClick={exportar}
               disabled={!visibles.length}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold hover:bg-secondary disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-semibold hover:bg-secondary disabled:opacity-50"
             >
               <Download className="h-4 w-4" /> CSV
             </button>
             <button
               onClick={() => setEditando("nuevo")}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-foreground px-4 text-sm font-semibold text-background"
             >
               <Plus className="h-4 w-4" /> {esGasto ? "Gasto" : "Transferencia"}
             </button>
