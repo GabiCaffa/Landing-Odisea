@@ -12,24 +12,24 @@ import {
 
 export type { EventTicket };
 
-export type UserRole = "admin" | "operador" | "cumples" | "user";
+export type UserRole = "admin" | "operador" | "moderador" | "cumples" | "user";
 
 /**
- * Staff = puede entrar al panel. Qué ve adentro lo decide `TABS_POR_ROL`
- * (`Admin.tsx`), no esta función:
+ * Staff = puede entrar al panel. Qué ve adentro lo decide `adminPermisos.ts`,
+ * no esta función:
  *
- *   admin     → todo
- *   operador  → Entregas y Cumpleaños        (v11)
- *   cumples   → SÓLO Cumpleaños              (v20)
+ *   admin      → todo
+ *   operador   → todo menos cambiar roles y dar de baja usuarios   (v52)
+ *   moderador  → el contenido del sitio, sin nada de plata         (v52)
+ *   cumples    → SÓLO Cumpleaños                                   (v20)
  *
- * Esto es sólo el guard de la ruta. La separación de verdad está en la base,
- * con dos funciones distintas: `is_staff()` protege Entregas y NO incluye a
- * `cumples`, mientras que `is_birthday_staff()` protege los cumpleaños y las
- * fotos de documento y sí lo incluye. Si esto estuviera sólo en el front,
- * alcanzaría con una consulta a Supabase para saltearlo.
+ * Esto es sólo el guard de la ruta. La separación de verdad está en la base:
+ * `is_staff()` protege la plata (ventas, historia, caja) y NO incluye al
+ * moderador ni a `cumples`. Si esto estuviera sólo en el front, alcanzaría
+ * con una consulta a Supabase para saltearlo.
  */
 export const isStaffRole = (role?: UserRole | null) =>
-  role === "admin" || role === "operador" || role === "cumples";
+  role === "admin" || role === "operador" || role === "moderador" || role === "cumples";
 
 /** Única cuenta autorizada como admin. Inmutable: enforzado también en la DB. */
 export const OFFICIAL_ADMIN_EMAIL = "lisoftuy@gmail.com";
