@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2724,6 +2724,41 @@ la audiencia son los compradores, así que es el mismo corte que la plata).
   cortes, prueba, baja por GET/POST), `probar-recupero.mjs` con las bajas, y en navegador
   la página `/baja` (375 px) y la pestaña y el modal con datos simulados. **No probado
   contra Supabase ni Resend reales.**
+
+**v55 — Carritos abandonados: nombre claro, botones por pedido, volver de Por enviar y
+campaña.** Pedido del autor: "No enviadas" no se entendía y desde Por enviar no se podía
+volver atrás.
+
+- **"Orden no enviada" pasa a llamarse "Carrito abandonado"** en todo el panel (pestaña
+  **Carritos abandonados**). Por dentro el estado sigue siendo `no_enviada` (v53): renombrar
+  el valor tocaba la base, los filtros y los pedidos ya cargados para nada. El cliente sigue
+  viendo "Pago por confirmar".
+- **Se pasa A MANO, también desde la fila**: en Por confirmar cada pedido tiene
+  **"Abandonado"** (además de Seleccionar → "A carritos abandonados"). **No hay corte
+  automático por horas** (decisión del autor: quién abandonó lo deciden ellos).
+- **La pestaña explica qué es y qué hacer** (cuadro arriba: mandar el mail, si pagan
+  confirmar como siempre, si no vuelven borrar). Cada carrito tiene **Mail** (manda el de
+  recupero sólo a ese) y **volver a Por confirmar**.
+- **Volver de Por enviar a Por confirmar**: botón ↶ en cada venta de Por enviar y
+  Seleccionar → "A Por confirmar", con confirmación. La v55 cambia el trigger de estados:
+  al volver se borra `confirmed_at`, así deja de contar como venta (recaudación, cupos,
+  stock). **El comprobante no se borra.** De Enviadas no se vuelve desde el panel.
+- **Audiencia "Carritos abandonados" en Campañas** (pestaña Mails): los pedidos en
+  `no_enviada` de los eventos elegidos. Cada mail sale con los datos de SU pedido
+  (`{{evento}}`, `{{fecha}}`, `{{link}}` a la página del evento, `{{pedido}}`; con dos
+  carritos, el más nuevo) y la plantilla de fábrica es la de "seguí con tu compra". Se
+  saltea a quien ya compró para ese evento y, salvo que se tilde, a quien ya recibió un
+  mail de recupero. **Al mandar, el pedido queda marcado como "mail enviado"** (el mismo
+  registro de v53), así la pestaña y la campaña no se repiten entre sí.
+- La v55 **borra y vuelve a crear** `_candidatos_campana`, `contar_audiencia` y
+  `proximos_de_campana` (cambian las columnas que devuelven) y reescribe
+  `anotar_envios_campana`. Requiere v53 y v54.
+- Probado: v55 en pglite sobre v53+v54 (12 chequeos: audiencia de carritos, ya compró,
+  ya avisados, el más nuevo, marca el recupero, volver borra `confirmed_at` y sigue sin
+  poder pasar a enviada), `probar-campanas.mjs` (+3 de las variables de carrito) y en
+  navegador con el panel logueado contra la base real, sólo mirando: botones "Abandonado"
+  y ↶, la pestaña con su explicación y la opción nueva en Nueva campaña. **No se mandó
+  ningún mail ni se movió ningún pedido real.**
 
 ### Ganadores destacados al cerrar la votación (v42)
 

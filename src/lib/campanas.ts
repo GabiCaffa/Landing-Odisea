@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { fetchAdminSetting, saveAdminSetting } from "@/lib/adminSettings";
-import { ASUNTO_CAMPANA, HTML_CAMPANA } from "../../api/_campana.js";
+import { ASUNTO_CAMPANA, ASUNTO_CARRITO, HTML_CAMPANA } from "../../api/_campana.js";
+import { HTML_POR_DEFECTO as HTML_CARRITO } from "../../api/_recupero.js";
 
 /**
  * Campañas de mail (v54), del lado del panel.
@@ -13,12 +14,17 @@ import { ASUNTO_CAMPANA, HTML_CAMPANA } from "../../api/_campana.js";
  *   como la del mail de recuperación (v53).
  */
 
-export type TipoAudiencia = "registrados" | "compradores" | "todos";
+export type TipoAudiencia = "registrados" | "compradores" | "todos" | "carritos";
 
 export interface Audiencia {
   tipo: TipoAudiencia;
-  /** Sólo para compradores (y "todos"): vacío = cualquier evento. */
+  /** Para compradores, "todos" y carritos: vacío = cualquier evento. */
   eventos: string[];
+  /**
+   * Carritos (v55): incluir a los que ya recibieron un mail de recupero (desde
+   * la pestaña o en otra campaña). Sin esto se saltean.
+   */
+  incluirAvisados?: boolean;
 }
 
 export interface Campana {
@@ -35,6 +41,7 @@ export const ROTULO_AUDIENCIA: Record<TipoAudiencia, string> = {
   registrados: "Todos los registrados",
   compradores: "Los que compraron",
   todos: "Registrados y compradores",
+  carritos: "Carritos abandonados",
 };
 
 const faltaV54 = (msg: string) =>
@@ -53,7 +60,11 @@ export async function fetchCampanas(): Promise<Campana[]> {
     id: r.id,
     asunto: r.asunto,
     html: r.html,
-    audiencia: { tipo: r.audiencia?.tipo ?? "registrados", eventos: r.audiencia?.eventos ?? [] },
+    audiencia: {
+      tipo: r.audiencia?.tipo ?? "registrados",
+      eventos: r.audiencia?.eventos ?? [],
+      incluirAvisados: r.audiencia?.incluirAvisados ?? false,
+    },
     createdAt: r.created_at,
     enviados: r.enviados ?? 0,
     terminadaAt: r.terminada_at,
@@ -123,6 +134,9 @@ export interface PlantillaCampana {
 }
 
 export const PLANTILLA_CAMPANA_POR_DEFECTO: PlantillaCampana = { asunto: ASUNTO_CAMPANA, html: HTML_CAMPANA };
+
+/** Para carritos abandonados: la misma de "seguí con tu compra" del recupero (v53). */
+export const PLANTILLA_CARRITO_POR_DEFECTO: PlantillaCampana = { asunto: ASUNTO_CARRITO, html: HTML_CARRITO };
 
 export async function leerPlantillaCampana(): Promise<PlantillaCampana> {
   const valor = await fetchAdminSetting(CLAVE_PLANTILLA_CAMPANA);

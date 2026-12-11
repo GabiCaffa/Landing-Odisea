@@ -112,7 +112,7 @@ const BuscadorPanel = ({
   const ESTADO: Record<string, string> = {
     por_confirmar: "Por confirmar",
     vencido: "Por confirmar",
-    no_enviada: "Orden no enviada",
+    no_enviada: "Carrito abandonado",
     pending: "Por enviar",
     sent: "Enviada",
   };

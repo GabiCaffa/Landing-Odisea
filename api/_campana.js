@@ -14,11 +14,20 @@
  * HTML que se cargó no tiene `{{baja}}`, se le agrega un pie con el link: un
  * HTML armado afuera no puede dejar a nadie sin forma de darse de baja.
  */
-import { SITIO, armarAsunto, rellenar } from "./_recupero.js";
+import { SITIO, armarAsunto, rellenar, valoresDe } from "./_recupero.js";
 
 export { SITIO, armarAsunto, rellenar };
 
 export const VARIABLES_CAMPANA = ["nombre", "baja"];
+
+/**
+ * En las campañas de **carritos abandonados** (v55) el mail lleva además los
+ * datos de SU pedido. En las otras audiencias quedan vacías y {{link}} lleva a
+ * las fechas.
+ */
+export const VARIABLES_CARRITO = ["evento", "fecha", "link", "pedido"];
+
+export const ASUNTO_CARRITO = "{{nombre}}, tu pedido para {{evento}} quedó a medias";
 
 /** El email en la URL, en base64url: no queda a la vista en una captura. */
 export function codificarEmail(email) {
@@ -57,11 +66,14 @@ export function conBaja(html) {
 
 /**
  * Un mail listo para Resend.
- * @param {{ email: string, nombre?: string, firma: string }} d
+ * @param {{ email: string, nombre?: string, firma: string, evento?: string|null, fecha?: string|null, slug?: string|null, pedido?: string|null }} d
  */
 export function armarMailCampana({ asunto, html, from, replyTo }, d, sitio = SITIO) {
   const valores = {
-    nombre: String(d.nombre ?? "").trim().split(/\s+/)[0] || "",
+    ...valoresDe(
+      { nombre: d.nombre ?? "", evento: d.evento ?? "", fecha: d.fecha ?? "", slug: d.slug ?? null, pedido: d.pedido ?? "" },
+      sitio
+    ),
     baja: linkBaja(d.email, d.firma, sitio),
   };
   return {

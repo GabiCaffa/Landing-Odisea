@@ -30,6 +30,15 @@ ok(m.html.includes("&lt;María") === false && m.html.includes("<b>Ana</b>"), "no
 ok(m.html.includes(linkBaja("ana@x.com", "abc").replace(/&/g, "&amp;")), "link de baja con su firma en el cuerpo");
 ok(m.headers["List-Unsubscribe"].includes("/api/baja?") && m.headers["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click", "cabeceras de baja en un click (Gmail/Yahoo)");
 
+const c = armarMailCampana(
+  { asunto: "{{nombre}}, tu pedido para {{evento}}", html: "<a href='{{link}}'>#{{pedido}} {{fecha}}</a>", from: "x" },
+  { email: "ana@x.com", nombre: "Ana", firma: "f", evento: "Golf", fecha: "2026-12-26", slug: "golf", pedido: "K7Q2XM" }
+);
+ok(c.subject === "Ana, tu pedido para Golf", "carrito: asunto con el evento (v55)");
+ok(c.html.includes("/evento/golf") && c.html.includes("#K7Q2XM 26/12/2026"), "carrito: link, pedido y fecha de SU pedido");
+ok(armarMailCampana({ asunto: "x", html: "<a href='{{link}}'>{{evento}}</a>" }, { email: "a@x.com", firma: "f" }).html.includes("/#eventos"),
+  "sin pedido, {{link}} lleva a las fechas");
+
 // ─── Servidor ──────────────────────────────────────────────────────────────
 const CAMP = "cccccccc-1111-1111-1111-111111111111";
 function escenario({ personas = [], resendFalla = false, staff = true, anotarFalla = false } = {}) {

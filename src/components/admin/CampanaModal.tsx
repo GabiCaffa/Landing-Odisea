@@ -4,7 +4,8 @@ import { FileUp, RotateCcw, Save, Send, TestTube2 } from "lucide-react";
 import ModalAdmin from "@/components/admin/ModalAdmin";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { armarAsunto, conBaja, rellenar, VARIABLES_CAMPANA } from "../../../api/_campana.js";
+import { armarAsunto, conBaja, rellenar, VARIABLES_CAMPANA, VARIABLES_CARRITO } from "../../../api/_campana.js";
+import { valoresDe } from "../../../api/_recupero.js";
 import {
   contarAudiencia,
   crearCampana,
@@ -13,6 +14,7 @@ import {
   guardarPlantillaCampana,
   leerPlantillaCampana,
   PLANTILLA_CAMPANA_POR_DEFECTO,
+  PLANTILLA_CARRITO_POR_DEFECTO,
   ROTULO_AUDIENCIA,
   type Audiencia,
   type PlantillaCampana,
@@ -66,15 +68,40 @@ const CampanaModal = ({ onClose, onCambio }: { onClose: () => void; onCambio: ()
   // Eventos para elegir compradores: los más recientes primero.
   const eventos = useMemo(() => [...events].sort((a, b) => (a.date < b.date ? 1 : -1)), [events]);
 
-  const valores = useMemo(
-    () => ({ nombre: currentUser?.firstName ?? "Juan", baja: "https://www.odiseaoficial.com/baja" }),
-    [currentUser]
-  );
+  const esCarrito = audiencia.tipo === "carritos";
+  const deFabrica = esCarrito ? PLANTILLA_CARRITO_POR_DEFECTO : PLANTILLA_CAMPANA_POR_DEFECTO;
+
+  // Vista previa: en carritos, con los datos de un evento elegido (o el próximo).
+  const valores = useMemo(() => {
+    const ev = esCarrito
+      ? events.find((e) => e.id === audiencia.eventos[0]) ??
+        [...events].sort((a, b) => (a.date < b.date ? -1 : 1)).find((e) => e.date >= new Date().toISOString().slice(0, 10))
+      : undefined;
+    return {
+      ...valoresDe({
+        nombre: currentUser?.firstName ?? "Juan",
+        evento: ev?.name ?? "",
+        fecha: ev?.date ?? "",
+        slug: ev?.slug ?? null,
+        pedido: esCarrito ? "K7Q2XM" : "",
+      }),
+      baja: "https://www.odiseaoficial.com/baja",
+    };
+  }, [currentUser, esCarrito, events, audiencia.eventos]);
   const cambiada =
     plantilla && guardada && (plantilla.asunto !== guardada.asunto || plantilla.html !== guardada.html);
   const n = conteo?.destinatarios ?? 0;
 
-  const cambiarTipo = (tipo: TipoAudiencia) => setAudiencia((a) => ({ ...a, tipo }));
+  const cambiarTipo = (tipo: TipoAudiencia) => {
+    setAudiencia((a) => ({ ...a, tipo }));
+    // Si todavía está la plantilla de fábrica, se cambia por la que corresponde:
+    // un carrito necesita el mail de "seguí con tu compra", no el de novedades.
+    setPlantilla((p) => {
+      const nueva = tipo === "carritos" ? PLANTILLA_CARRITO_POR_DEFECTO : PLANTILLA_CAMPANA_POR_DEFECTO;
+      const vieja = tipo === "carritos" ? PLANTILLA_CAMPANA_POR_DEFECTO : PLANTILLA_CARRITO_POR_DEFECTO;
+      return p && p.asunto === vieja.asunto && p.html === vieja.html ? nueva : p;
+    });
+  };
   const alternarEvento = (id: string) =>
     setAudiencia((a) => ({
       ...a,
@@ -88,7 +115,7 @@ const CampanaModal = ({ onClose, onCambio }: { onClose: () => void; onCambio: ()
       return;
     }
     const texto = await f.text();
-    setPlantilla((p) => ({ asunto: p?.asunto ?? PLANTILLA_CAMPANA_POR_DEFECTO.asunto, html: texto }));
+    setPlantilla((p) => ({ asunto: p?.asunto ?? deFabrica.asunto, html: texto }));
     setVerHtml(false);
     toast.success(`Se cargó ${f.name}. Revisá la vista previa.`);
   };
@@ -184,7 +211,7 @@ const CampanaModal = ({ onClose, onCambio }: { onClose: () => void; onCambio: ()
           {/* A quién */}
           <fieldset className="space-y-2">
             <legend className="mb-1 text-xs font-bold uppercase tracking-wider">A quién</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2">
               {(Object.keys(ROTULO_AUDIENCIA) as TipoAudiencia[]).map((t) => (
                 <label
                   key={t}
@@ -207,8 +234,19 @@ const CampanaModal = ({ onClose, onCambio }: { onClose: () => void; onCambio: ()
             {audiencia.tipo !== "registrados" && (
               <div className="rounded-lg border border-border p-3">
                 <p className="mb-2 text-xs text-muted-foreground">
-                  {audiencia.tipo === "compradores" ? "Compradores" : "Los compradores sumados"} de{" "}
-                  {audiencia.eventos.length ? "estos eventos" : "cualquier evento"} (sólo ventas con el pago confirmado).
+                  {esCarrito ? (
+                    <>
+                      Los pedidos que pasaste a <b>Carritos abandonados</b> en Entregas, de{" "}
+                      {audiencia.eventos.length ? "estos eventos" : "cualquier evento"}. A cada uno le llega con los
+                      datos de su pedido. Se saltea a quien ya compró para ese evento.
+                    </>
+                  ) : (
+                    <>
+                      {audiencia.tipo === "compradores" ? "Compradores" : "Los compradores sumados"} de{" "}
+                      {audiencia.eventos.length ? "estos eventos" : "cualquier evento"} (sólo ventas con el pago
+                      confirmado).
+                    </>
+                  )}{" "}
                   Sin tildar ninguno = todos los eventos.
                 </p>
                 <div className="grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">
@@ -227,6 +265,23 @@ const CampanaModal = ({ onClose, onCambio }: { onClose: () => void; onCambio: ()
                   ))}
                 </div>
               </div>
+            )}
+
+            {esCarrito && (
+              <label className="flex cursor-pointer items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={audiencia.incluirAvisados ?? false}
+                  onChange={(e) => setAudiencia((a) => ({ ...a, incluirAvisados: e.target.checked }))}
+                  className="mt-0.5 h-4 w-4 accent-celeste"
+                />
+                <span>
+                  Incluir a los que <b>ya recibieron</b> un mail de recupero
+                  <span className="block text-xs text-muted-foreground">
+                    Sin tildar se saltean: el mismo mail dos veces se siente como spam.
+                  </span>
+                </span>
+              </label>
             )}
 
             <p className="text-sm">
@@ -292,7 +347,7 @@ const CampanaModal = ({ onClose, onCambio }: { onClose: () => void; onCambio: ()
               </button>
               <button
                 type="button"
-                onClick={() => setPlantilla(PLANTILLA_CAMPANA_POR_DEFECTO)}
+                onClick={() => setPlantilla(deFabrica)}
                 title="Volver a la plantilla de fábrica"
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-semibold hover:bg-secondary"
               >
@@ -325,8 +380,13 @@ const CampanaModal = ({ onClose, onCambio }: { onClose: () => void; onCambio: ()
               />
             )}
             <p className="mt-1.5 text-xs text-muted-foreground">
-              Variables: {VARIABLES_CAMPANA.map((v) => `{{${v}}}`).join(" · ")}. {"{{baja}}"} es el link para no recibir
-              más: si el HTML no lo tiene, se agrega solo al pie. Los links a fechas se escriben en el HTML.
+              Variables: {(esCarrito ? [...VARIABLES_CAMPANA, ...VARIABLES_CARRITO] : VARIABLES_CAMPANA)
+                .map((v) => `{{${v}}}`)
+                .join(" · ")}
+              . {"{{baja}}"} es el link para no recibir más: si el HTML no lo tiene, se agrega solo al pie.{" "}
+              {esCarrito
+                ? "{{link}} lleva a la página del evento de su pedido."
+                : "Los links a fechas se escriben en el HTML."}
             </p>
           </div>
         </div>

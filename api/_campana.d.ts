@@ -1,6 +1,8 @@
 /** Tipos de `_campana.js` (lo importa también el panel). */
 export declare const SITIO: string;
 export declare const VARIABLES_CAMPANA: string[];
+export declare const VARIABLES_CARRITO: string[];
+export declare const ASUNTO_CARRITO: string;
 export declare const ASUNTO_CAMPANA: string;
 export declare const HTML_CAMPANA: string;
 export declare function codificarEmail(email: string): string;
@@ -12,7 +14,15 @@ export declare function rellenar(texto: string, valores: Record<string, string>,
 export declare function armarAsunto(asunto: string, valores: Record<string, string>): string;
 export declare function armarMailCampana(
   p: { asunto: string; html: string; from?: string; replyTo?: string },
-  d: { email: string; nombre?: string; firma: string },
+  d: {
+    email: string;
+    nombre?: string;
+    firma: string;
+    evento?: string | null;
+    fecha?: string | null;
+    slug?: string | null;
+    pedido?: string | null;
+  },
   sitio?: string
 ): {
   from?: string;

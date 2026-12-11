@@ -45,6 +45,7 @@ import {
   Palette,
   MessageSquare,
   MailX,
+  ShoppingCart,
 } from "lucide-react";
 import odiseaLogo from "@/assets/odisea-logo-black.png";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
@@ -2296,8 +2297,17 @@ const DeliveryActions = ({
   onDeshacerDevolucion,
   comprobantes = 0,
   otraCuenta = false,
+  onMover,
+  onMail,
 }: {
   d: TicketDelivery;
+  /**
+   * Cambiar de lista (v53/v55): Por confirmar → Carrito abandonado, y vuelta;
+   * Por enviar → Por confirmar (el pago no estaba bien confirmado).
+   */
+  onMover?: (d: TicketDelivery, a: "no_enviada" | "por_confirmar") => void;
+  /** Mandarle el mail de recupero a este carrito abandonado. */
+  onMail?: (d: TicketDelivery) => void;
   eventName: string;
   /** Cuántos comprobantes tiene (v45). */
   comprobantes?: number;
@@ -2360,14 +2370,26 @@ const DeliveryActions = ({
         <CheckCircle2 className="w-4 h-4" /> Confirmar pago
       </button>
     ) : d.status === "pending" ? (
-      <button
-        onClick={() => onSent(d)}
-        className="p-2 hover:bg-green-600 hover:text-white transition-colors"
-        title="Marcar como enviada"
-        aria-label="Marcar como enviada"
-      >
-        <CheckCircle2 className="w-4 h-4" />
-      </button>
+      <>
+        <button
+          onClick={() => onSent(d)}
+          className="p-2 hover:bg-green-600 hover:text-white transition-colors"
+          title="Marcar como enviada"
+          aria-label="Marcar como enviada"
+        >
+          <CheckCircle2 className="w-4 h-4" />
+        </button>
+        {onMover && (
+          <button
+            onClick={() => onMover(d, "por_confirmar")}
+            className="p-2 hover:bg-secondary transition-colors"
+            title="No pagó: vuelve a Por confirmar"
+            aria-label="Volver a Por confirmar"
+          >
+            <Undo2 className="w-4 h-4" />
+          </button>
+        )}
+      </>
     ) : (
       <button
         onClick={() => onPending(d)}
@@ -2377,6 +2399,38 @@ const DeliveryActions = ({
       >
         <Undo2 className="w-4 h-4" />
       </button>
+    )}
+    {!cancelado && onMover && d.status === "por_confirmar" && (
+      <button
+        onClick={() => onMover(d, "no_enviada")}
+        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold transition-colors hover:bg-secondary"
+        title="No mandó el WhatsApp ni el comprobante: pasa a Carritos abandonados"
+      >
+        <ShoppingCart className="w-4 h-4" /> Abandonado
+      </button>
+    )}
+    {!cancelado && d.status === "no_enviada" && (
+      <>
+        {onMail && (
+          <button
+            onClick={() => onMail(d)}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-celeste px-3 text-xs font-semibold text-accent-foreground"
+            title="Mandarle el mail para que termine la compra"
+          >
+            <Mail className="w-4 h-4" /> Mail
+          </button>
+        )}
+        {onMover && (
+          <button
+            onClick={() => onMover(d, "por_confirmar")}
+            className="p-2 hover:bg-secondary transition-colors"
+            title="Volver a Por confirmar"
+            aria-label="Volver a Por confirmar"
+          >
+            <Undo2 className="w-4 h-4" />
+          </button>
+        )}
+      </>
     )}
     {/* Siempre, para poder agregar uno (v45). Con cantidad si hay más de
         uno, y en ámbar si alguno fue a la cuenta de otro evento. */}
@@ -2709,19 +2763,47 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     () => volvieronAPedir(deliveries.filter((d) => d.status === "no_enviada"), deliveries),
     [deliveries]
   );
-  const [mailAbierto, setMailAbierto] = useState(false);
+  /** A quiénes se les está por mandar el mail de recupero (uno o varios). */
+  const [mailVentas, setMailVentas] = useState<TicketDelivery[] | null>(null);
   const [moviendo, setMoviendo] = useState(false);
-  /** Pasa lo elegido entre Por confirmar y "Orden no enviada". */
-  const moverSeleccion = async (de: "por_confirmar" | "no_enviada", a: "por_confirmar" | "no_enviada") => {
+  const DESTINO = { no_enviada: "Carritos abandonados", por_confirmar: "Por confirmar" } as const;
+
+  /**
+   * Volver de Por enviar a Por confirmar (v55) deja de contar la venta: pide
+   * confirmar. Los movimientos entre Por confirmar y Carritos no.
+   */
+  const confirmarVueltaAtras = (n: number) =>
+    confirm({
+      title: n === 1 ? "Volver a Por confirmar" : `Volver ${n} a Por confirmar`,
+      description:
+        "Deja de contar como venta (recaudación, cupos y stock) hasta que confirmes el pago de nuevo. El comprobante que tenga cargado no se borra.",
+      confirmText: "Volver a Por confirmar",
+    });
+
+  /** Un solo pedido, desde su fila. */
+  const moverUno = async (d: TicketDelivery, a: "no_enviada" | "por_confirmar") => {
+    const de = d.status;
+    if (de !== "por_confirmar" && de !== "no_enviada" && de !== "pending") return;
+    if (de === "pending" && !(await confirmarVueltaAtras(1))) return;
+    const r = await moverPedidos([d.id], de, a);
+    await reload();
+    if (!r.ok) return toast.error(r.error ?? "No se pudo mover");
+    if (!r.movidos) return toast("Ese pedido ya había cambiado de estado.");
+    toast.success(`${d.firstName} pasó a ${DESTINO[a]}`);
+  };
+
+  /** Pasa lo elegido de una lista a otra (ver `moverPedidos`). */
+  const moverSeleccion = async (de: "por_confirmar" | "no_enviada" | "pending", a: "por_confirmar" | "no_enviada") => {
     const ids = sel.elegidas.filter((id) => deliveries.find((d) => d.id === id)?.status === de);
     if (!ids.length) return;
+    if (de === "pending" && !(await confirmarVueltaAtras(ids.length))) return;
     setMoviendo(true);
     const r = await moverPedidos(ids, de, a);
     setMoviendo(false);
     await reload();
     sel.salir();
     if (!r.ok) return toast.error(r.error ?? "No se pudo mover");
-    const destino = a === "no_enviada" ? "Órdenes no enviadas" : "Por confirmar";
+    const destino = DESTINO[a];
     if (r.movidos < ids.length) {
       toast(`Se movieron ${r.movidos} de ${ids.length} a ${destino}: las demás ya habían cambiado de estado.`);
     } else toast.success(`${r.movidos} pasaron a ${destino}`);
@@ -2985,7 +3067,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
               }`}
             >
               {s === "no_enviada"
-                ? "No enviadas"
+                ? "Carritos abandonados"
                 : ESTADO_LABEL[s].replace("Enviada", "Enviadas").replace("Vencido", "Vencidos").replace("Devuelta", "Devueltas")}{" "}
               ({cuantos(s)})
             </button>
@@ -3028,6 +3110,33 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
         </div>
       </div>
 
+      {/* Carritos abandonados (v53/v55): qué son y qué se hace con ellos. */}
+      {statusFilter === "no_enviada" && (
+        <div className="border border-border bg-secondary/40 p-4 text-sm">
+          <p className="flex items-center gap-2 font-bold">
+            <ShoppingCart className="h-4 w-4" /> Carritos abandonados
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            Gente que armó el pedido en la web y tocó “Enviar por WhatsApp”, pero nunca mandó el mensaje ni el
+            comprobante. Los pasás acá a mano desde Por confirmar. Para el cliente sigue figurando “Pago por confirmar”.
+          </p>
+          <ol className="mt-2 list-decimal space-y-0.5 pl-5">
+            <li>
+              Mandales el mail para que terminen la compra: con <b>Mail</b> en cada uno, con Seleccionar para varios, o
+              desde la pestaña <b>Mails</b> como campaña.
+            </li>
+            <li>
+              Si pagan: <b>Confirmar pago</b>, o pegá su mensaje en Cargar ventas, como siempre.
+            </li>
+            <li>Si no vuelven, borralos.</li>
+          </ol>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Cada uno dice si ya recibió el mail. Los que dicen “Volvió a pedir” ya compraron por su cuenta y no
+            reciben nada.
+          </p>
+        </div>
+      )}
+
       {/* Grupos por evento */}
       {groups.length === 0 ? (
         <div className="bg-card border border-border py-16 text-center text-muted-foreground text-sm">
@@ -3050,7 +3159,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
               por_confirmar:
                 "No hay pedidos por confirmar. Aparecen solos cuando alguien toca Enviar por WhatsApp en la web.",
               no_enviada:
-                "No hay órdenes no enviadas. Desde Por confirmar, con Seleccionar, pasá acá los pedidos que nunca mandaron el WhatsApp ni el comprobante, y después mandales el mail para que sigan con su compra.",
+                "No hay carritos abandonados. En Por confirmar, tocá \"Abandonado\" en los pedidos que nunca mandaron el WhatsApp ni el comprobante (o elegí varios con Seleccionar), y desde acá mandales el mail para que terminen la compra.",
               pending:
                 "No hay clientes por enviar. Cargá uno pegando su mensaje de WhatsApp o con el botón Agregar.",
               sent: "Todavía no marcaste ninguna entrega como enviada.",
@@ -3147,6 +3256,8 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                       onDeshacerDevolucion={handleDeshacerDevolucion}
                       comprobantes={comprobantes(d).length}
                       otraCuenta={pagoAOtraCuenta(d)}
+                      onMover={moverUno}
+                      onMail={(v) => setMailVentas([v])}
                     />
                   </div>
                 </div>
@@ -3233,6 +3344,8 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                       onDeshacerDevolucion={handleDeshacerDevolucion}
                           comprobantes={comprobantes(d).length}
                           otraCuenta={pagoAOtraCuenta(d)}
+                          onMover={moverUno}
+                          onMail={(v) => setMailVentas([v])}
                         />
                       </Td>
                     </tr>
@@ -3309,10 +3422,20 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
               type="button"
               onClick={() => void moverSeleccion("por_confirmar", "no_enviada")}
               disabled={sel.elegidas.length === 0 || moviendo}
-              title="Nunca mandaron el WhatsApp ni el comprobante: pasan a la lista para mandarles el mail"
+              title="Nunca mandaron el WhatsApp ni el comprobante: pasan a Carritos abandonados para mandarles el mail"
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-secondary disabled:opacity-40"
             >
-              <MailX className="h-4 w-4" /> {moviendo ? "Moviendo…" : "A no enviadas"}
+              <ShoppingCart className="h-4 w-4" /> {moviendo ? "Moviendo…" : "A carritos abandonados"}
+            </button>
+          ) : statusFilter === "pending" ? (
+            <button
+              type="button"
+              onClick={() => void moverSeleccion("pending", "por_confirmar")}
+              disabled={sel.elegidas.length === 0 || moviendo}
+              title="No pagaron: vuelven a Por confirmar"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-secondary disabled:opacity-40"
+            >
+              <Undo2 className="h-4 w-4" /> {moviendo ? "Moviendo…" : "A Por confirmar"}
             </button>
           ) : statusFilter === "no_enviada" ? (
             <>
@@ -3327,7 +3450,9 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
               </button>
               <button
                 type="button"
-                onClick={() => setMailAbierto(true)}
+                onClick={() =>
+                  setMailVentas(deliveries.filter((d) => sel.elegidas.includes(d.id) && d.status === "no_enviada"))
+                }
                 disabled={sel.elegidas.length === 0}
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-celeste px-4 text-sm font-semibold text-accent-foreground disabled:opacity-40"
               >
@@ -3338,12 +3463,12 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
         }
       />
 
-      {mailAbierto && (
+      {mailVentas && (
         <MailRecuperoModal
-          ventas={deliveries.filter((d) => sel.elegidas.includes(d.id) && d.status === "no_enviada")}
+          ventas={mailVentas}
           eventos={events}
           yaVolvieron={volvieron}
-          onClose={() => setMailAbierto(false)}
+          onClose={() => setMailVentas(null)}
           onEnviado={async () => {
             await reload();
           }}

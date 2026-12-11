@@ -14,7 +14,7 @@ import {
 import type { TicketDelivery } from "@/lib/deliveries";
 
 /**
- * Mandar el mail de "seguí con tu compra" a las órdenes no enviadas que se
+ * Mandar el mail de "seguí con tu compra" a los carritos abandonados que se
  * eligieron (v53).
  *
  * - **La plantilla es una sola para todos** (asunto + HTML), guardada en el
@@ -34,7 +34,7 @@ const MailRecuperoModal = ({
   onClose,
   onEnviado,
 }: {
-  /** Las órdenes no enviadas elegidas. */
+  /** Los carritos abandonados elegidos. */
   ventas: TicketDelivery[];
   eventos: { id: string; name: string; date: string; slug?: string | null }[];
   /** Ids que volvieron a pedir por su cuenta: no se les manda. */
