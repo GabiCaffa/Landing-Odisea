@@ -33,6 +33,7 @@ const Votacion = lazy(() => import("./pages/Votacion"));
 const Fotos = lazy(() => import("./pages/Fotos"));
 const Pedido = lazy(() => import("./pages/Pedido"));
 const MisPedidos = lazy(() => import("./pages/MisPedidos"));
+const Baja = lazy(() => import("./pages/Baja"));
 
 const queryClient = new QueryClient();
 
@@ -82,6 +83,7 @@ const App = () => (
               <Route path="/pedido/:codigo" element={<Pedido />} />
               {/* La lista, a la que lleva "Mis pedidos" del menú (v44). */}
               <Route path="/pedidos" element={<MisPedidos />} />
+              <Route path="/baja" element={<Baja />} />
               <Route path="/terminos" element={<Terms />} />
               <Route path="/privacidad" element={<Privacy />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

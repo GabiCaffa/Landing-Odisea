@@ -157,8 +157,21 @@ export default async function handler(req, res) {
       : responder(res, 200, { enviados: 1, saltados: 0, errores: [], prueba: usuario.email });
   }
 
-  // Sólo los que siguen en "Orden no enviada" y tienen un mail que sirva.
-  const aMandar = filas.filter((f) => f.status === "no_enviada" && EMAIL_OK.test(f.email || ""));
+  // Los que pidieron no recibir más mails (v54). Si la tabla todavía no existe,
+  // la consulta falla y no se saltea a nadie.
+  const bajas = new Set();
+  const correos = [...new Set(filas.map((f) => (f.email || "").trim().toLowerCase()).filter((e) => EMAIL_OK.test(e)))];
+  if (correos.length) {
+    const lista = correos.map((e) => `"${e.replace(/"/g, "")}"`).join(",");
+    const rBajas = await supa(`/rest/v1/mail_bajas?select=email&email=in.(${encodeURIComponent(lista)})`);
+    if (rBajas.ok) for (const b of await rBajas.json()) bajas.add(b.email);
+  }
+
+  // Sólo los que siguen en "Orden no enviada", tienen un mail que sirva y no se dieron de baja.
+  const aMandar = filas.filter(
+    (f) =>
+      f.status === "no_enviada" && EMAIL_OK.test(f.email || "") && !bajas.has((f.email || "").trim().toLowerCase())
+  );
   const saltados = ids.length - aMandar.length;
   const errores = [];
   const enviadosIds = [];

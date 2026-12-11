@@ -24,6 +24,7 @@ import { useAuth, type UserRole } from "@/contexts/AuthContext";
  *   cumples          → is_birthday_staff()                 (v20)
  *   evento:cuenta    → trigger events_payment_account_lock (v22; is_direccion() v52)
  *   caja             → cash_movements_staff = is_staff()   (v52)
+ *   mails            → mail_campanas_staff = is_staff()    (v54)
  *
  * Si acá se agrega un permiso que la base no tiene, el botón aparece y la
  * acción falla con un error de RLS. Al tocar esta tabla, mirar la migración.
@@ -44,6 +45,7 @@ export type AdminTab =
   | "history"
   | "expenses"
   | "transfers"
+  | "mails"
   | "birthdays";
 
 export type Permiso =
@@ -103,6 +105,8 @@ export type Permiso =
    * el saldo. Es plata: mismo corte que Entregas (`is_staff()`).
    */
   | "caja"
+  /** Campañas de mail a registrados y compradores (v54). Mismo corte que la plata: la audiencia son los compradores. */
+  | "mails"
   /** Promo de cumpleaños. */
   | "cumples";
 
@@ -125,6 +129,7 @@ const TODOS: readonly Permiso[] = [
   "votacion",
   "entregas",
   "caja",
+  "mails",
   "cumples",
 ];
 
@@ -200,6 +205,7 @@ export const PERMISO_DE_TAB: Record<AdminTab, Permiso> = {
   history: "entregas",
   expenses: "caja",
   transfers: "caja",
+  mails: "mails",
   birthdays: "cumples",
 };
 
@@ -213,6 +219,7 @@ export const ORDEN_TABS: readonly AdminTab[] = [
   "history",
   "transfers",
   "expenses",
+  "mails",
   "birthdays",
   "accounts",
   "users",

@@ -172,6 +172,7 @@ import { deEventosPasados, sinEvento } from "@/lib/cumplesConEvento";
 import BuscadorPanel, { IrA } from "@/components/admin/BuscadorPanel";
 import TareasDelDia from "@/components/admin/TareasDelDia";
 import CajaAdmin from "@/components/admin/CajaAdmin";
+import CampanasAdmin from "@/components/admin/CampanasAdmin";
 import HistoriaAdmin from "@/components/admin/HistoriaAdmin";
 import { usePanelTema } from "@/lib/panelTema";
 import { Pendientes, insigniasDe, usePendientesPanel } from "@/lib/pendientesPanel";
@@ -292,6 +293,7 @@ const Admin = () => {
       {activeTab === "history" && <HistoriaAdmin />}
       {activeTab === "transfers" && <CajaAdmin key="transferencia" tipo="transferencia" />}
       {activeTab === "expenses" && <CajaAdmin key="gasto" tipo="gasto" />}
+      {activeTab === "mails" && <CampanasAdmin />}
       {activeTab === "birthdays" && <BirthdaysAdmin />}
     </AdminShell>
   );

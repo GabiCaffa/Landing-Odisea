@@ -19,5 +19,6 @@ Disallow: /perfil
 Disallow: /auth/
 Disallow: /pedido/
 Disallow: /pedidos
+Disallow: /baja
 
 Sitemap: https://www.odiseaoficial.com/sitemap.xml
