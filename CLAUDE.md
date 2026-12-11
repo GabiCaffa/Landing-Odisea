@@ -2729,6 +2729,8 @@ la audiencia son los compradores, así que es el mismo corte que la plata).
 campaña.** Pedido del autor: "No enviadas" no se entendía y desde Por enviar no se podía
 volver atrás.
 
+> **v55 ya corrida en Supabase** (Odisea Web, 11/12/2026, verificada).
+
 - **"Orden no enviada" pasa a llamarse "Carrito abandonado"** en todo el panel (pestaña
   **Carritos abandonados**). Por dentro el estado sigue siendo `no_enviada` (v53): renombrar
   el valor tocaba la base, los filtros y los pedidos ya cargados para nada. El cliente sigue
