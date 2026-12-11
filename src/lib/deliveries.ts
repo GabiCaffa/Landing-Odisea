@@ -20,11 +20,18 @@ import { traerTodo } from "@/lib/traerTodo";
  *   por si hay filas viejas; ninguna pasa sola a este estado.
  * - `devuelto` (v50): se le devolvió la plata (un evento cancelado, o una
  *   devolución suelta). Deja de contar como venta en todos lados.
+ * - `no_enviada` (v53): un pedido de la web que nunca mandó el mensaje ni el
+ *   comprobante. Lo pasa el staff A MANO desde Por confirmar, y desde ahí se le
+ *   manda el mail de recuperación del carrito. Sigue sin ser una venta.
  */
-export type DeliveryStatus = "por_confirmar" | "pending" | "sent" | "vencido" | "devuelto";
+export type DeliveryStatus = "por_confirmar" | "no_enviada" | "pending" | "sent" | "vencido" | "devuelto";
+
+/** Un pedido de la web todavía sin pago visto: se confirma, no se envía. */
+export const sinConfirmar = (s: DeliveryStatus) => s === "por_confirmar" || s === "no_enviada" || s === "vencido";
 
 export const ESTADO_LABEL: Record<DeliveryStatus, string> = {
   por_confirmar: "Por confirmar",
+  no_enviada: "Orden no enviada",
   pending: "Por enviar",
   sent: "Enviada",
   vencido: "Vencido",
@@ -93,6 +100,9 @@ export interface TicketDelivery {
   refundFrom?: DeliveryStatus;
   /** Comprobante de la transferencia de la devolución (v51). */
   refundReceiptPath?: string;
+  /** Último mail de recuperación del carrito y cuántos van (v53). */
+  recoverySentAt?: string;
+  recoveryCount: number;
 }
 
 /** Campos editables al crear/actualizar una entrega. */
@@ -164,6 +174,8 @@ function fromDb(row: any): TicketDelivery {
     refundNote: row.refund_note ?? undefined,
     refundFrom: row.refund_from ?? undefined,
     refundReceiptPath: row.refund_receipt_path ?? undefined,
+    recoverySentAt: row.recovery_sent_at ?? undefined,
+    recoveryCount: Number(row.recovery_count ?? 0),
   };
 }
 
@@ -358,6 +370,35 @@ function errorDeEstado(message: string): string {
     return "Falta correr la migración v40 para los estados de las ventas.";
   }
   return message;
+}
+
+/**
+ * Pasa varios pedidos entre Por confirmar y "Orden no enviada" (v53). Sólo
+ * toca los que siguen en el estado de origen: un pedido que alguien confirmó
+ * mientras tanto no se mueve.
+ */
+export async function moverPedidos(
+  ids: string[],
+  de: "por_confirmar" | "no_enviada",
+  a: "por_confirmar" | "no_enviada"
+): Promise<{ ok: boolean; movidos: number; error?: string }> {
+  let movidos = 0;
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase
+      .from("ticket_deliveries")
+      .update({ status: a })
+      .in("id", ids.slice(i, i + 100))
+      .eq("status", de)
+      .select("id");
+    if (error) {
+      const msg = /status_check/i.test(error.message)
+        ? "Falta correr la migración v53 para la lista de órdenes no enviadas."
+        : error.message;
+      return { ok: false, movidos, error: msg };
+    }
+    movidos += data?.length ?? 0;
+  }
+  return { ok: true, movidos };
 }
 
 /**

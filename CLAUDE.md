@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2614,6 +2614,48 @@ recaudado) o a terceros.
   crea cuentas de cobro, transferencia sin destinatario y monto 0 rechazados) y las pestañas
   en navegador con Supabase simulado (cargar una transferencia a un tercero con comprobante
   pegado, cancelar borra lo subido, borrar un gasto). **No probado con el panel logueado.**
+
+**v53 — "Orden no enviada" y mail para recuperar el carrito.** Mucha gente arma el pedido,
+toca "Enviar por WhatsApp" (ahí nace el `por_confirmar`, v40) y nunca manda el mensaje ni el
+comprobante. Antes se borraban. Ahora:
+
+- **Estado `no_enviada`** ("Orden no enviada", pestaña **No enviadas** en Entregas, al lado
+  de Por confirmar). **Se pasa A MANO** (decisión del autor): en Por confirmar,
+  Seleccionar → "A no enviadas". Se vuelve con "Por confirmar" desde la barra. Sigue sin ser
+  una venta (no suma, no gasta cupo) y el trigger de v40 lo trata como sin confirmar: no se
+  puede marcar enviado; "Confirmar pago" y Cargar ventas (pegando el mensaje con su número)
+  lo pasan a Por enviar como siempre. El cliente lo ve como "Pago por confirmar".
+- **Mandar mail**: en No enviadas, Seleccionar → Todas → "Mandar mail" abre
+  `MailRecuperoModal`: asunto + HTML (editar, **cargar un .html** o volver a la de fábrica),
+  vista previa en un iframe `sandbox` con los datos del primero, **"Mandarme una prueba"**
+  (al email de la cuenta, con `[PRUEBA]`) y "Mandar a N". Variables: `{{nombre}}` (primer
+  nombre), `{{evento}}`, `{{fecha}}`, `{{link}}` (la página del evento) y `{{pedido}}`. La
+  plantilla se guarda en `admin_settings` (`mail_recupero_carrito`), compartida por el staff.
+- **No se manda dos veces**: `recovery_sent_at` y `recovery_count` en la venta; los que ya
+  recibieron uno se saltean salvo que se tilde incluirlos. Cada fila dice "Mail enviado hace
+  X" o "Sin mail todavía". **Los que volvieron a pedir solos** (misma persona por email o
+  teléfono con otro pedido del mismo evento que no es no_enviada) llevan "Volvió a pedir" y
+  no reciben mail (`volvieronAPedir` en `src/lib/mailRecupero.ts`).
+- **El envío es una función de Vercel, `api/recuperar-carritos.js`**, porque la API key de
+  Resend no puede estar en el navegador. **No usa service role**: pide todo a Supabase con
+  el token del staff que tocó el botón, así que la RLS (`is_staff()`) decide; los emails y
+  nombres salen de la base, el panel sólo manda ids. Usa la API batch de Resend (lotes de
+  100, con pausa entre lotes) y al final llama a `marcar_recupero_enviado(ids)` (security
+  invoker) sólo con los que Resend aceptó. El armado (`api/_recupero.js`) es **el mismo
+  archivo** para el servidor y la vista previa del panel; escapa los valores para HTML.
+- **Variables de entorno en Vercel** (las pone el autor): `RESEND_API_KEY` y
+  `MAIL_RECUPERO_FROM` (ej. `ODÍSEA <hola@novedades.odiseaoficial.com>`, dominio verificado
+  en Resend), opcional `MAIL_RECUPERO_REPLY_TO`. Las de Supabase son las `VITE_` de siempre.
+  > **Conviene un subdominio para lo masivo** (`novedades.`): si una campaña junta reportes
+  > de spam, la reputación cae en ese subdominio y no en el de `no-reply@`, que manda los
+  > mails de confirmación de cuenta.
+- **En local (`npm run dev`) `/api` no existe**: el modal avisa que el envío sólo anda en
+  Vercel. Se puede probar en una preview de Vercel.
+- Probado: `scripts/probar-recupero.mjs` (26 chequeos con Supabase y Resend simulados:
+  armado y escape, sólo no_enviada con mail válido, prueba al propio email, Resend caído no
+  marca nada, no-staff 403, lotes de 100) y la migración en pglite (10 chequeos: dos
+  corridas, no pasa a enviada sin confirmar, RLS en el marcado, anon no puede).
+  **No probado en navegador ni contra Resend/Supabase reales** (faltaba el `.env`).
 
 ### Ganadores destacados al cerrar la votación (v42)
 
