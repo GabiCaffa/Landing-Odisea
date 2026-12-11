@@ -1,4 +1,5 @@
 import { CheckSquare, Trash2, X } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Seleccion } from "@/lib/seleccion";
 
 /** Casillas, botón y barra de la selección múltiple (lógica en `src/lib/seleccion.ts`). */
@@ -52,7 +53,10 @@ export const BarraSeleccion = ({
   nombre,
   onBorrar,
   borrando,
+  acciones,
 }: {
+  /** Botones extra antes de Borrar (ej. mover a otra lista, mandar mail). */
+  acciones?: ReactNode;
   s: Seleccion;
   /** Cuántas filas se están viendo. */
   total: number;
@@ -83,6 +87,7 @@ export const BarraSeleccion = ({
         >
           {n === total && total > 0 ? "Ninguna" : "Todas"}
         </button>
+        {acciones}
         <button
           type="button"
           onClick={onBorrar}

@@ -16,6 +16,7 @@ import {
   saveDeliveryTickets,
   updateDelivery,
   ESTADO_LABEL,
+  sinConfirmar as esSinConfirmar,
   type DeliveryInput,
   type DeliveryTicketLine,
   type TicketDelivery,
@@ -465,7 +466,7 @@ const CargarVentasModal = ({
     // confirmado (alguien tocó "Confirmar pago" antes): sólo se le pasan los
     // datos del mensaje, sin cambiarle el estado.
     const pedido = actual.pedido;
-    const sinConfirmar = pedido && (pedido.status === "por_confirmar" || pedido.status === "vencido");
+    const sinConfirmar = pedido && esSinConfirmar(pedido.status);
     let result: { ok: boolean; id?: string; error?: string };
     if (pedido && sinConfirmar) {
       result = { ...(await confirmarPedido(pedido.id, input, lines)), id: pedido.id };
@@ -705,7 +706,7 @@ const CargarVentasModal = ({
                   {ESTADO_LABEL[actual.pedido.status].toLowerCase()}
                 </p>
                 <p className="mt-0.5 text-muted-foreground">
-                  {actual.pedido.status === "por_confirmar" || actual.pedido.status === "vencido"
+                  {esSinConfirmar(actual.pedido.status)
                     ? "Al guardar se confirma ese pedido con los datos del mensaje y pasa a Por enviar. No se carga una venta nueva."
                     : "Ya estaba confirmado: al guardar se le pasan los datos del mensaje, sin cambiarle el estado ni cargar otra venta."}
                 </p>

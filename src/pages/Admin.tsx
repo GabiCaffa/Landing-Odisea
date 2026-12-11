@@ -44,6 +44,7 @@ import {
   AlertTriangle,
   Palette,
   MessageSquare,
+  MailX,
 } from "lucide-react";
 import odiseaLogo from "@/assets/odisea-logo-black.png";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
@@ -99,8 +100,12 @@ import {
   ticketsSummary,
   ESTADO_LABEL,
   esConfirmada,
+  moverPedidos,
+  sinConfirmar as esSinConfirmar,
   type DeliveryStatus,
 } from "@/lib/deliveries";
+import MailRecuperoModal from "@/components/admin/MailRecuperoModal";
+import { volvieronAPedir } from "@/lib/mailRecupero";
 import FiltrosEntregasBarra from "@/components/admin/FiltrosEntregas";
 import ComprobantesVentaModal from "@/components/admin/ComprobantesVenta";
 import { ComprobanteVenta, comprobantesDe, fetchComprobantesVentas } from "@/lib/comprobantesVenta";
@@ -2307,7 +2312,7 @@ const DeliveryActions = ({
   onDevolver?: (d: TicketDelivery) => void;
   onDeshacerDevolucion?: (d: TicketDelivery) => void;
 }) => {
-  const sinConfirmar = d.status === "por_confirmar" || d.status === "vencido";
+  const sinConfirmar = esSinConfirmar(d.status);
   // Volver a mandar la confirmación (v39): el aviso sale al cargar la venta,
   // pero puede no haberse mandado ahí. Sólo mientras está por enviar.
   const urlRespuesta =
@@ -2454,6 +2459,37 @@ const PedidoInfo = ({ d }: { d: TicketDelivery }) => {
         #{d.orderCode ?? "—"}
       </span>
       <span>Web · {espera}</span>
+    </p>
+  );
+};
+
+/**
+ * Orden no enviada (v53): si ya se le mandó el mail de recuperación, cuándo y
+ * cuántas veces; y si la persona volvió a pedir por su cuenta (no se le manda).
+ */
+const InfoRecupero = ({ d, volvio }: { d: TicketDelivery; volvio: boolean }) => {
+  if (d.status !== "no_enviada") return null;
+  const hace = (iso: string) => {
+    const h = Math.max(0, (Date.now() - new Date(iso).getTime()) / 3_600_000);
+    return h < 1 ? "hace menos de 1 h" : h < 48 ? `hace ${Math.floor(h)} h` : `hace ${Math.floor(h / 24)} días`;
+  };
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+      {d.recoverySentAt ? (
+        <span className="inline-flex items-center gap-1 text-green-700 dark:text-green-400">
+          <Mail className="h-3 w-3" /> Mail enviado {hace(d.recoverySentAt)}
+          {d.recoveryCount > 1 ? ` (${d.recoveryCount} veces)` : ""}
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 text-muted-foreground">
+          <MailX className="h-3 w-3" /> Sin mail todavía
+        </span>
+      )}
+      {volvio && (
+        <span className="rounded bg-celeste/15 px-1.5 py-0.5 font-semibold text-celeste-deep">
+          Volvió a pedir
+        </span>
+      )}
     </p>
   );
 };
@@ -2665,6 +2701,29 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
 
   // Borrar varias de una: sólo las que se están viendo (ver Seleccion.tsx).
   const sel = useSeleccion(useMemo(() => groups.flatMap((g) => g.rows.map((d) => d.id)), [groups]));
+
+  // Órdenes no enviadas (v53): las que volvieron a pedir solas no reciben mail.
+  const volvieron = useMemo(
+    () => volvieronAPedir(deliveries.filter((d) => d.status === "no_enviada"), deliveries),
+    [deliveries]
+  );
+  const [mailAbierto, setMailAbierto] = useState(false);
+  const [moviendo, setMoviendo] = useState(false);
+  /** Pasa lo elegido entre Por confirmar y "Orden no enviada". */
+  const moverSeleccion = async (de: "por_confirmar" | "no_enviada", a: "por_confirmar" | "no_enviada") => {
+    const ids = sel.elegidas.filter((id) => deliveries.find((d) => d.id === id)?.status === de);
+    if (!ids.length) return;
+    setMoviendo(true);
+    const r = await moverPedidos(ids, de, a);
+    setMoviendo(false);
+    await reload();
+    sel.salir();
+    if (!r.ok) return toast.error(r.error ?? "No se pudo mover");
+    const destino = a === "no_enviada" ? "Órdenes no enviadas" : "Por confirmar";
+    if (r.movidos < ids.length) {
+      toast(`Se movieron ${r.movidos} de ${ids.length} a ${destino}: las demás ya habían cambiado de estado.`);
+    } else toast.success(`${r.movidos} pasaron a ${destino}`);
+  };
   const borrarSeleccion = async () => {
     const todas = deliveries.filter((d) => sel.elegidas.includes(d.id));
     const deCancelados = todas.filter((d) => eventoCancelado(d.eventId)).length;
@@ -2904,7 +2963,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
         {/* El orden es el del camino de una venta (v40). */}
         <div className="flex flex-wrap rounded-lg border border-border overflow-hidden self-start">
           {/* "Vencidos" ya no existe (v41); la pestaña aparece sólo si quedó alguno. */}
-          {(["por_confirmar", "pending", "sent", "devuelto", "vencido"] as const)
+          {(["por_confirmar", "no_enviada", "pending", "sent", "devuelto", "vencido"] as const)
             .filter(
               (s) =>
                 (s !== "vencido" && s !== "devuelto") ||
@@ -2923,7 +2982,10 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                   : "bg-background text-muted-foreground hover:bg-secondary"
               }`}
             >
-              {ESTADO_LABEL[s].replace("Enviada", "Enviadas").replace("Vencido", "Vencidos").replace("Devuelta", "Devueltas")} ({cuantos(s)})
+              {s === "no_enviada"
+                ? "No enviadas"
+                : ESTADO_LABEL[s].replace("Enviada", "Enviadas").replace("Vencido", "Vencidos").replace("Devuelta", "Devueltas")}{" "}
+              ({cuantos(s)})
             </button>
           ))}
         </div>
@@ -2985,6 +3047,8 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             {
               por_confirmar:
                 "No hay pedidos por confirmar. Aparecen solos cuando alguien toca Enviar por WhatsApp en la web.",
+              no_enviada:
+                "No hay órdenes no enviadas. Desde Por confirmar, con Seleccionar, pasá acá los pedidos que nunca mandaron el WhatsApp ni el comprobante, y después mandales el mail para que sigan con su compra.",
               pending:
                 "No hay clientes por enviar. Cargá uno pegando su mensaje de WhatsApp o con el botón Agregar.",
               sent: "Todavía no marcaste ninguna entrega como enviada.",
@@ -3055,6 +3119,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                   </div>
                   <div className="text-xs text-muted-foreground space-y-0.5">
                     <PedidoInfo d={d} />
+                    <InfoRecupero d={d} volvio={volvieron.has(d.id)} />
                     {d.tickets.length > 0 && (
                       <p className="text-foreground">{ticketsSummary(d.tickets)}</p>
                     )}
@@ -3124,6 +3189,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                         </p>
                         <div className="text-xs text-muted-foreground">
                           <PedidoInfo d={d} />
+                          <InfoRecupero d={d} volvio={volvieron.has(d.id)} />
                         </div>
                         <ComentarioVenta d={d} />
                     <InfoDevolucion d={d} moneda={monedaDeVenta(d)} onAbrir={setDevolviendo} />
@@ -3235,7 +3301,52 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
         nombre={["venta", "ventas"]}
         onBorrar={() => void borrarSeleccion()}
         borrando={borrandoLote}
+        acciones={
+          statusFilter === "por_confirmar" ? (
+            <button
+              type="button"
+              onClick={() => void moverSeleccion("por_confirmar", "no_enviada")}
+              disabled={sel.elegidas.length === 0 || moviendo}
+              title="Nunca mandaron el WhatsApp ni el comprobante: pasan a la lista para mandarles el mail"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-secondary disabled:opacity-40"
+            >
+              <MailX className="h-4 w-4" /> {moviendo ? "Moviendo…" : "A no enviadas"}
+            </button>
+          ) : statusFilter === "no_enviada" ? (
+            <>
+              <button
+                type="button"
+                onClick={() => void moverSeleccion("no_enviada", "por_confirmar")}
+                disabled={sel.elegidas.length === 0 || moviendo}
+                title="Devolver a Por confirmar"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-secondary disabled:opacity-40"
+              >
+                <Undo2 className="h-4 w-4" /> <span className="hidden sm:inline">Por confirmar</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMailAbierto(true)}
+                disabled={sel.elegidas.length === 0}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-celeste px-4 text-sm font-semibold text-accent-foreground disabled:opacity-40"
+              >
+                <Mail className="h-4 w-4" /> Mandar mail
+              </button>
+            </>
+          ) : null
+        }
       />
+
+      {mailAbierto && (
+        <MailRecuperoModal
+          ventas={deliveries.filter((d) => sel.elegidas.includes(d.id) && d.status === "no_enviada")}
+          eventos={events}
+          yaVolvieron={volvieron}
+          onClose={() => setMailAbierto(false)}
+          onEnviado={async () => {
+            await reload();
+          }}
+        />
+      )}
 
       {devolviendo && (
         <DevolucionModal

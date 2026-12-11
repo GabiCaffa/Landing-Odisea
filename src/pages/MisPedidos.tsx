@@ -20,6 +20,8 @@ import { fmtSimple } from "@/lib/moneda";
 
 const ESTADO: Record<EstadoPedido["estado"], { texto: string; clase: string }> = {
   por_confirmar: { texto: "Pago por confirmar", clase: "border-border text-muted-foreground" },
+  // v53: para el cliente, una orden no enviada sigue siendo un pago por confirmar.
+  no_enviada: { texto: "Pago por confirmar", clase: "border-border text-muted-foreground" },
   vencido: { texto: "Pago por confirmar", clase: "border-border text-muted-foreground" },
   pending: { texto: "Pago confirmado", clase: "border-celeste/50 bg-celeste/10 text-celeste-deep" },
   sent: { texto: "Entradas enviadas", clase: "border-green-600/40 bg-green-600/10 text-green-700" },

@@ -61,6 +61,7 @@ const entradas = (n: number) => `${n} entrada${n === 1 ? "" : "s"}`;
 // éste se prueba con node.
 const ESTADOS: Record<TicketDelivery["status"], string> = {
   por_confirmar: "pedido sin confirmar",
+  no_enviada: "orden no enviada",
   pending: "por enviar",
   sent: "ya enviada",
   vencido: "pedido vencido",

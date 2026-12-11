@@ -109,7 +109,7 @@ export function registrarPedidoWeb(p: PedidoWeb): Promise<boolean> {
 
 export interface EstadoPedido {
   codigo: string;
-  estado: "por_confirmar" | "pending" | "sent" | "vencido" | "devuelto";
+  estado: "por_confirmar" | "no_enviada" | "pending" | "sent" | "vencido" | "devuelto";
   evento: string;
   fecha: string;
   lugar: string;

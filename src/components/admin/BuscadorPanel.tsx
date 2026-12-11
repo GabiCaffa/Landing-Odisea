@@ -25,7 +25,7 @@ import { foldText } from "@/lib/utils";
 export interface IrA {
   tab: AdminTab;
   busqueda?: string;
-  estado?: "por_confirmar" | "pending" | "sent" | "devuelto";
+  estado?: "por_confirmar" | "no_enviada" | "pending" | "sent" | "devuelto";
   n: number;
 }
 
@@ -112,6 +112,7 @@ const BuscadorPanel = ({
   const ESTADO: Record<string, string> = {
     por_confirmar: "Por confirmar",
     vencido: "Por confirmar",
+    no_enviada: "Orden no enviada",
     pending: "Por enviar",
     sent: "Enviada",
   };
