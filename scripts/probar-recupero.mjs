@@ -32,7 +32,7 @@ const ID1 = "11111111-1111-1111-1111-111111111111";
 const ID2 = "22222222-2222-2222-2222-222222222222";
 const ID3 = "33333333-3333-3333-3333-333333333333";
 
-function escenario({ filas, resendFalla = false, staff = true }) {
+function escenario({ filas, resendFalla = false, staff = true, bajas = [] }) {
   const llamadas = { resend: [], marcar: null };
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
@@ -41,6 +41,10 @@ function escenario({ filas, resendFalla = false, staff = true }) {
       return init.headers.Authorization === "Bearer tok" ? json(200, { email: "staff@odisea.test" }) : json(401, {});
     }
     if (u.includes("/rest/v1/ticket_deliveries")) return json(200, staff ? filas : []);
+    if (u.includes("/rest/v1/mail_bajas")) {
+      llamadas.consultaBajas = decodeURIComponent(u);
+      return json(200, bajas.map((email) => ({ email })));
+    }
     if (u.includes("/rest/v1/rpc/marcar_recupero_enviado")) {
       llamadas.marcar = JSON.parse(init.body).p_ids;
       return json(200, llamadas.marcar.length);
@@ -94,6 +98,12 @@ ok(ll.resend.length === 1 && ll.resend[0][0].to[0] === "juan@x.com", "el mail va
 ok(ll.resend[0][0].subject === "Hola Juan", "asunto armado");
 ok(ll.resend[0][0].html.includes("/evento/halloween"), "HTML con el link del evento");
 ok(JSON.stringify(ll.marcar) === JSON.stringify([ID1]), "marca como enviado sólo lo que salió");
+
+console.log("Bajas (v54)");
+ll = escenario({ filas, bajas: ["juan@x.com"] });
+r = await llamar(body);
+ok(r.cuerpo.enviados === 0 && ll.resend.length === 0, "el que se dio de baja no recibe el mail de recuperación");
+ok(ll.consultaBajas.includes('"juan@x.com"'), "consulta las bajas por los mails de la base");
 
 console.log("Prueba");
 ll = escenario({ filas });

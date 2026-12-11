@@ -3,7 +3,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
 // Compartido por Terms.tsx y Privacy.tsx
-export const LEGAL_LAST_UPDATED = "3 de noviembre de 2026";
+export const LEGAL_LAST_UPDATED = "11 de diciembre de 2026";
 
 export const LegalSection = ({
   n,
@@ -70,7 +70,10 @@ const Privacy = () => {
               Usamos tus datos para: crear y administrar tu cuenta; verificar que seas
               mayor de 18 años; coordinar la compra de entradas; aplicar promociones y
               beneficios (como la promo de cumpleaños); comunicarnos con vos respecto de
-              eventos y tu cuenta; y cumplir obligaciones legales.
+              eventos y tu cuenta; enviarte por correo novedades de nuestras fechas si tenés
+              cuenta o nos compraste entradas (cada correo trae un link para darte de baja y
+              dejar de recibirlos, sin necesidad de tener cuenta); y cumplir obligaciones
+              legales.
             </LegalSection>
 
             <LegalSection n="4" title="Base legal">
@@ -89,7 +92,7 @@ const Privacy = () => {
             <LegalSection n="6" title="Encargados y terceros">
               Para operar la Plataforma utilizamos proveedores que actúan como encargados
               del tratamiento, en particular <strong>Supabase</strong> (alojamiento de base
-              de datos y autenticación). Estos proveedores solo acceden a los datos para
+              de datos y autenticación) y <strong>Resend</strong> (envío de correos). Estos proveedores solo acceden a los datos para
               prestarnos el servicio. <strong>No vendemos ni cedemos tus datos personales</strong>{" "}
               a terceros con fines comerciales.
             </LegalSection>

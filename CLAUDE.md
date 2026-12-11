@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2671,6 +2671,96 @@ comprobante. Antes se borraban. Ahora:
   marca nada, no-staff 403, lotes de 100) y la migración en pglite (10 chequeos: dos
   corridas, no pasa a enviada sin confirmar, RLS en el marcado, anon no puede).
   **No probado en navegador ni contra Resend/Supabase reales** (faltaba el `.env`).
+
+**v54 — Campañas de mail a registrados y compradores, con baja.** Segunda parte del
+mailing (la primera es v53). Pestaña **Mails** del panel (admin y operador, `is_staff()`:
+la audiencia son los compradores, así que es el mismo corte que la plata).
+
+> **v54 ya corrida en Supabase** (Odisea Web, 11/12/2026, verificada: al correrla le
+> llegaba a 2.335 registrados, 404 compradores y 2.562 entre los dos). Para mandar hacen falta las mismas
+> variables de Vercel que v53 (`RESEND_API_KEY` y remitente). Opcional:
+> `MAIL_CAMPANA_FROM` / `MAIL_CAMPANA_REPLY_TO` para que las campañas salgan de otra
+> dirección que el recupero; si no están, usan las de `MAIL_RECUPERO_*`.
+
+- **A quién** (se elige en "Nueva campaña", y la base cuenta cuántos antes de mandar):
+  **todos los registrados**, **los que compraron** (ventas confirmadas, `pending`/`sent`;
+  de los eventos que se tilden o de cualquiera) o **registrados y compradores**. Un mail
+  por email (sin repetir aunque esté en las dos listas; el nombre del perfil gana).
+  **La lista la arma la base** (`_candidatos_campana`): el panel nunca baja los emails.
+- **Qué**: asunto + HTML, igual que el recupero: editar, **cargar un .html**, de fábrica,
+  guardar plantilla (`admin_settings` → `mail_campana_plantilla`), vista previa en un
+  iframe `sandbox` y **"Mandarme una prueba"**. Variables: `{{nombre}}` y `{{baja}}`. Los
+  links a fechas se escriben en el HTML.
+- **La baja es obligatoria** (Ley 18.331, art. 21): si el HTML no tiene `{{baja}}`, se le
+  agrega un pie con el link (`conBaja` en `api/_campana.js`). Además cada mail lleva
+  `List-Unsubscribe` + `List-Unsubscribe-Post` (el botón "Anular suscripción" de Gmail y
+  Yahoo, que lo exigen a quien manda mucho).
+  - **El link funciona sin sesión** (un comprador puede no tener cuenta): `/baja?e=…&t=…`,
+    con el email en base64url y una **firma HMAC** que valida la base (`dar_de_baja`). La
+    clave vive en `mail_secreto`, que nadie puede leer, ni el staff. Sin la firma no se
+    puede dar de baja a otro.
+  - **La página pide confirmar con un botón**: los antivirus de los correos abren solos los
+    links, y un GET que diera de baja daría de baja a gente que no tocó nada. Por lo mismo
+    `api/baja.js` sólo da de baja por **POST** (el de un click); por GET redirige a la página.
+  - `/baja` está fuera del píxel (`RUTAS_SIN_PIXEL`, la URL lleva el email) y de los
+    buscadores.
+  - El staff puede **anotar una baja** pedida por WhatsApp y **sacar** una. El mail de
+    recupero del carrito (v53) **también respeta las bajas**.
+- **De a partes y sin repetir**: `api/campana.js` manda tandas de 100 por ~40 s y contesta
+  si quedó gente; el panel la vuelve a llamar con el avance a la vista. Cada tanda se anota
+  en `mail_campana_envios` apenas Resend la acepta, y `proximos_de_campana` excluye a los
+  anotados. **Si se corta, la campaña queda "incompleta" con un botón "Seguir"** que no le
+  repite a nadie. Si Resend aceptó una tanda pero no se pudo anotar, frena (seguir la
+  repetiría).
+- Sin service role, como v53: todo con el token del staff.
+- **Política de Privacidad**: suma los mails de novedades con su baja y a Resend como
+  encargado (`LEGAL_LAST_UPDATED` 11/12/2026). **Conviene que la revise quien corresponda.**
+- **Lo que NO hace (todavía)**: filtrar por departamento o ciudad, programar un envío, ver
+  aperturas y clicks (Resend los tiene en su panel si se prenden los webhooks), ni pedir el
+  consentimiento con una casilla en el registro.
+- Probado: la migración en pglite (25 chequeos: dos corridas, audiencias, sin repetir,
+  firma, anon y usuario común sin acceso, el staff no lee la clave),
+  `scripts/probar-campanas.mjs` (27 chequeos con Supabase y Resend simulados: tandas,
+  cortes, prueba, baja por GET/POST), `probar-recupero.mjs` con las bajas, y en navegador
+  la página `/baja` (375 px) y la pestaña y el modal con datos simulados. **No probado
+  contra Supabase ni Resend reales.**
+
+**v55 — Carritos abandonados: nombre claro, botones por pedido, volver de Por enviar y
+campaña.** Pedido del autor: "No enviadas" no se entendía y desde Por enviar no se podía
+volver atrás.
+
+> **v55 ya corrida en Supabase** (Odisea Web, 11/12/2026, verificada).
+
+- **"Orden no enviada" pasa a llamarse "Carrito abandonado"** en todo el panel (pestaña
+  **Carritos abandonados**). Por dentro el estado sigue siendo `no_enviada` (v53): renombrar
+  el valor tocaba la base, los filtros y los pedidos ya cargados para nada. El cliente sigue
+  viendo "Pago por confirmar".
+- **Se pasa A MANO, también desde la fila**: en Por confirmar cada pedido tiene
+  **"Abandonado"** (además de Seleccionar → "A carritos abandonados"). **No hay corte
+  automático por horas** (decisión del autor: quién abandonó lo deciden ellos).
+- **La pestaña explica qué es y qué hacer** (cuadro arriba: mandar el mail, si pagan
+  confirmar como siempre, si no vuelven borrar). Cada carrito tiene **Mail** (manda el de
+  recupero sólo a ese) y **volver a Por confirmar**.
+- **Volver de Por enviar a Por confirmar**: botón ↶ en cada venta de Por enviar y
+  Seleccionar → "A Por confirmar", con confirmación. La v55 cambia el trigger de estados:
+  al volver se borra `confirmed_at`, así deja de contar como venta (recaudación, cupos,
+  stock). **El comprobante no se borra.** De Enviadas no se vuelve desde el panel.
+- **Audiencia "Carritos abandonados" en Campañas** (pestaña Mails): los pedidos en
+  `no_enviada` de los eventos elegidos. Cada mail sale con los datos de SU pedido
+  (`{{evento}}`, `{{fecha}}`, `{{link}}` a la página del evento, `{{pedido}}`; con dos
+  carritos, el más nuevo) y la plantilla de fábrica es la de "seguí con tu compra". Se
+  saltea a quien ya compró para ese evento y, salvo que se tilde, a quien ya recibió un
+  mail de recupero. **Al mandar, el pedido queda marcado como "mail enviado"** (el mismo
+  registro de v53), así la pestaña y la campaña no se repiten entre sí.
+- La v55 **borra y vuelve a crear** `_candidatos_campana`, `contar_audiencia` y
+  `proximos_de_campana` (cambian las columnas que devuelven) y reescribe
+  `anotar_envios_campana`. Requiere v53 y v54.
+- Probado: v55 en pglite sobre v53+v54 (12 chequeos: audiencia de carritos, ya compró,
+  ya avisados, el más nuevo, marca el recupero, volver borra `confirmed_at` y sigue sin
+  poder pasar a enviada), `probar-campanas.mjs` (+3 de las variables de carrito) y en
+  navegador con el panel logueado contra la base real, sólo mirando: botones "Abandonado"
+  y ↶, la pestaña con su explicación y la opción nueva en Nueva campaña. **No se mandó
+  ningún mail ni se movió ningún pedido real.**
 
 ### Ganadores destacados al cerrar la votación (v42)
 

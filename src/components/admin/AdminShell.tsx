@@ -4,6 +4,7 @@ import {
   Archive,
   ArrowRightLeft,
   Wallet,
+  Mail,
   Cake,
   CalendarDays,
   CreditCard,
@@ -109,6 +110,12 @@ const TAB_META: Record<AdminTab, TabMeta> = {
     icon: <Wallet className="h-[18px] w-[18px]" />,
     kicker: "Lo que paga la web",
     title: "GASTOS",
+  },
+  mails: {
+    label: "Mails",
+    icon: <Mail className="h-[18px] w-[18px]" />,
+    kicker: "Campañas a registrados y compradores",
+    title: "MAILS",
   },
   birthdays: {
     label: "Cumpleaños",

@@ -31,7 +31,7 @@ export const sinConfirmar = (s: DeliveryStatus) => s === "por_confirmar" || s ==
 
 export const ESTADO_LABEL: Record<DeliveryStatus, string> = {
   por_confirmar: "Por confirmar",
-  no_enviada: "Orden no enviada",
+  no_enviada: "Carrito abandonado",
   pending: "Por enviar",
   sent: "Enviada",
   vencido: "Vencido",
@@ -373,14 +373,21 @@ function errorDeEstado(message: string): string {
 }
 
 /**
- * Pasa varios pedidos entre Por confirmar y "Orden no enviada" (v53). Sólo
- * toca los que siguen en el estado de origen: un pedido que alguien confirmó
- * mientras tanto no se mueve.
+ * Pasa varios pedidos de un estado a otro: entre Por confirmar y "Carrito
+ * abandonado" (v53), o de Por enviar de vuelta a Por confirmar (v55: el pago
+ * no estaba bien confirmado; la base le borra `confirmed_at`). Sólo toca los
+ * que siguen en el estado de origen: uno que alguien cambió mientras tanto no
+ * se mueve.
  */
+export type Movimiento =
+  | { de: "por_confirmar"; a: "no_enviada" }
+  | { de: "no_enviada"; a: "por_confirmar" }
+  | { de: "pending"; a: "por_confirmar" };
+
 export async function moverPedidos(
   ids: string[],
-  de: "por_confirmar" | "no_enviada",
-  a: "por_confirmar" | "no_enviada"
+  de: Movimiento["de"],
+  a: Movimiento["a"]
 ): Promise<{ ok: boolean; movidos: number; error?: string }> {
   let movidos = 0;
   for (let i = 0; i < ids.length; i += 100) {
@@ -392,7 +399,7 @@ export async function moverPedidos(
       .select("id");
     if (error) {
       const msg = /status_check/i.test(error.message)
-        ? "Falta correr la migración v53 para la lista de órdenes no enviadas."
+        ? "Falta correr la migración v53 para la lista de carritos abandonados."
         : error.message;
       return { ok: false, movidos, error: msg };
     }
