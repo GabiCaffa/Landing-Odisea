@@ -2676,8 +2676,8 @@ comprobante. Antes se borraban. Ahora:
 mailing (la primera es v53). Pestaña **Mails** del panel (admin y operador, `is_staff()`:
 la audiencia son los compradores, así que es el mismo corte que la plata).
 
-> **⚠ PENDIENTE — correr `v54_campanas_mail.sql` en Supabase** antes de usar la pestaña
-> (sin eso dice "Falta correr la migración v54"). Para mandar hacen falta las mismas
+> **v54 ya corrida en Supabase** (Odisea Web, 11/12/2026, verificada: al correrla le
+> llegaba a 2.335 registrados, 404 compradores y 2.562 entre los dos). Para mandar hacen falta las mismas
 > variables de Vercel que v53 (`RESEND_API_KEY` y remitente). Opcional:
 > `MAIL_CAMPANA_FROM` / `MAIL_CAMPANA_REPLY_TO` para que las campañas salgan de otra
 > dirección que el recupero; si no están, usan las de `MAIL_RECUPERO_*`.
