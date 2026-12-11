@@ -2619,6 +2619,21 @@ recaudado) o a terceros.
 toca "Enviar por WhatsApp" (ahí nace el `por_confirmar`, v40) y nunca manda el mensaje ni el
 comprobante. Antes se borraban. Ahora:
 
+> **⚠ PENDIENTE (para Gabriel) — cargar en Vercel las variables del mail.** La migración v53
+> **ya se corrió en Supabase** (Odisea Web, 11/12/2026, verificada). Falta, en el proyecto de
+> Vercel → **Settings → Environment Variables**, tildando **Production y Preview**:
+>
+> - `RESEND_API_KEY` = la API key de Resend (panel de Resend → API Keys). Es secreta.
+> - `MAIL_RECUPERO_FROM` = `ODÍSEA <hola@odiseaoficial.com>` (el dominio `odiseaoficial.com`
+>   ya está verificado en Resend; más adelante conviene pasarlo a un subdominio, ver abajo).
+> - Opcional: `MAIL_RECUPERO_REPLY_TO` = a dónde llegan las respuestas
+>   (ej. `odiseaoficialcolonia@gmail.com`).
+>
+> Después, **volver a desplegar** (Deployments → Redeploy) para que la función las tome.
+> **Sin esto la web anda igual**: la pestaña "No enviadas" y mover pedidos funcionan; lo único
+> que falla es el botón "Mandar mail", que avisa "Falta configurar RESEND_API_KEY y
+> MAIL_RECUPERO_FROM". Cuando esté cargado, borrar este aviso.
+
 - **Estado `no_enviada`** ("Orden no enviada", pestaña **No enviadas** en Entregas, al lado
   de Por confirmar). **Se pasa A MANO** (decisión del autor): en Por confirmar,
   Seleccionar → "A no enviadas". Se vuelve con "Por confirmar" desde la barra. Sigue sin ser
