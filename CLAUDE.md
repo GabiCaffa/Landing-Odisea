@@ -2809,8 +2809,8 @@ eligiendo en el panel qué evento va a qué grupo, con los mails mal escritos co
 más gente con la fecha de una ciudad, juntar la base importada (v56) con los registrados y
 los compradores de la web.
 
-> **PENDIENTE: correr v57 en Supabase.** Sin ella, el modal de "Nueva campaña" dice "Falta
-> correr la migración v57" al tildar una lista.
+> **v57 ya corrida en Supabase** (Odisea Web, 14/12/2026, verificada: las funciones nuevas
+> existen y rechazan a `anon`).
 
 - **"A quién" pasó de elegir UNA opción a tildar varias**: **Base de compradores
   (planilla)** por ciudad, **Registrados en la web** por el **departamento** del perfil
