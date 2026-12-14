@@ -4,6 +4,8 @@ import { MailPlus, Play, Trash2, UserX } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import CampanaModal from "@/components/admin/CampanaModal";
+import BaseContactos from "@/components/admin/BaseContactos";
+import { contarBase, fetchLugaresBase, type LugarBase } from "@/lib/baseMailing";
 import {
   agregarBaja,
   borrarCampana,
@@ -36,6 +38,21 @@ const CampanasAdmin = () => {
   const [siguiendo, setSiguiendo] = useState<{ id: string; total: number } | null>(null);
   const [emailBaja, setEmailBaja] = useState("");
   const [verBajas, setVerBajas] = useState(false);
+  const [lugares, setLugares] = useState<LugarBase[] | null>(null);
+  const [totalBase, setTotalBase] = useState<number | null>(null);
+  const [errorBase, setErrorBase] = useState<string | null>(null);
+
+  // La base (v56) va aparte: si falta la migración, las campañas siguen andando.
+  const cargarBase = useCallback(async () => {
+    try {
+      const [l, t] = await Promise.all([fetchLugaresBase(), contarBase()]);
+      setLugares(l);
+      setTotalBase(t);
+      setErrorBase(null);
+    } catch (e) {
+      setErrorBase(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
 
   const cargar = useCallback(async () => {
     try {
@@ -50,7 +67,8 @@ const CampanasAdmin = () => {
 
   useEffect(() => {
     void cargar();
-  }, [cargar]);
+    void cargarBase();
+  }, [cargar, cargarBase]);
 
   const nombresEventos = (ids: string[]) =>
     ids.map((id) => events.find((e) => e.id === id)?.name ?? "evento borrado").join(", ");
@@ -120,8 +138,8 @@ const CampanasAdmin = () => {
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <p className="flex-1 text-sm text-muted-foreground">
-          Mails de novedades a los registrados o a los que compraron. Cada mail lleva su link de baja, y los dados de
-          baja no reciben nada.
+          Mails de novedades a los registrados, a los que compraron o a la base de compradores por ciudad. Cada
+          mail lleva su link de baja, y los dados de baja no reciben nada.
         </p>
         <button
           onClick={() => setNueva(true)}
@@ -147,8 +165,12 @@ const CampanasAdmin = () => {
                     <p className="truncate font-semibold">{c.asunto}</p>
                     <p className="text-xs text-muted-foreground">
                       {fechaHora(c.createdAt)} · {ROTULO_AUDIENCIA[c.audiencia.tipo]}
-                      {c.audiencia.tipo !== "registrados" && c.audiencia.eventos.length > 0 &&
-                        ` de ${nombresEventos(c.audiencia.eventos)}`}
+                      {c.audiencia.tipo === "base"
+                        ? ` · ${c.audiencia.lugares?.length ? c.audiencia.lugares.join(", ") : "todas las ciudades"}`
+                        : c.audiencia.tipo !== "registrados" &&
+                          c.audiencia.eventos.length > 0 &&
+                          ` de ${nombresEventos(c.audiencia.eventos)}`}
+                      {c.audiencia.promociona && ` · promociona ${nombresEventos([c.audiencia.promociona])}`}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -183,6 +205,8 @@ const CampanasAdmin = () => {
           </ul>
         )}
       </section>
+
+      <BaseContactos lugares={lugares} total={totalBase} error={errorBase} onCambio={() => void cargarBase()} />
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
@@ -228,7 +252,7 @@ const CampanasAdmin = () => {
         )}
       </section>
 
-      {nueva && <CampanaModal onClose={() => setNueva(false)} onCambio={() => void cargar()} />}
+      {nueva && <CampanaModal onClose={() => setNueva(false)} onCambio={() => void cargar()} lugares={lugares ?? []} />}
     </div>
   );
 };

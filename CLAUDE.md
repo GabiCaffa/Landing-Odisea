@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2761,6 +2761,50 @@ volver atrás.
   navegador con el panel logueado contra la base real, sólo mirando: botones "Abandonado"
   y ↶, la pestaña con su explicación y la opción nueva en Nueva campaña. **No se mandó
   ningún mail ni se movió ningún pedido real.**
+
+**v56 — La base de compradores por ciudad y el evento que promociona cada campaña.**
+Pedido del autor: mandarle a la gente de cada ciudad el mail de la fecha de esa ciudad,
+eligiendo en el panel qué evento va a qué grupo, con los mails mal escritos corregidos.
+
+> **Falta correr v56 en Supabase.** Sin ella la pestaña Mails anda igual: la sección de la
+> base dice que falta la migración. Para MANDAR siguen faltando las variables de Vercel de
+> v53 (`RESEND_API_KEY` y remitente).
+
+- **Tabla `mail_contactos`** (`is_staff()`): un contacto por email, con `lugares` (las
+  hojas de la planilla donde compró) y cuántas compras tiene. Se importa desde la pestaña
+  Mails → **"Importar planilla"** (el .xlsx "Base de datos ODISEA", una hoja por lugar, con
+  las columnas Email y Nombre Completo). Antes de subir muestra cuántos hay por lugar, **qué
+  mails se corrigieron** y cuáles se descartan. **Importar otra vez SUMA** (junta lugares, se
+  queda con más compras): la misma planilla dos veces no cambia nada.
+  (`importar_mail_contactos`, de a 1000; `lugares_mail_contactos` cuenta por lugar sin las bajas.)
+- **El corrector** (`src/lib/mailContactos.ts`, probado con `scripts/probar-mail-contactos.mjs`
+  contra la base real: 12.711 contactos, 89 corregidos, 577 descartados): dominios mal
+  escritos de **Gmail, Hotmail, Outlook, Yahoo e iCloud** (`gamil.com`, `gmail.con`,
+  `gmail.com.uy`, `hormail.com`…), tildes en la dirección (ningún proveedor las acepta), la
+  "@" que falta ("juangmail.com") o sobra. **Otros dominios no se tocan**: pueden ser reales
+  (`adinet.com.uy`, `hotmail.com.uy`, una facultad). Los descartados son nombres o códigos
+  escritos en la columna Email.
+- **Audiencia "Base de compradores (por ciudad)"** en Nueva campaña, con las ciudades a
+  tildar (vacío = toda la base). Quien compró en dos ciudades recibe un solo mail. Respeta las
+  bajas de v54.
+- **"Evento que se promociona"** (en todas las audiencias menos carritos, que ya llevan el
+  de su pedido): se guarda en la audiencia (`promociona`) y cada mail lleva `{{evento}}`,
+  `{{fecha}}`, `{{link}}` (su página) y **`{{faltan}}`** ("Faltan 10 días" / "Falta 1 día" /
+  "Es hoy"), calculado **el día que sale el mail** en hora de Uruguay (`faltanPara`,
+  `hoyUruguay` en `api/_campana.js`). Si la plantilla usa esas variables y no hay evento
+  elegido, no deja mandar.
+- **Plantillas listas** (`PLANTILLAS_LISTAS` en `src/lib/campanas.ts`): los HTML de
+  `public/mails/plantillas/` (Navidad Colonia y Navidad en el Golf, los del diseñador con
+  sus marcadores pasados a `{{faltan}}`, `{{link}}`, `{{baja}}`). Elegir una **elige sola el
+  evento** por su slug. Las imágenes van en `public/mails/`: **hasta que se publiquen, la
+  vista previa las muestra rotas**. Para agregar una: el .html en esa carpeta y una línea en
+  la lista.
+- Probado: v56 en pglite (22 chequeos: dos corridas, reimportar suma, por lugar, sin
+  repetir, bajas, las audiencias de antes iguales, RLS de staff/no staff/anon),
+  `probar-campanas.mjs` (+10: cuenta regresiva, evento en cada mail, evento inexistente no
+  manda, prueba con evento) y en navegador con una página de prueba sin sesión y una
+  planilla inventada (importar con correcciones, elegir ciudades, plantilla → evento → "Faltan
+  10 días", aviso sin evento). **No probado con el panel logueado ni subiendo la base real.**
 
 ### Ganadores destacados al cerrar la votación (v42)
 

@@ -10,6 +10,13 @@
  *   {{nombre}}  primer nombre (del perfil, o de la compra si no tiene cuenta)
  *   {{baja}}    link para no recibir más mails
  *
+ * Si la campaña **promociona un evento** (v56), además:
+ *
+ *   {{evento}} {{fecha}} {{link}}   los del evento (link a su página)
+ *   {{faltan}}  "Faltan 10 días", "Falta 1 día" o "Es hoy", contado el día
+ *               que sale el mail (hora de Uruguay): una campaña que se sigue
+ *               al otro día no dice un número viejo
+ *
  * **Todo mail de campaña lleva el link de baja** (Ley 18.331, art. 21). Si el
  * HTML que se cargó no tiene `{{baja}}`, se le agrega un pie con el link: un
  * HTML armado afuera no puede dejar a nadie sin forma de darse de baja.
@@ -26,6 +33,25 @@ export const VARIABLES_CAMPANA = ["nombre", "baja"];
  * las fechas.
  */
 export const VARIABLES_CARRITO = ["evento", "fecha", "link", "pedido"];
+
+/** Las que se suman cuando la campaña promociona un evento (v56). */
+export const VARIABLES_EVENTO = ["evento", "fecha", "link", "faltan"];
+
+/** "YYYY-MM-DD" de hoy en Uruguay. */
+export function hoyUruguay(ahora = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Montevideo" }).format(ahora);
+}
+
+/** "Faltan 10 días" / "Falta 1 día" / "Es hoy" hasta la fecha (YYYY-MM-DD). Vacío si ya pasó. */
+export function faltanPara(fecha, hoy = hoyUruguay()) {
+  const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha ?? "");
+  const b = /^(\d{4})-(\d{2})-(\d{2})/.exec(hoy ?? "");
+  if (!a || !b) return "";
+  const dias = Math.round((Date.UTC(+a[1], a[2] - 1, +a[3]) - Date.UTC(+b[1], b[2] - 1, +b[3])) / 86_400_000);
+  if (dias < 0) return "";
+  if (dias === 0) return "Es hoy";
+  return dias === 1 ? "Falta 1 día" : `Faltan ${dias} días`;
+}
 
 export const ASUNTO_CARRITO = "{{nombre}}, tu pedido para {{evento}} quedó a medias";
 
@@ -68,8 +94,9 @@ export function conBaja(html) {
  * Un mail listo para Resend.
  * @param {{ email: string, nombre?: string, firma: string, evento?: string|null, fecha?: string|null, slug?: string|null, pedido?: string|null }} d
  */
-export function armarMailCampana({ asunto, html, from, replyTo }, d, sitio = SITIO) {
+export function armarMailCampana({ asunto, html, from, replyTo }, d, sitio = SITIO, hoy = hoyUruguay()) {
   const valores = {
+    faltan: faltanPara(d.fecha ?? "", hoy),
     ...valoresDe(
       { nombre: d.nombre ?? "", evento: d.evento ?? "", fecha: d.fecha ?? "", slug: d.slug ?? null, pedido: d.pedido ?? "" },
       sitio
