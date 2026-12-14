@@ -2766,9 +2766,8 @@ volver atrás.
 Pedido del autor: mandarle a la gente de cada ciudad el mail de la fecha de esa ciudad,
 eligiendo en el panel qué evento va a qué grupo, con los mails mal escritos corregidos.
 
-> **Falta correr v56 en Supabase.** Sin ella la pestaña Mails anda igual: la sección de la
-> base dice que falta la migración. Para MANDAR siguen faltando las variables de Vercel de
-> v53 (`RESEND_API_KEY` y remitente).
+> **v56 ya corrida en Supabase** (Odisea Web, 14/12/2026). Para MANDAR hacen falta las
+> variables de Vercel de v53 (`RESEND_API_KEY` y remitente).
 
 - **Tabla `mail_contactos`** (`is_staff()`): un contacto por email, con `lugares` (las
   hojas de la planilla donde compró) y cuántas compras tiene. Se importa desde la pestaña
