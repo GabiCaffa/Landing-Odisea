@@ -14,7 +14,16 @@ import { HTML_POR_DEFECTO as HTML_CARRITO } from "../../api/_recupero.js";
  *   como la del mail de recuperación (v53).
  */
 
-export type TipoAudiencia = "registrados" | "compradores" | "todos" | "carritos" | "base";
+export type TipoAudiencia = "registrados" | "compradores" | "todos" | "carritos" | "base" | "mixta";
+
+/** Las listas que se pueden juntar en una campaña "mixta" (v57). */
+export type FuenteAudiencia = "base" | "registrados" | "compradores";
+
+export const ROTULO_FUENTE: Record<FuenteAudiencia, string> = {
+  base: "Base de compradores (planilla)",
+  registrados: "Registrados en la web",
+  compradores: "Compradores de la web",
+};
 
 export interface Audiencia {
   tipo: TipoAudiencia;
@@ -27,6 +36,14 @@ export interface Audiencia {
   incluirAvisados?: boolean;
   /** Base de compradores (v56): las ciudades. Vacío = toda la base. */
   lugares?: string[];
+  /**
+   * Mixta (v57): qué listas se juntan. Un email que está en varias recibe un
+   * solo mail. Cada lista usa su filtro: base → `lugares`, registrados →
+   * `deptos`, compradores → `eventos`.
+   */
+  fuentes?: FuenteAudiencia[];
+  /** Mixta (v57): departamentos del perfil de los registrados. Vacío = todos; "" = sin cargar. */
+  deptos?: string[];
   /**
    * El evento que promociona la campaña (v56): llena {{evento}}, {{fecha}},
    * {{link}} y {{faltan}}. No se usa en carritos (cada uno lleva el suyo).
@@ -50,6 +67,7 @@ export const ROTULO_AUDIENCIA: Record<TipoAudiencia, string> = {
   todos: "Registrados y compradores",
   carritos: "Carritos abandonados",
   base: "Base de compradores (por ciudad)",
+  mixta: "Varias listas",
 };
 
 const faltaV54 = (msg: string) =>
@@ -74,6 +92,8 @@ export async function fetchCampanas(): Promise<Campana[]> {
       incluirAvisados: r.audiencia?.incluirAvisados ?? false,
       lugares: r.audiencia?.lugares ?? [],
       promociona: r.audiencia?.promociona ?? null,
+      fuentes: r.audiencia?.fuentes ?? [],
+      deptos: r.audiencia?.deptos ?? [],
     },
     createdAt: r.created_at,
     enviados: r.enviados ?? 0,
@@ -86,6 +106,31 @@ export async function contarAudiencia(a: Audiencia): Promise<{ destinatarios: nu
   if (error) throw new Error(faltaV54(error.message));
   const fila = Array.isArray(data) ? data[0] : data;
   return { destinatarios: fila?.destinatarios ?? 0, bajas: fila?.bajas ?? 0 };
+}
+
+const faltaV57 = (msg: string) =>
+  /desglose_audiencia|departamentos_registrados|_fuentes_campana|schema cache|does not exist/i.test(msg)
+    ? "Falta correr la migración v57 en Supabase."
+    : msg;
+
+/** Cuántos aporta cada lista, sin bajas (v57). La suma menos el total son los repetidos. */
+export async function desgloseAudiencia(a: Audiencia): Promise<Partial<Record<FuenteAudiencia, number>>> {
+  const { data, error } = await supabase.rpc("desglose_audiencia", { p_audiencia: a });
+  if (error) throw new Error(faltaV57(error.message));
+  return Object.fromEntries(((data ?? []) as { fuente: string; cantidad: number }[]).map((r) => [r.fuente, r.cantidad]));
+}
+
+export interface DepartamentoRegistrados {
+  /** "" = el perfil no tiene departamento cargado. */
+  departamento: string;
+  cantidad: number;
+}
+
+/** Departamentos de los registrados, con cuántos hay (sin bajas), el más grande primero (v57). */
+export async function fetchDepartamentosRegistrados(): Promise<DepartamentoRegistrados[]> {
+  const { data, error } = await supabase.rpc("departamentos_registrados");
+  if (error) throw new Error(faltaV57(error.message));
+  return (data ?? []) as DepartamentoRegistrados[];
 }
 
 export async function crearCampana(p: { asunto: string; html: string; audiencia: Audiencia }): Promise<string> {
@@ -250,4 +295,25 @@ export async function enviarCampana(
     if (datos?.restantes === false) return { total, terminada: true };
   }
   return { total, terminada: false, error: "Se cortó por seguridad: volvé a tocar Seguir." };
+}
+
+/**
+ * La audiencia en una línea, para la lista de campañas y la confirmación:
+ * "Base (Colonia, Nueva Helvecia) + Registrados (Colonia) + Compradores de NAVIDAD COLONIA".
+ */
+export function describirAudiencia(a: Audiencia, nombresEventos: (ids: string[]) => string): string {
+  const deEventos = a.eventos.length ? ` de ${nombresEventos(a.eventos)}` : "";
+  const ciudades = a.lugares?.length ? a.lugares.join(", ") : "todas las ciudades";
+  if (a.tipo === "mixta") {
+    const partes = (a.fuentes ?? []).map((f) =>
+      f === "base"
+        ? `Base (${ciudades})`
+        : f === "registrados"
+          ? `Registrados (${a.deptos?.length ? a.deptos.map((d) => d || "sin departamento").join(", ") : "todo el país"})`
+          : `Compradores${deEventos || " de cualquier evento"}`,
+    );
+    return partes.join(" + ") || "Ninguna lista";
+  }
+  if (a.tipo === "base") return `${ROTULO_AUDIENCIA.base} · ${ciudades}`;
+  return `${ROTULO_AUDIENCIA[a.tipo]}${a.tipo !== "registrados" ? deEventos : ""}`;
 }

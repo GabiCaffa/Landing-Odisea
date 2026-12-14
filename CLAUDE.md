@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2804,6 +2804,34 @@ eligiendo en el panel qué evento va a qué grupo, con los mails mal escritos co
   manda, prueba con evento) y en navegador con una página de prueba sin sesión y una
   planilla inventada (importar con correcciones, elegir ciudades, plantilla → evento → "Faltan
   10 días", aviso sin evento). **No probado con el panel logueado ni subiendo la base real.**
+
+**v57 — Campañas a varias listas juntas, sin repetidos.** Pedido del autor: para llegar a
+más gente con la fecha de una ciudad, juntar la base importada (v56) con los registrados y
+los compradores de la web.
+
+> **PENDIENTE: correr v57 en Supabase.** Sin ella, el modal de "Nueva campaña" dice "Falta
+> correr la migración v57" al tildar una lista.
+
+- **"A quién" pasó de elegir UNA opción a tildar varias**: **Base de compradores
+  (planilla)** por ciudad, **Registrados en la web** por el **departamento** del perfil
+  (`profiles.state`; "Sin departamento" son los perfiles sin ese dato) y **Compradores de
+  la web** por evento (sólo ventas confirmadas). Sin tildar ningún filtro, la lista entera.
+- **Un mail por email**: la base junta las listas y saca los repetidos. Cada lista muestra
+  cuántos aporta y abajo se lee "Las listas suman X: Y están en más de una y reciben uno
+  solo". El nombre que va en el mail: el del perfil, si no el de la venta, si no el de la
+  planilla.
+- **Carritos abandonados va solo** (cada mail lleva los datos de su pedido). Tildarlo
+  oculta las otras listas; tocar una lista vuelve a la mezcla.
+- Audiencia nueva `{ tipo: "mixta", fuentes, deptos, eventos, lugares }`. Las campañas
+  viejas se resuelven igual. `_fuentes_campana` devuelve cada lista por separado;
+  `_candidatos_campana` (mismas columnas, así `proximos_de_campana` y el envío no
+  cambian) la junta. `desglose_audiencia` y `departamentos_registrados` son
+  `is_staff()`. La línea de cada campaña en la lista la arma `describirAudiencia`.
+- Probado: v57 en pglite sobre v56 (23 chequeos: dos corridas, junta sin repetir, desglose,
+  nombre que gana, sin fuentes = nadie, departamento vacío, sólo ventas confirmadas, las
+  audiencias de antes iguales, bajas, permisos) y el modal en navegador con Supabase
+  simulado (escritorio y 375 px: tildar listas y filtros, repetidos, confirmación, ir y
+  volver de carritos). **No probado con el panel logueado ni contra la base real.**
 
 ### Ganadores destacados al cerrar la votación (v42)
 
