@@ -13,7 +13,7 @@ import {
   fetchBajas,
   fetchCampanas,
   quitarBaja,
-  ROTULO_AUDIENCIA,
+  describirAudiencia,
   type Baja,
   type Campana,
 } from "@/lib/campanas";
@@ -164,12 +164,7 @@ const CampanasAdmin = () => {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{c.asunto}</p>
                     <p className="text-xs text-muted-foreground">
-                      {fechaHora(c.createdAt)} · {ROTULO_AUDIENCIA[c.audiencia.tipo]}
-                      {c.audiencia.tipo === "base"
-                        ? ` · ${c.audiencia.lugares?.length ? c.audiencia.lugares.join(", ") : "todas las ciudades"}`
-                        : c.audiencia.tipo !== "registrados" &&
-                          c.audiencia.eventos.length > 0 &&
-                          ` de ${nombresEventos(c.audiencia.eventos)}`}
+                      {fechaHora(c.createdAt)} · {describirAudiencia(c.audiencia, nombresEventos)}
                       {c.audiencia.promociona && ` · promociona ${nombresEventos([c.audiencia.promociona])}`}
                     </p>
                   </div>
