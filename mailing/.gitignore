@@ -1,0 +1,7 @@
+# Datos personales: nunca al repo.
+listas/
+*.csv
+bajas.txt
+fallidos-*.txt
+dist/
+node_modules/

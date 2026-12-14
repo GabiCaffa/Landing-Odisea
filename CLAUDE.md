@@ -4192,3 +4192,15 @@ sola. En celular el ícono de regalo se oculta para dejarle ancho al nombre (que
 entra en 2 líneas, ~110 px de alto por tarjeta). En `EventCard`, con Black Friday
 activo (`negra`), el botón "Comprar · 30% OFF" pasa a 56 px, `text-base` y con
 borde blanco.
+
+### Mailing por ciudad (Resend, sin migración)
+
+Carpeta `mailing/` (ver su README): `armar-listas.mjs` arma una lista por ciudad desde la
+"Base de datos ODISEA.xlsx" (una hoja por lugar; dic-2026: Colonia 5.511, Paysandú 4.213,
+Nueva Helvecia 885 sin los de Colonia), descartando mails rotos o con el dominio mal
+escrito (no se adivina: sería mandarle a otro). `enviar.mjs <campaña> --exportar` deja el
+HTML listo para Resend → Broadcasts con la baja de Resend (`{{{RESEND_UNSUBSCRIBE_URL}}}`)
+y el "Faltan X días" calculado HOY (exportar el día que se manda). Las imágenes están en
+`public/mails/`. **Las listas son datos personales: `listas/`, `*.csv` y `dist/` están en
+`.gitignore`.** Los links llevan `utm_source=resend`. Plan B: envío por la API en lotes de
+100 (`--lista … --enviar`), con la baja por `mailto:`.
