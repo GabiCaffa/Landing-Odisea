@@ -8,7 +8,7 @@ import { armarMailCampana } from "./_campana.js";
  *   Authorization: Bearer <access_token de Supabase del staff>
  *
  *   { campanaId }                  manda la próxima parte de esa campaña
- *   { prueba: true, asunto, html } manda UNA prueba al email de quien la pide
+ *   { prueba: true, asunto, html, promociona? } manda UNA prueba al email de quien la pide
  *
  *   → { enviados, total, restantes: boolean, error? }
  *
@@ -29,6 +29,12 @@ import { armarMailCampana } from "./_campana.js";
  * Sin service role, como `recuperar-carritos.js`: todo va con el token del staff
  * y la base decide (`is_staff()`). Los emails salen de la base, nunca del pedido
  * HTTP; el panel sólo manda el id de la campaña.
+ *
+ * ─── El evento que se promociona (v56) ──────────────────────────────────────
+ *
+ * Si la audiencia trae `promociona` (id de un evento), cada mail lleva su nombre,
+ * fecha, link y la cuenta regresiva ({{faltan}}). En los carritos manda el evento
+ * de cada pedido.
  *
  * Variables de entorno:
  *   RESEND_API_KEY        obligatoria
@@ -111,6 +117,17 @@ export default async function handler(req, res) {
     return `Resend contestó ${r.status}: ${msg}`.slice(0, 300);
   };
 
+  /** El evento que promociona la campaña (lectura pública de `events`). */
+  const eventoPromocionado = async (id) => {
+    if (!id || !/^[0-9a-f-]{36}$/i.test(String(id))) return null;
+    const r = await supa(`/rest/v1/events?select=name,date,slug&id=eq.${id}`);
+    if (!r.ok) return null;
+    const [ev] = await r.json();
+    return ev ? { evento: ev.name, fecha: ev.date, slug: ev.slug } : null;
+  };
+  // Lo del pedido (carritos) manda sobre lo del evento promocionado.
+  const conEvento = (d, ev) => (ev && !d.evento ? { ...d, ...ev } : d);
+
   const rUser = await supa("/auth/v1/user");
   if (!rUser.ok) return responder(res, 401, { error: "La sesión venció: volvé a entrar al panel." });
   const usuario = await rUser.json();
@@ -130,7 +147,8 @@ export default async function handler(req, res) {
     }
     const firma = await rFirma.json();
     const nombre = usuario.user_metadata?.first_name || usuario.user_metadata?.nombre || "";
-    const mail = armarMailCampana({ asunto, html, from, replyTo }, { email: usuario.email, nombre, firma });
+    const ev = await eventoPromocionado(cuerpo.promociona);
+    const mail = armarMailCampana({ asunto, html, from, replyTo }, conEvento({ email: usuario.email, nombre, firma }, ev));
     mail.subject = `[PRUEBA] ${mail.subject}`;
     const error = await mandar([mail]);
     return error ? responder(res, 502, { error }) : responder(res, 200, { enviados: 1, prueba: usuario.email });
@@ -140,10 +158,15 @@ export default async function handler(req, res) {
   const campanaId = String(cuerpo.campanaId ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(campanaId)) return responder(res, 400, { error: "Falta la campaña." });
 
-  const rCamp = await supa(`/rest/v1/mail_campanas?select=id,asunto,html,enviados&id=eq.${campanaId}`);
+  const rCamp = await supa(`/rest/v1/mail_campanas?select=id,asunto,html,enviados,audiencia&id=eq.${campanaId}`);
   if (!rCamp.ok) return responder(res, 502, { error: `Supabase contestó ${rCamp.status}.` });
   const [campana] = await rCamp.json();
   if (!campana) return responder(res, 403, { error: "No se encontró la campaña (o tu usuario no puede verla)." });
+
+  const ev = await eventoPromocionado(campana.audiencia?.promociona);
+  if (campana.audiencia?.promociona && !ev) {
+    return responder(res, 400, { error: "No se encontró el evento que promociona la campaña." });
+  }
 
   const inicio = Date.now();
   let enviados = 0;
@@ -162,7 +185,7 @@ export default async function handler(req, res) {
       return responder(res, 200, { enviados, total, restantes: false });
     }
 
-    const error = await mandar(lote.map((d) => armarMailCampana({ asunto: campana.asunto, html: campana.html, from, replyTo }, d)));
+    const error = await mandar(lote.map((d) => armarMailCampana({ asunto: campana.asunto, html: campana.html, from, replyTo }, conEvento(d, ev))));
     if (error) return responder(res, 502, { enviados, total, restantes: true, error });
 
     const rAnotar = await rpc("anotar_envios_campana", { p_campana: campanaId, p_emails: lote.map((d) => d.email) });

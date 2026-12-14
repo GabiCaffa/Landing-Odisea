@@ -2,6 +2,9 @@
 export declare const SITIO: string;
 export declare const VARIABLES_CAMPANA: string[];
 export declare const VARIABLES_CARRITO: string[];
+export declare const VARIABLES_EVENTO: string[];
+export declare function hoyUruguay(ahora?: Date): string;
+export declare function faltanPara(fecha: string, hoy?: string): string;
 export declare const ASUNTO_CARRITO: string;
 export declare const ASUNTO_CAMPANA: string;
 export declare const HTML_CAMPANA: string;
@@ -23,7 +26,8 @@ export declare function armarMailCampana(
     slug?: string | null;
     pedido?: string | null;
   },
-  sitio?: string
+  sitio?: string,
+  hoy?: string
 ): {
   from?: string;
   to: string[];

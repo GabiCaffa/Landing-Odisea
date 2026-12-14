@@ -14,7 +14,7 @@ import { HTML_POR_DEFECTO as HTML_CARRITO } from "../../api/_recupero.js";
  *   como la del mail de recuperación (v53).
  */
 
-export type TipoAudiencia = "registrados" | "compradores" | "todos" | "carritos";
+export type TipoAudiencia = "registrados" | "compradores" | "todos" | "carritos" | "base";
 
 export interface Audiencia {
   tipo: TipoAudiencia;
@@ -25,6 +25,13 @@ export interface Audiencia {
    * la pestaña o en otra campaña). Sin esto se saltean.
    */
   incluirAvisados?: boolean;
+  /** Base de compradores (v56): las ciudades. Vacío = toda la base. */
+  lugares?: string[];
+  /**
+   * El evento que promociona la campaña (v56): llena {{evento}}, {{fecha}},
+   * {{link}} y {{faltan}}. No se usa en carritos (cada uno lleva el suyo).
+   */
+  promociona?: string | null;
 }
 
 export interface Campana {
@@ -42,6 +49,7 @@ export const ROTULO_AUDIENCIA: Record<TipoAudiencia, string> = {
   compradores: "Los que compraron",
   todos: "Registrados y compradores",
   carritos: "Carritos abandonados",
+  base: "Base de compradores (por ciudad)",
 };
 
 const faltaV54 = (msg: string) =>
@@ -64,6 +72,8 @@ export async function fetchCampanas(): Promise<Campana[]> {
       tipo: r.audiencia?.tipo ?? "registrados",
       eventos: r.audiencia?.eventos ?? [],
       incluirAvisados: r.audiencia?.incluirAvisados ?? false,
+      lugares: r.audiencia?.lugares ?? [],
+      promociona: r.audiencia?.promociona ?? null,
     },
     createdAt: r.created_at,
     enviados: r.enviados ?? 0,
@@ -153,6 +163,47 @@ export async function leerPlantillaCampana(): Promise<PlantillaCampana> {
 export const guardarPlantillaCampana = (p: PlantillaCampana) =>
   saveAdminSetting(CLAVE_PLANTILLA_CAMPANA, JSON.stringify(p));
 
+// ─── Plantillas listas (v56) ───────────────────────────────────────────────
+
+/**
+ * Mails ya diseñados, en `public/mails/plantillas/` (se bajan al elegirlos, no
+ * viajan en el panel). Usan las variables de siempre: {{faltan}}, {{link}},
+ * {{baja}}… `eventoSlug` es el evento que promocionan: al elegir la plantilla
+ * se elige solo.
+ */
+export interface PlantillaLista {
+  id: string;
+  nombre: string;
+  asunto: string;
+  archivo: string;
+  eventoSlug?: string;
+}
+
+export const PLANTILLAS_LISTAS: PlantillaLista[] = [
+  {
+    id: "navidad-colonia",
+    nombre: "Navidad Colonia (Plaza de Toros)",
+    asunto: "{{faltan}} para Navidad: ¿vos todavía no tenés tu entrada?",
+    archivo: "/mails/plantillas/navidad-colonia.html",
+    eventoSlug: "navidad-colonia",
+  },
+  {
+    id: "navidad-paysandu",
+    nombre: "Navidad en el Golf (Paysandú)",
+    asunto: "{{faltan}} para Navidad: ¿vos todavía no tenés tu entrada?",
+    archivo: "/mails/plantillas/navidad-paysandu.html",
+    eventoSlug: "navidad-en-el-golf-paysandu",
+  },
+];
+
+export async function cargarPlantillaLista(p: PlantillaLista): Promise<PlantillaCampana> {
+  const r = await fetch(p.archivo, { cache: "no-store" });
+  const html = r.ok ? await r.text() : "";
+  // Sin el archivo, el rewrite de la SPA devuelve la página del sitio.
+  if (!html.includes("{{")) throw new Error(`No se encontró la plantilla ${p.archivo}`);
+  return { asunto: p.asunto, html };
+}
+
 // ─── Envío ─────────────────────────────────────────────────────────────────
 
 async function llamar(cuerpo: object): Promise<{ status: number; datos: Record<string, unknown> | null }> {
@@ -174,8 +225,8 @@ async function llamar(cuerpo: object): Promise<{ status: number; datos: Record<s
   return { status: r.status, datos: await r.json().catch(() => null) };
 }
 
-export async function enviarPruebaCampana(p: PlantillaCampana): Promise<string> {
-  const { status, datos } = await llamar({ prueba: true, asunto: p.asunto, html: p.html });
+export async function enviarPruebaCampana(p: PlantillaCampana, promociona?: string | null): Promise<string> {
+  const { status, datos } = await llamar({ prueba: true, asunto: p.asunto, html: p.html, promociona: promociona ?? null });
   if (status >= 300) throw new Error((datos?.error as string) ?? `El servidor contestó ${status}`);
   return String(datos?.prueba ?? "");
 }

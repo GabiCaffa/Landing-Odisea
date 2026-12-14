@@ -6,7 +6,7 @@
  */
 import campana from "../api/campana.js";
 import baja from "../api/baja.js";
-import { armarMailCampana, codificarEmail, conBaja, decodificarEmail, linkBaja } from "../api/_campana.js";
+import { armarMailCampana, codificarEmail, conBaja, decodificarEmail, faltanPara, hoyUruguay, linkBaja } from "../api/_campana.js";
 
 let fallas = 0;
 const ok = (c, m) => {
@@ -39,9 +39,26 @@ ok(c.html.includes("/evento/golf") && c.html.includes("#K7Q2XM 26/12/2026"), "ca
 ok(armarMailCampana({ asunto: "x", html: "<a href='{{link}}'>{{evento}}</a>" }, { email: "a@x.com", firma: "f" }).html.includes("/#eventos"),
   "sin pedido, {{link}} lleva a las fechas");
 
+console.log("Cuenta regresiva (v56)");
+ok(faltanPara("2026-12-24", "2026-12-14") === "Faltan 10 días", "faltan 10 días");
+ok(faltanPara("2026-12-24", "2026-12-23") === "Falta 1 día", "falta 1 día (singular)");
+ok(faltanPara("2026-12-24", "2026-12-24") === "Es hoy", "el mismo día");
+ok(faltanPara("2026-12-24", "2026-12-25") === "", "si ya pasó, vacío");
+ok(faltanPara("2027-01-02", "2026-12-30") === "Faltan 3 días", "cruza el año");
+ok(hoyUruguay(new Date("2026-12-15T01:30:00Z")) === "2026-12-14", "hoy es el de Uruguay (UTC−3), no el de UTC");
+const nav = armarMailCampana(
+  { asunto: "{{faltan}} para Navidad", html: "<a href='{{link}}'>{{evento}}</a> {{fecha}}" },
+  { email: "a@x.com", firma: "f", evento: "NAVIDAD COLONIA", fecha: "2026-12-24", slug: "navidad-colonia" },
+  undefined,
+  "2026-12-14"
+);
+ok(nav.subject === "Faltan 10 días para Navidad", "asunto con la cuenta regresiva");
+ok(nav.html.includes("/evento/navidad-colonia") && nav.html.includes("NAVIDAD COLONIA</a> 24/12/2026"), "link, nombre y fecha del evento");
+
 // ─── Servidor ──────────────────────────────────────────────────────────────
 const CAMP = "cccccccc-1111-1111-1111-111111111111";
-function escenario({ personas = [], resendFalla = false, staff = true, anotarFalla = false } = {}) {
+const EV = "eeeeeeee-1111-1111-1111-111111111111";
+function escenario({ personas = [], resendFalla = false, staff = true, anotarFalla = false, audiencia = { tipo: "registrados" }, html = "<p>{{nombre}}</p>" } = {}) {
   const enviados = new Set();
   const ll = { resend: [], terminada: false, bajas: [] };
   globalThis.fetch = async (url, init = {}) => {
@@ -49,7 +66,10 @@ function escenario({ personas = [], resendFalla = false, staff = true, anotarFal
     const json = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
     const args = init.body ? JSON.parse(init.body) : {};
     if (u.endsWith("/auth/v1/user")) return init.headers.Authorization === "Bearer tok" ? json(200, { email: "staff@o.test" }) : json(401, {});
-    if (u.includes("/rest/v1/mail_campanas")) return json(200, staff ? [{ id: CAMP, asunto: "Hola {{nombre}}", html: "<p>{{nombre}}</p>", enviados: 0 }] : []);
+    if (u.includes("/rest/v1/mail_campanas")) return json(200, staff ? [{ id: CAMP, asunto: "Hola {{nombre}}", html, enviados: 0, audiencia }] : []);
+    if (u.includes("/rest/v1/events?")) {
+      return json(200, u.includes(`id=eq.${EV}`) ? [{ name: "NAVIDAD COLONIA", date: "2026-12-24", slug: "navidad-colonia" }] : []);
+    }
     if (u.endsWith("/rpc/token_baja")) return staff ? json(200, "firma-staff") : json(403, {});
     if (u.endsWith("/rpc/proximos_de_campana")) {
       return json(200, personas.filter((p) => !enviados.has(p)).slice(0, args.p_limite).map((p) => ({ email: p, nombre: "P", firma: "f" })));
@@ -124,6 +144,17 @@ ok(ll.resend[0][0].subject.startsWith("[PRUEBA]") && ll.resend[0][0].html.includ
 escenario({ personas, staff: false });
 r = await llamar(campana, { body: { prueba: true, asunto: "Hola", html: "<p>x</p>" } });
 ok(r.status === 403, "quien no es staff no manda pruebas");
+
+console.log("Evento promocionado (v56)");
+ll = escenario({ personas: ["a@x.com", "b@x.com"], audiencia: { tipo: "base", lugares: ["Colonia"], promociona: EV }, html: "<a href='{{link}}'>{{evento}}</a>" });
+r = await llamar(campana, { body: { campanaId: CAMP } });
+ok(r.status === 200 && ll.resend[0].every((m) => m.html.includes("/evento/navidad-colonia") && m.html.includes("NAVIDAD COLONIA")), "cada mail lleva el evento que se promociona");
+ll = escenario({ personas: ["a@x.com"], audiencia: { tipo: "base", promociona: "ffffffff-1111-1111-1111-111111111111" } });
+r = await llamar(campana, { body: { campanaId: CAMP } });
+ok(r.status === 400 && ll.resend.length === 0, "si el evento no existe, no manda nada");
+ll = escenario();
+r = await llamar(campana, { body: { prueba: true, asunto: "{{evento}}", html: "<p>{{link}}</p>", promociona: EV } });
+ok(r.status === 200 && ll.resend[0][0].subject === "[PRUEBA] NAVIDAD COLONIA", "la prueba también lleva el evento");
 
 console.log("Baja de un click");
 const e = codificarEmail("ana@x.com");
