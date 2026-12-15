@@ -293,7 +293,7 @@ const SorteosAdmin = () => {
     if (!suplente && !sinConfirmar) {
       const ok = await confirm({
         title: `Sortear ${elegido.winnersCount} ganadores`,
-        description: `Entre ${participantes?.length ?? 0} participantes. Se hace UNA sola vez y queda registrado; después sólo se pueden sacar suplentes.`,
+        description: `Entre ${anotados.length} anotados. Se hace UNA sola vez y queda registrado; después sólo se pueden sacar suplentes.`,
         confirmText: "Sortear",
       });
       if (!ok) return [];
@@ -315,7 +315,7 @@ const SorteosAdmin = () => {
   };
 
   const evento = events.find((e) => e.id === elegido?.eventId);
-  const totalEntradas = participantes?.reduce((n, p) => n + p.tickets, 0) ?? 0;
+  const anotados = participantes?.filter((p) => p.joined) ?? [];
   const cerrado = !!elegido && Date.parse(elegido.closesAt) <= ahora;
   const link = elegido ? `https://odiseaoficial.com${rutaDeSorteo(elegido)}` : "";
 
@@ -387,21 +387,29 @@ const SorteosAdmin = () => {
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-border p-4">
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                <Users className="h-4 w-4" /> Participan
+                <Users className="h-4 w-4" /> Se anotaron
               </p>
               <p className="mt-1 font-sport text-4xl font-black tabular-nums">
-                {participantes === null ? "…" : participantes.length}
+                {participantes === null ? "…" : anotados.length}
               </p>
               <p className="text-xs text-muted-foreground">
-                personas · {totalEntradas} entradas (Por enviar + Enviadas)
+                de {participantes?.length ?? 0} compradores habilitados (Por enviar + Enviadas). Sólo los anotados
+                entran al sorteo.
               </p>
+              <button
+                type="button"
+                className="mt-1 text-xs font-bold text-celeste-deep"
+                onClick={() => elegido && void cargarDetalle(elegido)}
+              >
+                Actualizar
+              </button>
             </div>
             <div className="rounded-xl border border-border p-4">
               <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Sorteo</p>
               <p className="mt-1 font-semibold">{fmtCierre(elegido.closesAt)}</p>
               <p className="text-xs text-muted-foreground">
                 {elegido.status === "drawn"
-                  ? `Sorteado entre ${elegido.participantsAtDraw ?? "?"} personas`
+                  ? `Sorteado entre ${elegido.participantsAtDraw ?? "?"} anotados`
                   : cerrado
                     ? "La participación cerró: ya se puede sortear"
                     : "Hasta esa hora se puede participar"}
@@ -433,7 +441,7 @@ const SorteosAdmin = () => {
                 <button
                   type="button"
                   className="btn-techno min-h-[48px] gap-2 px-5 text-sm"
-                  disabled={!cerrado || sorteando || elegido.status === "draft" || !participantes?.length}
+                  disabled={!cerrado || sorteando || elegido.status === "draft" || anotados.length === 0}
                   onClick={() => void hacerSorteo(false)}
                 >
                   {sorteando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shuffle className="h-4 w-4" />}
@@ -460,7 +468,7 @@ const SorteosAdmin = () => {
                 type="button"
                 className="btn-techno-outline min-h-[48px] gap-2 px-5 text-sm"
                 onClick={() => setPantalla(true)}
-                disabled={!participantes?.length}
+                disabled={anotados.length === 0}
               >
                 <MonitorPlay className="h-4 w-4" /> Modo pantalla
               </button>
@@ -469,7 +477,7 @@ const SorteosAdmin = () => {
               {elegido.status === "draft"
                 ? "Pasalo a Abierto para que se vea en la web."
                 : !cerrado
-                  ? `El botón se habilita el ${fmtCierre(elegido.closesAt)}. Antes de esa hora confirmá los pagos pendientes: sólo participan los que están en Por enviar o Enviadas.`
+                  ? `El botón se habilita el ${fmtCierre(elegido.closesAt)}. Para anotarse, cada comprador entra al link con su cuenta (el mismo mail de la compra) y toca Participar; los pedidos por confirmar no pueden, así que conviene confirmar los pagos pendientes.`
                   : "Para transmitirlo, abrí el Modo pantalla y sorteá desde ahí: los nombres se revelan de a uno."}
             </p>
 
@@ -518,11 +526,11 @@ const SorteosAdmin = () => {
           <details className="rounded-xl border border-border p-4">
             <summary className="cursor-pointer text-sm font-semibold">
               <Trophy className="mr-1.5 inline h-4 w-4 text-celeste-deep" />
-              Ver los {participantes?.length ?? 0} participantes
+              Ver los compradores ({anotados.length} anotados de {participantes?.length ?? 0})
             </summary>
             <p className="mt-2 text-[11px] text-muted-foreground">
-              Una fila por persona (por email, o por teléfono si no hay). Cortesías ($0), pedidos sin confirmar y
-              devoluciones no entran. Los números se actualizan al volver a abrir la pestaña.
+              Una fila por persona (por email, o por teléfono si no hay). Arriba los que tocaron Participar. Cortesías
+              ($0), pedidos sin confirmar y devoluciones no están. El que no se anotó no entra al sorteo.
             </p>
             <ul className="mt-3 max-h-[420px] divide-y divide-border overflow-y-auto text-sm">
               {(participantes ?? []).map((p) => (
@@ -535,7 +543,12 @@ const SorteosAdmin = () => {
                       {[p.email, p.phone].filter(Boolean).join(" · ")}
                     </span>
                   </span>
-                  <span className="flex-shrink-0 text-xs text-muted-foreground">
+                  <span className="flex-shrink-0 text-right text-xs text-muted-foreground">
+                    {p.joined ? (
+                      <span className="block font-bold text-green-600 dark:text-green-400">Anotado</span>
+                    ) : (
+                      <span className="block">No se anotó</span>
+                    )}
                     {p.tickets} entr.{p.purchases > 1 ? ` · ${p.purchases} compras` : ""}
                   </span>
                 </li>
@@ -577,7 +590,7 @@ const SorteosAdmin = () => {
         <PantallaSorteo
           sorteo={elegido}
           eventoNombre={evento?.name.trim() ?? ""}
-          participantes={participantes}
+          participantes={anotados}
           ganadores={ganadores}
           puedeSortear={cerrado && elegido.status === "open"}
           onSortear={() => hacerSorteo(false, true)}

@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 /**
- * Sorteos entre los que compraron entradas (v58). Quién participa lo decide la
- * base (`_raffle_pool`): ventas del evento en "Por enviar" o "Enviada", con
- * monto, registradas antes del cierre; una chance por persona (email o
- * teléfono). Los ganadores salen sólo de `raffle_draw()`.
+ * Sorteos entre los que compraron entradas (v58). Participa sólo quien TOCA
+ * "Participar" (`raffle_join`), con sesión y con una compra del evento en
+ * "Por enviar" o "Enviada", con monto, antes del cierre; una chance por persona
+ * (email o teléfono). Los ganadores salen sólo de `raffle_draw()`.
  */
 
 export type EstadoSorteo = "draft" | "open" | "drawn";
@@ -24,6 +24,8 @@ export interface Sorteo {
   closesAt: string;
   drawnAt?: string;
   participantsAtDraw?: number;
+  /** Cuántos tocaron "Participar" (lo mantiene un trigger; llega por realtime). */
+  entriesCount: number;
 }
 
 /** Para el panel: con contacto. */
@@ -37,6 +39,9 @@ export interface Participante {
   tickets: number;
   purchases: number;
   firstAt: string;
+  /** Tocó "Participar". Sólo estos entran al sorteo. */
+  joined: boolean;
+  joinedAt?: string;
 }
 
 export interface GanadorPanel {
@@ -60,7 +65,13 @@ export interface GanadorPublico {
   alternate: boolean;
 }
 
-export type MiEstado = "si" | "por_confirmar" | "no";
+/**
+ * - `participa`: ya tocó Participar.
+ * - `puede`: tiene una compra confirmada y todavía no se anotó.
+ * - `por_confirmar`: su pedido todavía no se confirmó.
+ * - `no`: sin compra para ese evento (o sin sesión).
+ */
+export type MiEstado = "participa" | "puede" | "por_confirmar" | "no";
 
 const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -76,6 +87,7 @@ const desdeDb = (r: any): Sorteo => ({
   closesAt: r.closes_at,
   drawnAt: r.drawn_at ?? undefined,
   participantsAtDraw: r.participants_at_draw ?? undefined,
+  entriesCount: Number(r.entries_count ?? 0),
 });
 
 export const rutaDeSorteo = (s: Pick<Sorteo, "id" | "slug">) => `/sorteo/${s.slug || s.id}`;
@@ -157,8 +169,75 @@ export async function fetchGanadoresPublicos(id: string): Promise<GanadorPublico
 export async function fetchMiEstado(id: string): Promise<MiEstado> {
   const { data, error } = await supabase.rpc("raffle_my_status", { p_raffle: id });
   if (error) throw error;
-  return data === "si" || data === "por_confirmar" ? data : "no";
+  return data === "participa" || data === "puede" || data === "por_confirmar" ? data : "no";
 }
+
+/** Tocar "Participar". Devuelve el estado nuevo, o "cerrado". */
+export async function participar(id: string): Promise<MiEstado | "cerrado"> {
+  const { data, error } = await supabase.rpc("raffle_join", { p_raffle: id });
+  if (error) throw error;
+  return data === "cerrado" ? "cerrado" : data === "participa" || data === "puede" || data === "por_confirmar" ? data : "no";
+}
+
+/**
+ * La chance de cada participante, en %: ganadores / anotados, con tope 100.
+ * "4,7" con un decimal por debajo de 10, entero arriba.
+ */
+export const chance = (ganadores: number, anotados: number): string => {
+  if (anotados <= 0) return "100";
+  const p = Math.min(100, (ganadores / anotados) * 100);
+  return p >= 10 ? String(Math.round(p)) : p.toFixed(1).replace(".", ",");
+};
+
+/**
+ * Cuántos se anotaron, en vivo: el número llega por realtime (cambia
+ * `raffles.entries_count`) y, por si el socket se corta, se vuelve a pedir
+ * cada 20 s con la pestaña a la vista.
+ *
+ * `realtime = false` (la home y la página del evento): sólo el número al
+ * cargar. Cada pestaña con realtime es una conexión abierta a Supabase, que
+ * tiene un tope de conexiones simultáneas; con el tráfico de anuncios de la
+ * home se llegaría. El vivo queda para `/sorteo`.
+ */
+export const useAnotadosEnVivo = (sorteo: Sorteo | null | undefined, realtime = true): number | null => {
+  const [n, setN] = useState<number | null>(sorteo?.entriesCount ?? null);
+  const id = sorteo?.id;
+  useEffect(() => {
+    setN(sorteo?.entriesCount ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  useEffect(() => {
+    if (!id || !realtime) return;
+    const canal = supabase
+      .channel(`sorteo-${id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "raffles", filter: `id=eq.${id}` },
+        (payload) => {
+          const v = (payload.new as { entries_count?: number }).entries_count;
+          if (typeof v === "number") setN(v);
+        }
+      )
+      .subscribe();
+    const traer = () =>
+      supabase
+        .from("raffles")
+        .select("entries_count")
+        .eq("id", id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data && typeof data.entries_count === "number") setN(data.entries_count);
+        });
+    const t = window.setInterval(() => {
+      if (!document.hidden) void traer();
+    }, 20_000);
+    return () => {
+      window.clearInterval(t);
+      void supabase.removeChannel(canal);
+    };
+  }, [id, realtime]);
+  return n;
+};
 
 /**
  * El sorteo para la home: el abierto que cierra antes o, si no hay, el último
@@ -243,6 +322,8 @@ export async function fetchParticipantesSorteo(id: string): Promise<Participante
     tickets: r.tickets,
     purchases: r.purchases,
     firstAt: r.first_at,
+    joined: !!r.joined,
+    joinedAt: r.joined_at ?? undefined,
   }));
 }
 

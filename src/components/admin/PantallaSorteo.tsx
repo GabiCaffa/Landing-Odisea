@@ -130,7 +130,7 @@ const PantallaSorteo = ({
           <Gift className="h-6 w-6" /> {sorteo.winnersCount} ganadores
           {sorteo.prize ? ` · ${sorteo.prize} cada uno` : ""}
         </p>
-        <p className="mt-1 text-xs text-white/50">Participan {participantes.length} personas · una chance cada una</p>
+        <p className="mt-1 text-xs text-white/50">Participan {participantes.length} personas anotadas · una chance cada una</p>
 
         {/* ─── La ruleta ─── */}
         <div className="my-8 flex min-h-[170px] w-full flex-col items-center justify-center rounded-3xl border-2 border-celeste/60 bg-white/5 px-4 py-6 sm:min-h-[220px]">

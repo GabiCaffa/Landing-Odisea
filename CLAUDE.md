@@ -4271,30 +4271,43 @@ Primer uso: **Sorteo Navidad Colonia**, 10 ganadores de 4 consumiciones, el vier
 las 20:00, entre los que compraron para NAVIDAD COLONIA. Pedido del autor el 15/12 para
 sacarlo en redes ese mismo día.
 
-- **Quién participa lo decide la base** (`_raffle_pool`): ventas del evento en **Por enviar o
-  Enviada** (decisión del autor), con `value > 0` (las cortesías no) y registradas **antes del
-  cierre**. **Una chance por persona**: se agrupa por email en minúsculas, o por teléfono si
-  no hay email. Un pedido "Por confirmar" a la hora del sorteo NO participa: hay que
-  confirmar los pagos antes.
-- **El cierre es la hora del sorteo** (`raffles.closes_at`). Antes de esa hora
-  `raffle_draw()` no deja sortear, así la lista ya no cambia.
-- **Los ganadores sólo salen de `raffle_draw()`** (`random()` en la base, `security
-  definer`, `is_staff()`): `raffle_winners` no tiene política de insert. El sorteo
-  principal se hace **una vez**; después sólo suplentes de a uno (`p_alternate`), marcados.
-  Queda quién apretó (`drawn_by`), la hora y cuántos participaban.
-- **Lo público**: `raffles` (si no es borrador) y `raffle_public_winners()` con **nombre +
-  inicial del apellido** ("Juan P."), nunca contacto. `raffle_my_status()` le dice a quien
-  tiene sesión si participa (`si` / `por_confirmar` / `no`), mirando sólo sus compras (por
-  `user_id` o por el email de la cuenta).
-- **Web**: `/sorteo` y `/sorteo/:clave` (`src/pages/Sorteo.tsx`): premio, cuenta regresiva,
-  cómo participar, botón de compra, "¿ya estás participando?", bases (estándar si no se
-  escriben) y, ya sorteado, los ganadores (la página los busca cada 20 s pasado el cierre).
+- **Participa sólo quien toca "Participar"** (decisión del autor, antes del merge: nadie
+  entra solo por haber comprado). `raffle_join()` (con sesión) busca una compra del evento
+  por `user_id` o por el **email de la cuenta**, en **Por enviar o Enviada**, con
+  `value > 0` (cortesías no) y antes del cierre, y anota a la persona en `raffle_entries`.
+  **Una chance por persona**: la clave es el email en minúsculas, o el teléfono si no hay
+  email (`_raffle_key`), única por sorteo. Quien compró como invitado tiene que crear la
+  cuenta con el mismo mail. Un pedido "Por confirmar" no puede anotarse todavía (la página
+  se lo dice). Al sortear se vuelve a mirar la compra: si se devolvió, no entra.
+- **Contador en vivo**: `raffles.entries_count`, mantenido por un trigger sobre
+  `raffle_entries`; `raffles` se suma a la publicación `supabase_realtime`. La página
+  `/sorteo` lo escucha por realtime (y lo vuelve a pedir cada 20 s por si se corta) y
+  muestra "N personas ya participan" y la **chance de ganar** = ganadores / anotados (tope
+  100 %, un decimal por debajo de 10). **La home y la página del evento NO abren realtime**
+  (`useAnotadosEnVivo(s, false)`): cada pestaña es una conexión y Supabase tiene un tope de
+  conexiones simultáneas; con el tráfico de anuncios se llegaría. Ahí se ve el número al cargar.
+- **El cierre es la hora del sorteo** (`raffles.closes_at`). Después no se puede anotar
+  nadie, y antes de esa hora `raffle_draw()` no deja sortear.
+- **Los ganadores sólo salen de `raffle_draw()`**, entre los ANOTADOS (`random()` en la
+  base, `security definer`, `is_staff()`): `raffle_winners` no tiene política de insert. El
+  sorteo principal se hace **una vez**; después sólo suplentes de a uno (`p_alternate`),
+  marcados. Queda quién apretó (`drawn_by`), la hora y cuántos participaban.
+- **Lo público**: `raffles` (si no es borrador, con el contador) y
+  `raffle_public_winners()` con **nombre + inicial del apellido** ("Juan P."), nunca
+  contacto. Las filas de `raffle_entries` no son públicas (cada uno ve la suya).
+  `raffle_my_status()` le dice a quien tiene sesión `participa` / `puede` /
+  `por_confirmar` / `no`, mirando sólo sus compras.
+- **Web**: `/sorteo` y `/sorteo/:clave` (`src/pages/Sorteo.tsx`): premio, contador en vivo
+  con la chance, el botón **Participar** (sin sesión lleva al login y vuelve; con compra
+  anota; si no, ofrece comprar), cuenta regresiva, cómo participar, bases (estándar si no
+  se escriben) y, ya sorteado, los ganadores (la página los busca cada 20 s pasado el cierre).
   `SorteoDestacado` va en la home (bajo el banner, mientras esté abierto y hasta 3 días
   después del sorteo) y, en versión de una línea, arriba de las entradas en la página del
   evento del sorteo.
 - **Panel**: pestaña **Sorteos** (`SorteosAdmin`, mismo permiso que Entregas porque muestra
   mails y teléfonos): crear/editar, link para redes, cuántos participan (personas y
-  entradas), la lista, **Sortear** y **Sortear suplente**, y cada ganador con **Avisar** por
+  cuántos se anotaron de los compradores habilitados, la lista con quién se anotó y quién
+  no), **Sortear** y **Sortear suplente**, y cada ganador con **Avisar** por
   WhatsApp con el mensaje armado. **Modo pantalla** (`PantallaSorteo`): pantalla completa
   para transmitir; "Sortear" hace el sorteo en la base y después los revela de a uno con una
   ruleta de nombres (Espacio o → para el siguiente). El azar no está en la animación.
@@ -4302,9 +4315,11 @@ sacarlo en redes ese mismo día.
   el link igual, con una placa propia en la historia/posteo.
 - **Ojo legal**: en Uruguay los sorteos promocionales pueden requerir autorización de la
   Dirección Nacional de Loterías y Quinielas. Se dejó dicho al autor.
-- Probado: la migración en un Postgres temporal (pglite, 31 chequeos: corre dos veces,
-  quién entra y quién no, una chance por persona, permisos de cada rol, no antes del
-  cierre, no dos veces, suplentes hasta agotar, insert directo rechazado, lo público sin
-  contacto) y en navegador con un proxy que simulaba las respuestas de la base: la página
-  abierta y sorteada (375 px), el aviso de la home y del evento, y el panel con el modo
-  pantalla sorteando y revelando. **No probado contra la base real ni con el panel logueado.**
+- Probado: la migración en un Postgres temporal (pglite, 37 chequeos: corre dos veces,
+  quién puede anotarse y quién no, anotarse dos veces no duplica, contador, anon lee el
+  número pero no los anotados, permisos de cada rol, cerrado no anota, no antes del cierre,
+  sólo anotados y no devueltos ganan, no dos veces, suplentes hasta agotar, inserts directos
+  rechazados, lo público sin contacto) y en navegador con un proxy que simulaba las respuestas de la base: la página
+  abierta y sorteada (375 px), el contador subiendo solo, el aviso de la home y del evento,
+  y el panel con el modo pantalla sorteando y revelando. **No probado contra la base real,
+  ni el realtime de verdad, ni tocar Participar con sesión, ni el panel logueado.**
