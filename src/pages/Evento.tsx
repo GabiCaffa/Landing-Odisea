@@ -19,6 +19,7 @@ import { stockAMostrar, useStockHoja } from "@/lib/stockHoja";
 import { urlDeEvento, urlDeMapa } from "@/lib/rutas";
 import { fmtPrecio } from "@/lib/moneda";
 import { tieneCroquis } from "@/croquis/eventos";
+import SorteoDestacado from "@/components/SorteoDestacado";
 
 const CompraEntradas = lazy(() => import("@/components/CompraEntradas"));
 
@@ -459,6 +460,9 @@ const Evento = () => {
                     </p>
                   </div>
                 ) : (
+                  <>
+                  {/* Si esta fiesta tiene un sorteo abierto (v58), se avisa arriba de las entradas. */}
+                  <SorteoDestacado eventoId={evento.id} />
                   <Suspense
                     fallback={
                       <p className="py-6 text-center text-sm text-muted-foreground">
@@ -477,6 +481,7 @@ const Evento = () => {
                       diasDeLaFiesta={dias.length}
                     />
                   </Suspense>
+                  </>
                 )}
               </div>
 
