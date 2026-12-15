@@ -2,7 +2,7 @@
 -- v58 — Sorteos entre los que compraron entradas
 -- ════════════════════════════════════════════════════════════════════════════
 --
--- Primer uso: sorteo de 10 ganadores de 4 consumiciones entre los que compraron
+-- Primer uso: sorteo de 10 ganadores de 2 consumiciones entre los que compraron
 -- para NAVIDAD COLONIA, el viernes 18/12 a las 20:00.
 --
 -- ─── Quién participa: el que TOCA "Participar" (decisión del autor) ────────

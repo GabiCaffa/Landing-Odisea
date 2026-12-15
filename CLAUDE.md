@@ -4267,7 +4267,7 @@ borde blanco.
 
 ### Sorteos entre los que compraron (v58)
 
-Primer uso: **Sorteo Navidad Colonia**, 10 ganadores de 4 consumiciones, el viernes 18/12 a
+Primer uso: **Sorteo Navidad Colonia**, 10 ganadores de 2 consumiciones, el viernes 18/12 a
 las 20:00, entre los que compraron para NAVIDAD COLONIA. Pedido del autor el 15/12 para
 sacarlo en redes ese mismo día.
 

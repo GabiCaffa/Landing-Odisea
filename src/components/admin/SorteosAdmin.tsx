@@ -114,7 +114,7 @@ const FormSorteo = ({
             id="s-premio"
             className="input-techno"
             value={f.prize}
-            placeholder="4 consumiciones"
+            placeholder="2 consumiciones"
             onChange={(e) => set("prize", e.target.value)}
             maxLength={60}
           />
@@ -263,7 +263,7 @@ const SorteosAdmin = () => {
       eventId: colonia?.id ?? "",
       slug: colonia ? "colonia" : "",
       title: colonia ? "Sorteo Navidad Colonia" : "",
-      prize: "4 consumiciones",
+      prize: "2 consumiciones",
       description: "",
       winnersCount: 10,
       status: "open",
