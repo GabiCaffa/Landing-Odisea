@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -4263,3 +4263,48 @@ sola. En celular el ícono de regalo se oculta para dejarle ancho al nombre (que
 entra en 2 líneas, ~110 px de alto por tarjeta). En `EventCard`, con Black Friday
 activo (`negra`), el botón "Comprar · 30% OFF" pasa a 56 px, `text-base` y con
 borde blanco.
+
+
+### Sorteos entre los que compraron (v58)
+
+Primer uso: **Sorteo Navidad Colonia**, 10 ganadores de 4 consumiciones, el viernes 18/12 a
+las 20:00, entre los que compraron para NAVIDAD COLONIA. Pedido del autor el 15/12 para
+sacarlo en redes ese mismo día.
+
+- **Quién participa lo decide la base** (`_raffle_pool`): ventas del evento en **Por enviar o
+  Enviada** (decisión del autor), con `value > 0` (las cortesías no) y registradas **antes del
+  cierre**. **Una chance por persona**: se agrupa por email en minúsculas, o por teléfono si
+  no hay email. Un pedido "Por confirmar" a la hora del sorteo NO participa: hay que
+  confirmar los pagos antes.
+- **El cierre es la hora del sorteo** (`raffles.closes_at`). Antes de esa hora
+  `raffle_draw()` no deja sortear, así la lista ya no cambia.
+- **Los ganadores sólo salen de `raffle_draw()`** (`random()` en la base, `security
+  definer`, `is_staff()`): `raffle_winners` no tiene política de insert. El sorteo
+  principal se hace **una vez**; después sólo suplentes de a uno (`p_alternate`), marcados.
+  Queda quién apretó (`drawn_by`), la hora y cuántos participaban.
+- **Lo público**: `raffles` (si no es borrador) y `raffle_public_winners()` con **nombre +
+  inicial del apellido** ("Juan P."), nunca contacto. `raffle_my_status()` le dice a quien
+  tiene sesión si participa (`si` / `por_confirmar` / `no`), mirando sólo sus compras (por
+  `user_id` o por el email de la cuenta).
+- **Web**: `/sorteo` y `/sorteo/:clave` (`src/pages/Sorteo.tsx`): premio, cuenta regresiva,
+  cómo participar, botón de compra, "¿ya estás participando?", bases (estándar si no se
+  escriben) y, ya sorteado, los ganadores (la página los busca cada 20 s pasado el cierre).
+  `SorteoDestacado` va en la home (bajo el banner, mientras esté abierto y hasta 3 días
+  después del sorteo) y, en versión de una línea, arriba de las entradas en la página del
+  evento del sorteo.
+- **Panel**: pestaña **Sorteos** (`SorteosAdmin`, mismo permiso que Entregas porque muestra
+  mails y teléfonos): crear/editar, link para redes, cuántos participan (personas y
+  entradas), la lista, **Sortear** y **Sortear suplente**, y cada ganador con **Avisar** por
+  WhatsApp con el mensaje armado. **Modo pantalla** (`PantallaSorteo`): pantalla completa
+  para transmitir; "Sortear" hace el sorteo en la base y después los revela de a uno con una
+  ruleta de nombres (Espacio o → para el siguiente). El azar no está en la animación.
+- **El preview del link `/sorteo/...` es el de la home** (no se hornea). Para redes conviene
+  el link igual, con una placa propia en la historia/posteo.
+- **Ojo legal**: en Uruguay los sorteos promocionales pueden requerir autorización de la
+  Dirección Nacional de Loterías y Quinielas. Se dejó dicho al autor.
+- Probado: la migración en un Postgres temporal (pglite, 31 chequeos: corre dos veces,
+  quién entra y quién no, una chance por persona, permisos de cada rol, no antes del
+  cierre, no dos veces, suplentes hasta agotar, insert directo rechazado, lo público sin
+  contacto) y en navegador con un proxy que simulaba las respuestas de la base: la página
+  abierta y sorteada (375 px), el aviso de la home y del evento, y el panel con el modo
+  pantalla sorteando y revelando. **No probado contra la base real ni con el panel logueado.**
