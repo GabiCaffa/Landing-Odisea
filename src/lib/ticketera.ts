@@ -1,0 +1,162 @@
+import { toast } from "sonner";
+import { supabase } from "@/lib/supabase";
+
+/**
+ * Ticketera (v59), del lado del panel y de la página pública de la entrada.
+ *
+ * - `mandarEntradas` llama a `api/entradas.js`, que emite las entradas de una
+ *   venta confirmada y le manda al comprador el mail con un QR por entrada.
+ * - `validarEntrada` es la puerta: marca la entrada como usada UNA sola vez.
+ * - El QR lleva la URL de la entrada (`/entrada/<código>`); `codigoDeQr` saca
+ *   el código de lo que se lea, sea la URL o el código suelto.
+ */
+
+const faltaV58 = (msg: string) =>
+  /entradas|validar_entrada|resumen_puerta|ver_entrada|schema cache|does not exist/i.test(msg)
+    ? "Falta correr la migración v59 en Supabase."
+    : msg;
+
+export interface ResultadoEnvio {
+  enviado: boolean;
+  yaEnviado?: boolean;
+  entradas?: number;
+  para?: string;
+  aviso?: string;
+}
+
+/** Emite y manda las entradas de una venta. `reenviar` = mandarlas de nuevo (mismos QR). */
+export async function mandarEntradas(deliveryId: string, reenviar = false): Promise<ResultadoEnvio> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("La sesión venció: volvé a entrar al panel.");
+  let r: Response;
+  try {
+    r = await fetch("/api/entradas", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ deliveryId, reenviar }),
+    });
+  } catch {
+    throw new Error("No hay conexión con el servidor.");
+  }
+  // En `npm run dev` (Vite) las funciones de /api no existen: sólo andan en Vercel.
+  if (r.status === 404) throw new Error("El mail de las entradas sólo sale desde el sitio publicado en Vercel.");
+  const datos = (await r.json().catch(() => null)) as (ResultadoEnvio & { error?: string }) | null;
+  if (!r.ok || datos?.error) throw new Error(datos?.error ?? `El servidor contestó ${r.status}`);
+  return datos ?? { enviado: false };
+}
+
+/** Lo que dice el escáner de la puerta. */
+export type ResultadoPuerta = "valida" | "ya_usada" | "anulada" | "otro_evento" | "evento_cancelado" | "no_existe";
+
+export interface Validacion {
+  resultado: ResultadoPuerta;
+  evento: string | null;
+  fecha: string | null;
+  titular: string | null;
+  tipo: string | null;
+  numero: number | null;
+  de: number | null;
+  usadaAt: string | null;
+}
+
+/**
+ * Saca el código de lo que leyó la cámara: la URL de la entrada
+ * (`…/entrada/<código>`) o el código suelto. 32 caracteres hex; null si no es.
+ */
+export function codigoDeQr(texto: string): string | null {
+  const t = texto.trim().toLowerCase();
+  const m = /(?:\/entrada\/)?([a-f0-9]{32})(?:[/?#].*)?$/.exec(t);
+  return m ? m[1] : null;
+}
+
+/** Valida y marca como usada (una sola vez). `eventoId` = el evento de esta puerta. */
+export async function validarEntrada(codigo: string, eventoId: string | null): Promise<Validacion> {
+  const { data, error } = await supabase.rpc("validar_entrada", { p_codigo: codigo, p_evento: eventoId });
+  if (error) throw new Error(faltaV58(error.message));
+  const f = (Array.isArray(data) ? data[0] : data) ?? {};
+  return {
+    resultado: (f.resultado ?? "no_existe") as ResultadoPuerta,
+    evento: f.evento ?? null,
+    fecha: f.fecha ?? null,
+    titular: f.titular ?? null,
+    tipo: f.tipo ?? null,
+    numero: f.numero ?? null,
+    de: f.de ?? null,
+    usadaAt: f.usada_at ?? null,
+  };
+}
+
+/** Deshacer un ingreso marcado por error. */
+export async function deshacerIngreso(codigo: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("deshacer_ingreso", { p_codigo: codigo });
+  if (error) throw new Error(faltaV58(error.message));
+  return data === true;
+}
+
+/** Cuántas entradas válidas tiene el evento y cuántas ya entraron. */
+export async function resumenPuerta(eventoId: string): Promise<{ emitidas: number; ingresadas: number }> {
+  const { data, error } = await supabase.rpc("resumen_puerta", { p_evento: eventoId });
+  if (error) throw new Error(faltaV58(error.message));
+  const f = (Array.isArray(data) ? data[0] : data) ?? {};
+  return { emitidas: f.emitidas ?? 0, ingresadas: f.ingresadas ?? 0 };
+}
+
+export type EstadoEntrada = "valida" | "usada" | "anulada" | "evento_cancelado";
+
+export interface EntradaPublica {
+  estado: EstadoEntrada;
+  evento: string;
+  fecha: string;
+  lugar: string | null;
+  slug: string | null;
+  tipo: string;
+  numero: number;
+  de: number;
+  nombre: string;
+}
+
+/** La entrada vista por su dueño (página pública, sin sesión). null = no existe. */
+export async function verEntrada(codigo: string): Promise<EntradaPublica | null> {
+  const { data, error } = await supabase.rpc("ver_entrada", { p_codigo: codigo });
+  if (error) throw new Error(faltaV58(error.message));
+  const f = Array.isArray(data) ? data[0] : data;
+  return f ? (f as EntradaPublica) : null;
+}
+
+/** "01:12" en hora de Uruguay. */
+export function horaUy(iso: string | null): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("es-UY", {
+    timeZone: "America/Montevideo",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(iso));
+}
+
+/**
+ * `mandarEntradas` con el aviso en pantalla (un toast que pasa de "mandando" al
+ * resultado). Si falla, la venta queda en Por enviar con "Mandar QR" para
+ * reintentar: el pago ya quedó confirmado.
+ */
+export async function mandarEntradasConAviso(deliveryId: string, email: string, reenviar = false): Promise<boolean> {
+  const id = toast.loading(`Mandando las entradas con QR a ${email}…`);
+  try {
+    const r = await mandarEntradas(deliveryId, reenviar);
+    if (r.yaEnviado) toast.info("Ya se le habían mandado los QR. Para mandarlos de nuevo: Reenviar QR.", { id });
+    else if (r.aviso) toast.warning(r.aviso, { id });
+    else
+      toast.success(
+        `${r.entradas} entrada${r.entradas === 1 ? "" : "s"} con QR mandada${r.entradas === 1 ? "" : "s"} a ${r.para}`,
+        { id },
+      );
+    return true;
+  } catch (e) {
+    toast.error(
+      `El mail con los QR no salió: ${e instanceof Error ? e.message : String(e)} La venta quedó en Por enviar: tocá "Mandar QR" para reintentar.`,
+      { id, duration: 12000 },
+    );
+    return false;
+  }
+}

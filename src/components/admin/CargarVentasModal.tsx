@@ -33,6 +33,7 @@ import {
 } from "@/lib/duplicadosVenta";
 import { buildConfirmacionVenta, whatsappUrl } from "@/lib/ventaMessage";
 import { fmtPrecio } from "@/lib/moneda";
+import { mandarEntradasConAviso } from "@/lib/ticketera";
 
 /**
  * Cargar ventas pegando los mensajes de WhatsApp (reemplaza a "Pegar mensaje").
@@ -492,6 +493,11 @@ const CargarVentasModal = ({
     else if (pedido && !sinConfirmar) toast.success(`Pedido #${pedido.orderCode} actualizado con los datos del mensaje`);
     else toast.success("Venta cargada en Por enviar");
     setEstado(index, { guardadaId: result.id, respuesta: respuestaPara(actual) });
+    // Ticketera (v59): confirmada la venta, sale solo el mail con los QR. Si el
+    // pedido ya los tenía mandados, la función no los repite.
+    if (result.ok && actual.selectedEvent?.ticketera && input.email) {
+      await mandarEntradasConAviso(result.id, input.email);
+    }
     await onSaved();
   };
 

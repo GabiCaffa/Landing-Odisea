@@ -153,6 +153,12 @@ export interface AdminEvent {
    */
   revealAt?: string;
   /**
+   * v59: el evento usa la ticketera. Al confirmar el pago de una venta, al
+   * comprador le llega un mail con un QR por entrada y en la puerta se escanea.
+   * Los demás eventos siguen como siempre. Sin la migración corrida es `false`.
+   */
+  ticketera?: boolean;
+  /**
    * v48: moneda en la que se vende el evento ENTERO (entradas, promos, total y
    * ventas). Nunca falta: sin la migración corrida es pesos.
    */
@@ -274,6 +280,7 @@ function eventFromDb(row: any): AdminEvent {
     homeOrder: row.home_order ?? undefined,
     badge: row.badge ?? undefined,
     revealAt: row.reveal_at ?? undefined,
+    ticketera: row.ticketera === true,
     currency: monedaDe(row.currency),
     createdAt: row.created_at,
   };
@@ -309,6 +316,8 @@ function eventToDb(e: Partial<NewEventInput>) {
   if (e.revealAt !== undefined) out.reveal_at = e.revealAt || null;
   // Igual que la etiqueta: sólo viaja si el formulario la mandó (v48).
   if (e.currency !== undefined) out.currency = e.currency;
+  // Igual que la etiqueta: sólo viaja si el formulario la mandó (v59).
+  if (e.ticketera !== undefined) out.ticketera = e.ticketera;
   return out;
 }
 
