@@ -108,6 +108,8 @@ import {
 } from "@/lib/deliveries";
 import MailRecuperoModal from "@/components/admin/MailRecuperoModal";
 import { volvieronAPedir } from "@/lib/mailRecupero";
+import { mapaRepetidos } from "@/lib/pedidosRepetidos";
+import { AvisoRepetidos, ConfirmarRepetidoDialog, PreguntaRepetido, RespuestaRepetido } from "@/components/admin/PedidosRepetidos";
 import FiltrosEntregasBarra from "@/components/admin/FiltrosEntregas";
 import ComprobantesVentaModal from "@/components/admin/ComprobantesVenta";
 import { ComprobanteVenta, comprobantesDe, fetchComprobantesVentas } from "@/lib/comprobantesVenta";
@@ -2725,6 +2727,11 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     return Boolean(cuenta) && comprobantes(d).some((c) => c.accountId && c.accountId !== cuenta);
   };
   const tieneComprobante = (d: TicketDelivery) => comprobantes(d).length > 0;
+  // Pedidos repetidos: la misma persona con varios pedidos para el mismo evento
+  // (ver pedidosRepetidos.ts). Se mira sobre TODAS las ventas, no sobre lo filtrado:
+  // el repetido puede estar en otra pestaña (ya confirmado, ya enviado).
+  const repetidos = useMemo(() => mapaRepetidos(deliveries), [deliveries]);
+  const esRepetido = (d: TicketDelivery) => repetidos.has(d.id);
   /** El mismo archivo ya está en alguna venta: avisa dónde (v45, igual que v39). */
   const yaCargado = (hash: string) => {
     for (const d of deliveries) {
@@ -2740,7 +2747,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   // tipear ves cuántos coinciden en cada estado al mismo tiempo.
   const term = search.trim().toLowerCase();
   const cuantos = (s: DeliveryStatus) =>
-    deliveries.filter((d) => d.status === s && deliveryMatches(d, term) && pasaFiltros(d, filtros, tieneComprobante)).length;
+    deliveries.filter((d) => d.status === s && deliveryMatches(d, term) && pasaFiltros(d, filtros, tieneComprobante, undefined, esRepetido)).length;
 
   // Los botones de tipo salen de lo que se está mirando (evento, estado y
   // búsqueda), sin el filtro de tipo: si no, al elegir VIP desaparecería General.
@@ -2751,11 +2758,11 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
           (d) =>
             d.status === statusFilter &&
             deliveryMatches(d, term) &&
-            pasaFiltros(d, { ...filtros, tipo: TODOS }, tieneComprobante)
+            pasaFiltros(d, { ...filtros, tipo: TODOS }, tieneComprobante, undefined, esRepetido)
         )
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [deliveries, statusFilter, term, filtros, mapaComprobantes]
+    [deliveries, statusFilter, term, filtros, mapaComprobantes, repetidos]
   );
 
   // Lo mismo para los precios: sin el filtro de precio, y del tipo elegido.
@@ -2766,12 +2773,12 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
           (d) =>
             d.status === statusFilter &&
             deliveryMatches(d, term) &&
-            pasaFiltros(d, { ...filtros, precio: TODOS }, tieneComprobante)
+            pasaFiltros(d, { ...filtros, precio: TODOS }, tieneComprobante, undefined, esRepetido)
         ),
         filtros.tipo
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [deliveries, statusFilter, term, filtros, mapaComprobantes]
+    [deliveries, statusFilter, term, filtros, mapaComprobantes, repetidos]
   );
 
   // Moneda de cada venta = la de su evento (v48): las ventas no la guardan.
@@ -2788,7 +2795,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   // evento elegido queda un solo grupo).
   const groups = useMemo(() => {
     const rows = deliveries.filter(
-      (d) => d.status === statusFilter && deliveryMatches(d, term) && pasaFiltros(d, filtros, tieneComprobante)
+      (d) => d.status === statusFilter && deliveryMatches(d, term) && pasaFiltros(d, filtros, tieneComprobante, undefined, esRepetido)
     );
     const byEvent = new Map<string, TicketDelivery[]>();
     for (const d of rows) {
@@ -2814,7 +2821,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
       })
       .sort((a, b) => a.eventDate.localeCompare(b.eventDate));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deliveries, statusFilter, term, events, filtros, mapaComprobantes]);
+  }, [deliveries, statusFilter, term, events, filtros, mapaComprobantes, repetidos]);
 
   // Borrar varias de una: sólo las que se están viendo (ver Seleccion.tsx).
   const sel = useSeleccion(useMemo(() => groups.flatMap((g) => g.rows.map((d) => d.id)), [groups]));
@@ -2827,6 +2834,19 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   /** A quiénes se les está por mandar el mail de recupero (uno o varios). */
   const [mailVentas, setMailVentas] = useState<TicketDelivery[] | null>(null);
   const [moviendo, setMoviendo] = useState(false);
+  // La pregunta de "¿es otra compra?" antes de confirmar un pedido repetido.
+  const [pregunta, setPregunta] = useState<PreguntaRepetido | null>(null);
+  const respuestaRepetido = useRef<((r: RespuestaRepetido) => void) | null>(null);
+  const preguntarRepetido = (p: PreguntaRepetido) =>
+    new Promise<RespuestaRepetido>((resolver) => {
+      respuestaRepetido.current = resolver;
+      setPregunta(p);
+    });
+  const responderRepetido = (r: RespuestaRepetido) => {
+    respuestaRepetido.current?.(r);
+    respuestaRepetido.current = null;
+    setPregunta(null);
+  };
   const DESTINO = { no_enviada: "Carritos abandonados", por_confirmar: "Por confirmar" } as const;
 
   /**
@@ -2970,6 +2990,21 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
    * una captura no lo confirman solos.
    */
   const handleConfirm = async (d: TicketDelivery) => {
+    // La persona tiene otros pedidos para este evento: antes de confirmar, que
+    // el staff diga si es otra compra o el mismo pedido armado dos veces.
+    const otros = repetidos.get(d.id);
+    if (otros?.length) {
+      const r = await preguntarRepetido({
+        pedido: d,
+        otros,
+        moneda: monedaDeVenta(d),
+        ticketera: eventoConTicketera(d.eventId),
+        tieneComprobante: tieneComprobante(d),
+      });
+      if (r === "misma") return moverUno(d, "no_enviada");
+      if (r !== "otra") return;
+      return confirmarPago(d);
+    }
     const ok = await confirm({
       title: "Confirmar pago",
       description: `¿Viste el comprobante de ${d.firstName} ${d.lastName} por ${fmtMoney(d.value, monedaDeVenta(d))}? Pasa a Por enviar.${
@@ -2980,6 +3015,10 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
       confirmText: "Sí, lo vi",
     });
     if (!ok) return;
+    await confirmarPago(d);
+  };
+  /** Pasa el pedido a Por enviar y, si el evento tiene ticketera, manda los QR. */
+  const confirmarPago = async (d: TicketDelivery) => {
     const result = await setDeliveryStatus(d.id, "pending");
     if (!result.ok) return toast.error(result.error ?? "No se pudo confirmar");
     // Ticketera (v59): confirmado el pago, sale solo el mail con los QR.
@@ -3321,6 +3360,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                     )}
                     {d.phone && <p className="font-mono">{formatPhoneDisplay(d.phone)}</p>}
                     <ComentarioVenta d={d} />
+                    <AvisoRepetidos d={d} otros={repetidos.get(d.id)} moneda={monedaDeVenta(d)} />
                     <InfoDevolucion d={d} moneda={monedaDeVenta(d)} onAbrir={setDevolviendo} />
                     {statusFilter === "sent" && d.sentAt && (
                       <p>Enviada el {formatEventDate(d.sentAt.slice(0, 10))}</p>
@@ -3392,6 +3432,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                           <InfoRecupero d={d} volvio={volvieron.has(d.id)} />
                         </div>
                         <ComentarioVenta d={d} />
+                        <AvisoRepetidos d={d} otros={repetidos.get(d.id)} moneda={monedaDeVenta(d)} />
                     <InfoDevolucion d={d} moneda={monedaDeVenta(d)} onAbrir={setDevolviendo} />
                       </Td>
                       <Td>
@@ -3563,6 +3604,8 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
           }}
         />
       )}
+
+      <ConfirmarRepetidoDialog pregunta={pregunta} onResponder={responderRepetido} />
 
       {devolviendo && (
         <DevolucionModal
