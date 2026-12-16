@@ -31,9 +31,11 @@ ok(!m.html.includes("<b>Pérez"), "no se cuela HTML del nombre");
 ok(m.html.includes("el sábado 19/12/2026 en Colonia") && m.html.includes("Son 3 entradas"), "evento, fecha, lugar y cuántas");
 ok(["cid:qr-1", "cid:qr-2", "cid:qr-3"].every((c) => m.html.includes(c)), "un QR embebido por entrada");
 ok(m.html.includes("Entrada 1 de 3 · VIP") && !m.html.includes("Entrada 3 de 3 ·"), "número y tipo; sin tipo no deja un punto suelto");
+ok(m.html.includes("Sacale captura a tus QR antes de ir") && m.texto.includes("Sacale captura a tus QR"), "pide sacarle captura a los QR (sin señal en la puerta)");
 ok(m.html.includes(urlEntrada(COD("b"))), "link a cada entrada");
 ok(m.texto.includes(urlEntrada(COD("c"))) && !/[\u{1F300}-\u{1FAFF}]/u.test(m.html + m.texto), "versión texto con los links, sin emojis");
 const uno = armarMailEntradas({ nombre: "", evento: "X", fecha: "", entradas: [tres[0]] });
+ok(uno.html.includes("Sacale captura a tu QR antes de ir"), "con una sola entrada dice \"tu QR\"");
 ok(uno.html.includes("Abajo va el QR de tu entrada") && !uno.html.includes("reenviale"), "una sola entrada: texto en singular");
 
 const adj = await adjuntosQr(tres);
