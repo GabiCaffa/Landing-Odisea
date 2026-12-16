@@ -32,6 +32,7 @@ const Privacy = lazy(() => import("./pages/Privacy"));
 const Votacion = lazy(() => import("./pages/Votacion"));
 const Fotos = lazy(() => import("./pages/Fotos"));
 const Pedido = lazy(() => import("./pages/Pedido"));
+const Entrada = lazy(() => import("./pages/Entrada"));
 const MisPedidos = lazy(() => import("./pages/MisPedidos"));
 const Baja = lazy(() => import("./pages/Baja"));
 
@@ -81,6 +82,7 @@ const App = () => (
               <Route path="/fotos/:slug" element={<Fotos />} />
               {/* "Mi pedido" (v43): el cliente ve en qué está su compra. */}
               <Route path="/pedido/:codigo" element={<Pedido />} />
+              <Route path="/entrada/:codigo" element={<Entrada />} />
               {/* La lista, a la que lleva "Mis pedidos" del menú (v44). */}
               <Route path="/pedidos" element={<MisPedidos />} />
               <Route path="/baja" element={<Baja />} />

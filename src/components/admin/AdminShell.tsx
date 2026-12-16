@@ -23,6 +23,7 @@ import {
   Ticket,
   Trophy,
   Users,
+  ScanLine,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { AdminTab } from "@/lib/adminPermisos";
@@ -110,6 +111,12 @@ const TAB_META: Record<AdminTab, TabMeta> = {
     icon: <Wallet className="h-[18px] w-[18px]" />,
     kicker: "Lo que paga la web",
     title: "GASTOS",
+  },
+  door: {
+    label: "Puerta",
+    icon: <ScanLine className="h-[18px] w-[18px]" />,
+    kicker: "Entradas con QR (ticketera)",
+    title: "PUERTA",
   },
   mails: {
     label: "Mails",

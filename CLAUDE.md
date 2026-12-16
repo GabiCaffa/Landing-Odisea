@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_ticketera.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2832,6 +2832,74 @@ los compradores de la web.
   audiencias de antes iguales, bajas, permisos) y el modal en navegador con Supabase
   simulado (escritorio y 375 px: tildar listas y filtros, repetidos, confirmación, ir y
   volver de carritos). **No probado con el panel logueado ni contra la base real.**
+
+**v58 — Ticketera: entradas con QR por mail, sólo en los eventos elegidos.** Primera
+prueba: **Nacho fest** (19/12/2026). El flujo de compra NO cambia para nadie: se pide por
+WhatsApp, se transfiere y el staff confirma el pago como siempre. Lo único nuevo es que, en
+un evento con la casilla **"Ticketera"** tildada (formulario del evento), al confirmar el pago
+**sale solo un mail con un QR por entrada** y la venta pasa a Enviadas. En los demás eventos
+todo sigue igual.
+
+> **⚠ PENDIENTE (para Gabriel):** correr `v58_ticketera.sql` en Supabase y tildar
+> "Ticketera" en Nacho fest. El mail usa las variables de Vercel que ya están
+> (`RESEND_API_KEY` y `MAIL_RECUPERO_FROM`); opcional `MAIL_ENTRADAS_FROM` /
+> `MAIL_ENTRADAS_REPLY_TO` para que salga de otra dirección. Cuando esté, borrar este aviso.
+
+- **Decisiones del autor:** un QR por entrada (4 entradas = 4 QR, cada uno deja pasar a una
+  persona), la puerta la controla el staff con el panel, y **no es nominativa** (el QR alcanza;
+  se puede reenviar a un amigo).
+- **Tabla `entradas`**: una fila por entrada, con un `codigo` de 32 caracteres al azar (un
+  uuid sin guiones; adivinarlo no es posible), su tipo, "N de M", `usada_at`/`usada_por` y
+  `anulada`. Sólo la lee el staff; **nadie escribe directo**: todo por funciones.
+- **`emitir_entradas(venta)`** (staff, evento con ticketera, venta `pending`/`sent`): crea las
+  que falten según el desglose (`delivery_ticket_types`, la más cara primero) y devuelve las
+  vigentes. **Llamarla dos veces da los MISMOS códigos**: reenviar el mail no invalida los QR
+  ya mandados. Si se bajó la cantidad, anula las que sobran; si se subió, agrega.
+- **Se anulan solas** (trigger) si la venta sale de `pending`/`sent` (devuelta, vuelta a Por
+  confirmar, carrito abandonado). Si se vuelve a confirmar, se reactivan con los mismos códigos.
+- **`validar_entrada(codigo, evento)`** es la puerta: marca `usada_at` con un `update … where
+  usada_at is null`, así dos celulares que escanean el mismo QR a la vez dejan pasar a UNO.
+  Respuestas: `valida`, `ya_usada` (con la hora), `anulada`, `otro_evento` (NO se marca),
+  `evento_cancelado`, `no_existe`. `deshacer_ingreso` por si se escaneó y no entró;
+  `resumen_puerta` da "entraron X de Y".
+- **`ver_entrada(codigo)`** es la única pública (`anon`): evento, fecha, lugar, tipo, "N de M"
+  y el **primer nombre**. Nada de email, teléfono ni documento.
+- **El mail** (`api/entradas.js` + `api/_entradas.js`, función de Vercel con el token del
+  staff, como las campañas): "Tus entradas para X", una tarjeta por entrada con su QR como
+  imagen adjunta (`cid:`, porque Gmail no muestra imágenes en base64) y el link "Abrir esta
+  entrada". Va por `/emails` de a uno (el batch de Resend no acepta adjuntos) con
+  `Idempotency-Key`: un doble click no manda dos mails. Si ya se mandó, no lo repite salvo
+  "Reenviar QR". Anota `entradas_mail_at`/`entradas_mail_count` y pasa la venta a Enviadas.
+- **El QR lleva la URL** `https://www.odiseaoficial.com/entrada/<código>`: escaneado con la
+  cámara común del celular abre la entrada, y la Puerta saca el código de la URL.
+- **Panel:**
+  - "Confirmar pago" y **Cargar ventas** mandan el mail solos en un evento con ticketera. Si
+    el mail falla, el pago queda confirmado y la venta en Por enviar con **"Mandar QR"** para
+    reintentar.
+  - En Enviadas, **"Reenviar QR"** (pide confirmar; los mismos QR). El título dice cuándo y
+    cuántas veces se mandó.
+  - **Pestaña Puerta** (`PuertaAdmin`, admin y operador; ve nombres, es `is_staff()`):
+    se elige el evento, "Entraron X de Y" (se refresca cada 20 s), **Abrir cámara**
+    (`qr-scanner`, en su propio chunk, cámara de atrás) y el resultado a pantalla completa:
+    verde ENTRA con "Entrada 1 de 3 · VIP — nombre", rojo YA USADA (con la hora), ANULADA,
+    NO ES VÁLIDA; ámbar OTRO EVENTO. Vibra distinto si entra o no, la pantalla no se apaga
+    con la cámara abierta, y el mismo QR leído dos veces seguidas se ignora 5 s. Abajo, un
+    campo para pegar el link si la cámara no lee, y las últimas lecturas con "Deshacer".
+- **Página `/entrada/<código>`** (`Entrada.tsx`): el QR grande (dibujado en el navegador con
+  `qrcode`, en su propio chunk), evento, fecha, tipo y "N de M". Usada, anulada o con el evento
+  cancelado, lo dice en vez del QR. Fuera del píxel y de `robots.txt`.
+- **Peso:** `qrcode` y `qr-scanner` quedan fuera de `vendor` en `manualChunks`. Verificado:
+  `vendor` sigue en 137,19 KB y con el mismo hash que producción.
+  > Un `await import("sonner")` en `ticketera.ts` le sumaba 122 bytes a `vendor` (el objeto del
+  > módulo): sonner ya está ahí, así que va import normal.
+- **Probado:** v58 en pglite (31 chequeos: emitir, mismos códigos, tipos, una sola vez, mayúsculas
+  y espacios, otro evento, deshacer, resumen, anular por devolución y reactivar, bajar/subir
+  cantidad, cancelado, la vista pública sin datos personales, permisos de staff/no staff/anon),
+  `scripts/probar-entradas.mjs` (25: el mail y cada QR leído de vuelta con jsQR, el servidor con
+  Supabase y Resend simulados) y en navegador la Puerta (375 px: entra, ya usada, otro evento,
+  no válida, deshacer) y la página de la entrada con datos simulados. **No probado:** la cámara
+  (el navegador de pruebas no tiene; hay que probarla en un celular antes de la fiesta, en
+  https), el mail real de Resend en Gmail/Outlook, y el panel logueado contra la base real.
 
 ### Ganadores destacados al cerrar la votación (v42)
 

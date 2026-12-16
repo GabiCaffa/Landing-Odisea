@@ -46,6 +46,7 @@ import {
   MessageSquare,
   MailX,
   ShoppingCart,
+  QrCode,
 } from "lucide-react";
 import odiseaLogo from "@/assets/odisea-logo-black.png";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
@@ -167,6 +168,7 @@ import AsignarEventoCumple from "@/components/admin/AsignarEventoCumple";
 import { BarraSeleccion, BotonSeleccionar, Casilla } from "@/components/admin/Seleccion";
 import DevolucionModal from "@/components/admin/DevolucionModal";
 import { deshacerDevolucion } from "@/lib/deliveries";
+import { mandarEntradasConAviso } from "@/lib/ticketera";
 import { useSeleccion } from "@/lib/seleccion";
 import { borrarCumples, borrarVentas } from "@/lib/borrarEnLote";
 import { deEventosPasados, sinEvento } from "@/lib/cumplesConEvento";
@@ -174,6 +176,7 @@ import BuscadorPanel, { IrA } from "@/components/admin/BuscadorPanel";
 import TareasDelDia from "@/components/admin/TareasDelDia";
 import CajaAdmin from "@/components/admin/CajaAdmin";
 import CampanasAdmin from "@/components/admin/CampanasAdmin";
+import PuertaAdmin from "@/components/admin/PuertaAdmin";
 import HistoriaAdmin from "@/components/admin/HistoriaAdmin";
 import { usePanelTema } from "@/lib/panelTema";
 import { Pendientes, insigniasDe, usePendientesPanel } from "@/lib/pendientesPanel";
@@ -295,6 +298,7 @@ const Admin = () => {
       {activeTab === "transfers" && <CajaAdmin key="transferencia" tipo="transferencia" />}
       {activeTab === "expenses" && <CajaAdmin key="gasto" tipo="gasto" />}
       {activeTab === "mails" && <CampanasAdmin />}
+      {activeTab === "door" && <PuertaAdmin />}
       {activeTab === "birthdays" && <BirthdaysAdmin />}
     </AdminShell>
   );
@@ -1661,6 +1665,7 @@ const EventFormModal = ({
     groupName: initial?.groupName ?? "",
     badge: initial?.badge ?? "",
     revealAt: isoToLocalInput(initial?.revealAt),
+    ticketera: initial?.ticketera ?? false,
   });
   // Aparte de `form`: sólo se manda si es dólares o si cambió (ver handleSubmit).
   const [moneda, setMoneda] = useState<Moneda>(initial?.currency ?? "UYU");
@@ -1782,7 +1787,7 @@ const EventFormModal = ({
     try {
       // La etiqueta (v34) sólo viaja si hay algo que guardar o borrar. Si no, se
       // omite: así un evento se puede guardar aunque la migración no esté corrida.
-      const { badge, revealAt, ...sinEtiqueta } = form;
+      const { badge, revealAt, ticketera, ...sinEtiqueta } = form;
       const hayEtiqueta = (badge ?? "").trim() !== "" || !!initial?.badge;
       // La moneda (v48), igual: viaja si es dólares o si se le cambió a un evento
       // que ya existe. Un evento en pesos se guarda aunque falte la migración.
@@ -1790,6 +1795,9 @@ const EventFormModal = ({
       await onSave({
         ...(hayEtiqueta ? { ...sinEtiqueta, badge: badge ?? "" } : sinEtiqueta),
         ...(mandarMoneda ? { currency: moneda } : {}),
+        // La ticketera (v58) sólo viaja si está prendida o si se apagó: así un
+        // evento normal se guarda aunque la migración no esté corrida.
+        ...(ticketera || initial?.ticketera ? { ticketera: !!ticketera } : {}),
         // El teaser (v49) sólo viaja si hay fecha o si había una que se borra: así
         // un evento normal se guarda aunque la migración no esté corrida.
         ...(revealAt || initial?.revealAt
@@ -2029,6 +2037,25 @@ const EventFormModal = ({
                 evento. Es sólo un letrero: no cambia el precio ni las entradas. Máximo 30
                 caracteres.
               </p>
+            </FormField>
+
+            <FormField label="Ticketera">
+              <label className="flex cursor-pointer items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={!!form.ticketera}
+                  onChange={(e) => setForm({ ...form, ticketera: e.target.checked })}
+                  className="mt-0.5 h-4 w-4 accent-celeste"
+                />
+                <span>
+                  Usa ticketera: <b>entradas con QR por mail</b>
+                  <span className="mt-1 block text-[11px] text-muted-foreground">
+                    La venta sigue igual (WhatsApp y comprobante). Al confirmar el pago, al comprador le
+                    llega un mail con un QR por entrada y la venta pasa sola a Enviadas. En la puerta se
+                    escanean desde la pestaña Puerta. Los eventos sin tildar siguen como siempre.
+                  </span>
+                </span>
+              </label>
             </FormField>
 
             <FormField label="Instagram (opcional)">
@@ -2299,8 +2326,14 @@ const DeliveryActions = ({
   otraCuenta = false,
   onMover,
   onMail,
+  ticketera = false,
+  onQr,
 }: {
   d: TicketDelivery;
+  /** El evento usa la ticketera (v58): la venta confirmada se entrega con QR por mail. */
+  ticketera?: boolean;
+  /** Mandar (o reenviar) el mail con los QR. */
+  onQr?: (d: TicketDelivery) => void;
   /**
    * Cambiar de lista (v53/v55): Por confirmar → Carrito abandonado, y vuelta;
    * Por enviar → Por confirmar (el pago no estaba bien confirmado).
@@ -2371,6 +2404,16 @@ const DeliveryActions = ({
       </button>
     ) : d.status === "pending" ? (
       <>
+        {ticketera && onQr && (
+          // Con ticketera, "enviar" es mandar el mail con los QR (pasa sola a Enviadas).
+          <button
+            onClick={() => onQr(d)}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-celeste px-3 text-xs font-semibold text-accent-foreground"
+            title="Mandarle el mail con un QR por entrada"
+          >
+            <QrCode className="w-4 h-4" /> Mandar QR
+          </button>
+        )}
         <button
           onClick={() => onSent(d)}
           className="p-2 hover:bg-green-600 hover:text-white transition-colors"
@@ -2398,6 +2441,19 @@ const DeliveryActions = ({
         aria-label="Volver a pendientes"
       >
         <Undo2 className="w-4 h-4" />
+      </button>
+    )}
+    {ticketera && onQr && d.status === "sent" && (
+      <button
+        onClick={() => onQr(d)}
+        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold transition-colors hover:bg-secondary"
+        title={
+          d.entradasMailAt
+            ? `QR mandado ${d.entradasMailCount > 1 ? `${d.entradasMailCount} veces, la última ` : ""}el ${new Date(d.entradasMailAt).toLocaleString("es-UY")}. Reenviar (mismos QR).`
+            : "Todavía no se le mandó el QR"
+        }
+      >
+        <QrCode className="w-4 h-4" /> {d.entradasMailAt ? "Reenviar QR" : "Mandar QR"}
       </button>
     )}
     {!cancelado && onMover && d.status === "por_confirmar" && (
@@ -2722,6 +2778,9 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   // Eventos cancelados (v50): sus ventas se devuelven y no se borran.
   const cancelados = useMemo(() => new Set(events.filter((e) => e.status === "cancelado").map((e) => e.id)), [events]);
   const eventoCancelado = (eventId: string) => cancelados.has(eventId);
+  // Ticketera (v58): los eventos que entregan las entradas con QR por mail.
+  const conTicketera = useMemo(() => new Set(events.filter((e) => e.ticketera).map((e) => e.id)), [events]);
+  const eventoConTicketera = (eventId: string) => conTicketera.has(eventId);
 
   // Filtramos por estado + búsqueda + filtros y agrupamos por evento (con un
   // evento elegido queda un solo grupo).
@@ -2921,8 +2980,32 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     if (!ok) return;
     const result = await setDeliveryStatus(d.id, "pending");
     if (!result.ok) return toast.error(result.error ?? "No se pudo confirmar");
+    // Ticketera (v58): confirmado el pago, sale solo el mail con los QR.
+    if (eventoConTicketera(d.eventId)) {
+      await entregarConQr(d, false);
+      return;
+    }
     await reload();
     toast.success("Pago confirmado: pasó a Por enviar");
+  };
+  /**
+   * Manda el mail con los QR (v58). Si falla, la venta queda en Por enviar con
+   * el botón "Mandar QR" para reintentar: el pago ya quedó confirmado.
+   */
+  const entregarConQr = async (d: TicketDelivery, reenviar: boolean) => {
+    await mandarEntradasConAviso(d.id, d.email, reenviar);
+    await reload();
+  };
+  const handleQr = async (d: TicketDelivery) => {
+    if (d.entradasMailAt) {
+      const ok = await confirm({
+        title: "Reenviar los QR",
+        description: `¿Mandarle de nuevo el mail con sus ${d.quantity} QR a ${d.email}? Son los mismos QR: los que ya mandó siguen valiendo. Si el email está mal, corregilo antes editando la venta.`,
+        confirmText: "Reenviar",
+      });
+      if (!ok) return;
+    }
+    await entregarConQr(d, !!d.entradasMailAt);
   };
   const handleDeshacerDevolucion = async (d: TicketDelivery) => {
     const ok = await confirm({
@@ -3258,6 +3341,8 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                       otraCuenta={pagoAOtraCuenta(d)}
                       onMover={moverUno}
                       onMail={(v) => setMailVentas([v])}
+                      ticketera={eventoConTicketera(d.eventId)}
+                      onQr={handleQr}
                     />
                   </div>
                 </div>
@@ -3346,6 +3431,8 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                           otraCuenta={pagoAOtraCuenta(d)}
                           onMover={moverUno}
                           onMail={(v) => setMailVentas([v])}
+                      ticketera={eventoConTicketera(d.eventId)}
+                      onQr={handleQr}
                         />
                       </Td>
                     </tr>

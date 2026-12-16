@@ -103,6 +103,9 @@ export interface TicketDelivery {
   /** Último mail de recuperación del carrito y cuántos van (v53). */
   recoverySentAt?: string;
   recoveryCount: number;
+  /** Ticketera (v58): cuándo salió el último mail con los QR y cuántos van. */
+  entradasMailAt?: string;
+  entradasMailCount: number;
 }
 
 /** Campos editables al crear/actualizar una entrega. */
@@ -176,6 +179,8 @@ function fromDb(row: any): TicketDelivery {
     refundReceiptPath: row.refund_receipt_path ?? undefined,
     recoverySentAt: row.recovery_sent_at ?? undefined,
     recoveryCount: Number(row.recovery_count ?? 0),
+    entradasMailAt: row.entradas_mail_at ?? undefined,
+    entradasMailCount: Number(row.entradas_mail_count ?? 0),
   };
 }
 

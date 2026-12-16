@@ -478,6 +478,9 @@ export default defineConfig(({ mode }) => {
             // cmdk (el buscador del panel, Ctrl+K): sólo lo usa el panel, que es un
             // chunk lazy. En "vendor" lo bajaría cualquiera que entre a ver una fiesta.
             if (id.includes('cmdk')) return;
+            // Ticketera (v58): generar QR (página de la entrada) y leerlo con la
+            // cámara (Puerta). Sólo los baja quien los usa, nunca la landing.
+            if (id.includes('qr-scanner') || /[\/]node_modules[\/](qrcode|dijkstrajs|pngjs)[\/]/.test(id)) return;
             // Three.js (el croquis 3D, ~150 KB gzip): sólo se baja al abrir el
             // mapa de un evento. En "vendor" lo bajaría todo visitante.
             if (/[\/]node_modules[\/]three[\/]/.test(id)) return;

@@ -20,5 +20,6 @@ Disallow: /auth/
 Disallow: /pedido/
 Disallow: /pedidos
 Disallow: /baja
+Disallow: /entrada/
 
 Sitemap: https://www.odiseaoficial.com/sitemap.xml

@@ -46,6 +46,7 @@ export type AdminTab =
   | "expenses"
   | "transfers"
   | "mails"
+  | "door"
   | "birthdays";
 
 export type Permiso =
@@ -107,6 +108,11 @@ export type Permiso =
   | "caja"
   /** Campañas de mail a registrados y compradores (v54). Mismo corte que la plata: la audiencia son los compradores. */
   | "mails"
+  /**
+   * La puerta de un evento con ticketera (v58): escanear los QR. Ve el nombre de
+   * quien compró, así que es staff (`is_staff()`), como Entregas.
+   */
+  | "puerta"
   /** Promo de cumpleaños. */
   | "cumples";
 
@@ -130,6 +136,7 @@ const TODOS: readonly Permiso[] = [
   "entregas",
   "caja",
   "mails",
+  "puerta",
   "cumples",
 ];
 
@@ -206,6 +213,7 @@ export const PERMISO_DE_TAB: Record<AdminTab, Permiso> = {
   expenses: "caja",
   transfers: "caja",
   mails: "mails",
+  door: "puerta",
   birthdays: "cumples",
 };
 
@@ -216,6 +224,7 @@ export const ORDEN_TABS: readonly AdminTab[] = [
   "tickets",
   "promos",
   "deliveries",
+  "door",
   "history",
   "transfers",
   "expenses",
