@@ -14,7 +14,7 @@ import {
 import { hoyUruguay } from "../../../api/_campana.js";
 
 /**
- * La puerta de un evento con ticketera (v58): se escanean los QR con la cámara
+ * La puerta de un evento con ticketera (v59): se escanean los QR con la cámara
  * del celular y la base marca cada entrada como usada UNA sola vez.
  *
  * - **Pensada para usar con una mano, de noche y con apuro**: el resultado se ve

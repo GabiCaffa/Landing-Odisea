@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import HeroBanners from "./HeroBanners";
 import PromoDestacada from "./PromoDestacada";
+import SorteoDestacado from "./SorteoDestacado";
 import VotacionDestacada from "./VotacionDestacada";
 import GanadoresDestacados from "./GanadoresDestacados";
 import { SiteBanner, fetchBannersActivos } from "@/lib/banners";
@@ -70,6 +71,8 @@ const HeroDelSitio = () => {
         <VotacionDestacada />
         {/* Al cerrar la votación (v42): los ganadores, en el mismo lugar. */}
         <GanadoresDestacados />
+        {/* Sorteo entre compradores (v58): invita a comprar y, después, a ver los ganadores. */}
+        <SorteoDestacado />
         <PromoDestacada />
 
         <div className="mx-auto flex max-w-md items-center justify-center gap-3">

@@ -103,7 +103,7 @@ export interface TicketDelivery {
   /** Último mail de recuperación del carrito y cuántos van (v53). */
   recoverySentAt?: string;
   recoveryCount: number;
-  /** Ticketera (v58): cuándo salió el último mail con los QR y cuántos van. */
+  /** Ticketera (v59): cuándo salió el último mail con los QR y cuántos van. */
   entradasMailAt?: string;
   entradasMailCount: number;
 }

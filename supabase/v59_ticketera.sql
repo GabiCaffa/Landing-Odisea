@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- v58 — Ticketera: entradas con QR por mail, en los eventos que se elijan.
+-- v59 — Ticketera: entradas con QR por mail, en los eventos que se elijan.
 -- ════════════════════════════════════════════════════════════════════════════
 --
 -- El flujo de venta no cambia (pedido por WhatsApp, comprobante, "Confirmar

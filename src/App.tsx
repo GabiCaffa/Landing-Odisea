@@ -30,6 +30,7 @@ const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Votacion = lazy(() => import("./pages/Votacion"));
+const Sorteo = lazy(() => import("./pages/Sorteo"));
 const Fotos = lazy(() => import("./pages/Fotos"));
 const Pedido = lazy(() => import("./pages/Pedido"));
 const Entrada = lazy(() => import("./pages/Entrada"));
@@ -78,6 +79,9 @@ const App = () => (
               <Route path="/votacion" element={<Votacion />} />
               {/* Con varias votaciones a la vez, cada una tiene su página (v36). */}
               <Route path="/votacion/:clave" element={<Votacion />} />
+              {/* Sorteos entre compradores (v58). */}
+              <Route path="/sorteo" element={<Sorteo />} />
+              <Route path="/sorteo/:clave" element={<Sorteo />} />
               {/* Álbum de fotos de un evento (v37). */}
               <Route path="/fotos/:slug" element={<Fotos />} />
               {/* "Mi pedido" (v43): el cliente ve en qué está su compra. */}

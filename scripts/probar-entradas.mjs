@@ -1,5 +1,5 @@
 /**
- * Prueba de la ticketera (v58): `api/_entradas.js` (armado del mail y los QR) y
+ * Prueba de la ticketera (v59): `api/_entradas.js` (armado del mail y los QR) y
  * `api/entradas.js` (emitir + mandar + marcar), sin red: Supabase y Resend
  * simulados con un `fetch` falso. Además lee de vuelta cada QR generado.
  *

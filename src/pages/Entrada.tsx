@@ -7,7 +7,7 @@ import { urlDeEvento } from "@/lib/rutas";
 import { verEntrada, type EntradaPublica } from "@/lib/ticketera";
 
 /**
- * Una entrada de la ticketera (v58), vista por quien tiene el link: el mismo
+ * Una entrada de la ticketera (v59), vista por quien tiene el link: el mismo
  * que lleva el QR del mail. Sirve si el correo no muestra las imágenes y para
  * pasarle su entrada a un amigo (se le manda este link).
  *

@@ -10,6 +10,7 @@ import {
   CreditCard,
   ExternalLink,
   Film,
+  Gift,
   Images,
   LayoutDashboard,
   LogOut,
@@ -160,6 +161,12 @@ const TAB_META: Record<AdminTab, TabMeta> = {
     icon: <Trophy className="h-[18px] w-[18px]" />,
     kicker: "Concurso de disfraces",
     title: "VOTACIÓN",
+  },
+  raffles: {
+    label: "Sorteos",
+    icon: <Gift className="h-[18px] w-[18px]" />,
+    kicker: "Entre los que compraron",
+    title: "SORTEOS",
   },
   appearance: {
     label: "Apariencia",

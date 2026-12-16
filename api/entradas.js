@@ -1,7 +1,7 @@
 import { adjuntosQr, armarMailEntradas } from "./_entradas.js";
 
 /**
- * POST /api/entradas  (ticketera, v58)
+ * POST /api/entradas  (ticketera, v59)
  *
  * Emite las entradas de una venta confirmada y le manda al comprador el mail
  * con un QR por entrada. Después la venta queda en "Enviadas".
@@ -97,7 +97,7 @@ export default async function handler(req, res) {
   if (!rVenta.ok) {
     const msg = await mensajeDe(rVenta);
     return responder(res, 502, {
-      error: /entradas_mail/.test(msg) ? "Falta correr la migración v58 en Supabase." : `Supabase contestó ${rVenta.status}.`,
+      error: /entradas_mail/.test(msg) ? "Falta correr la migración v59 en Supabase." : `Supabase contestó ${rVenta.status}.`,
     });
   }
   const [venta] = await rVenta.json();
@@ -113,7 +113,7 @@ export default async function handler(req, res) {
   if (!rEmitir.ok) {
     const msg = await mensajeDe(rEmitir);
     return responder(res, rEmitir.status === 404 ? 500 : 400, {
-      error: /emitir_entradas|schema cache/.test(msg) ? "Falta correr la migración v58 en Supabase." : msg,
+      error: /emitir_entradas|schema cache/.test(msg) ? "Falta correr la migración v59 en Supabase." : msg,
     });
   }
   const entradas = await rEmitir.json();

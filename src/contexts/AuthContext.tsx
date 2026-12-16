@@ -153,7 +153,7 @@ export interface AdminEvent {
    */
   revealAt?: string;
   /**
-   * v58: el evento usa la ticketera. Al confirmar el pago de una venta, al
+   * v59: el evento usa la ticketera. Al confirmar el pago de una venta, al
    * comprador le llega un mail con un QR por entrada y en la puerta se escanea.
    * Los demás eventos siguen como siempre. Sin la migración corrida es `false`.
    */
@@ -316,7 +316,7 @@ function eventToDb(e: Partial<NewEventInput>) {
   if (e.revealAt !== undefined) out.reveal_at = e.revealAt || null;
   // Igual que la etiqueta: sólo viaja si el formulario la mandó (v48).
   if (e.currency !== undefined) out.currency = e.currency;
-  // Igual que la etiqueta: sólo viaja si el formulario la mandó (v58).
+  // Igual que la etiqueta: sólo viaja si el formulario la mandó (v59).
   if (e.ticketera !== undefined) out.ticketera = e.ticketera;
   return out;
 }

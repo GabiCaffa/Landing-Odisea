@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 
 /**
- * El mail con las entradas (ticketera, v58). Sin base ni red: arma el asunto,
+ * El mail con las entradas (ticketera, v59). Sin base ni red: arma el asunto,
  * el HTML y las imágenes de los QR, así se prueba suelto
  * (`scripts/probar-entradas.mjs`).
  *

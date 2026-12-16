@@ -148,6 +148,7 @@ import PromosAdmin from "@/components/admin/PromosAdmin";
 import BannersAdmin from "@/components/admin/BannersAdmin";
 import GaleriaAdmin from "@/components/admin/GaleriaAdmin";
 import VotacionAdmin from "@/components/admin/VotacionAdmin";
+import SorteosAdmin from "@/components/admin/SorteosAdmin";
 import OrdenHomeEventos from "@/components/admin/OrdenHomeEventos";
 import FiestaFormModal from "@/components/admin/FiestaFormModal";
 import {
@@ -292,6 +293,7 @@ const Admin = () => {
       {activeTab === "banners" && <BannersAdmin />}
       {activeTab === "gallery" && <GaleriaAdmin />}
       {activeTab === "voting" && <VotacionAdmin />}
+      {activeTab === "raffles" && <SorteosAdmin />}
       {activeTab === "appearance" && <AppearanceAdmin />}
       {activeTab === "deliveries" && <DeliveriesAdmin irA={irA?.tab === "deliveries" ? irA : null} />}
       {activeTab === "history" && <HistoriaAdmin />}
@@ -1795,7 +1797,7 @@ const EventFormModal = ({
       await onSave({
         ...(hayEtiqueta ? { ...sinEtiqueta, badge: badge ?? "" } : sinEtiqueta),
         ...(mandarMoneda ? { currency: moneda } : {}),
-        // La ticketera (v58) sólo viaja si está prendida o si se apagó: así un
+        // La ticketera (v59) sólo viaja si está prendida o si se apagó: así un
         // evento normal se guarda aunque la migración no esté corrida.
         ...(ticketera || initial?.ticketera ? { ticketera: !!ticketera } : {}),
         // El teaser (v49) sólo viaja si hay fecha o si había una que se borra: así
@@ -2330,7 +2332,7 @@ const DeliveryActions = ({
   onQr,
 }: {
   d: TicketDelivery;
-  /** El evento usa la ticketera (v58): la venta confirmada se entrega con QR por mail. */
+  /** El evento usa la ticketera (v59): la venta confirmada se entrega con QR por mail. */
   ticketera?: boolean;
   /** Mandar (o reenviar) el mail con los QR. */
   onQr?: (d: TicketDelivery) => void;
@@ -2778,7 +2780,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   // Eventos cancelados (v50): sus ventas se devuelven y no se borran.
   const cancelados = useMemo(() => new Set(events.filter((e) => e.status === "cancelado").map((e) => e.id)), [events]);
   const eventoCancelado = (eventId: string) => cancelados.has(eventId);
-  // Ticketera (v58): los eventos que entregan las entradas con QR por mail.
+  // Ticketera (v59): los eventos que entregan las entradas con QR por mail.
   const conTicketera = useMemo(() => new Set(events.filter((e) => e.ticketera).map((e) => e.id)), [events]);
   const eventoConTicketera = (eventId: string) => conTicketera.has(eventId);
 
@@ -2980,7 +2982,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     if (!ok) return;
     const result = await setDeliveryStatus(d.id, "pending");
     if (!result.ok) return toast.error(result.error ?? "No se pudo confirmar");
-    // Ticketera (v58): confirmado el pago, sale solo el mail con los QR.
+    // Ticketera (v59): confirmado el pago, sale solo el mail con los QR.
     if (eventoConTicketera(d.eventId)) {
       await entregarConQr(d, false);
       return;
@@ -2989,7 +2991,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     toast.success("Pago confirmado: pasó a Por enviar");
   };
   /**
-   * Manda el mail con los QR (v58). Si falla, la venta queda en Por enviar con
+   * Manda el mail con los QR (v59). Si falla, la venta queda en Por enviar con
    * el botón "Mandar QR" para reintentar: el pago ya quedó confirmado.
    */
   const entregarConQr = async (d: TicketDelivery, reenviar: boolean) => {

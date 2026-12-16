@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 
 /**
- * Ticketera (v58), del lado del panel y de la página pública de la entrada.
+ * Ticketera (v59), del lado del panel y de la página pública de la entrada.
  *
  * - `mandarEntradas` llama a `api/entradas.js`, que emite las entradas de una
  *   venta confirmada y le manda al comprador el mail con un QR por entrada.
@@ -13,7 +13,7 @@ import { supabase } from "@/lib/supabase";
 
 const faltaV58 = (msg: string) =>
   /entradas|validar_entrada|resumen_puerta|ver_entrada|schema cache|does not exist/i.test(msg)
-    ? "Falta correr la migración v58 en Supabase."
+    ? "Falta correr la migración v59 en Supabase."
     : msg;
 
 export interface ResultadoEnvio {

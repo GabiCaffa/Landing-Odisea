@@ -41,6 +41,7 @@ export type AdminTab =
   | "banners"
   | "gallery"
   | "voting"
+  | "raffles"
   | "deliveries"
   | "history"
   | "expenses"
@@ -109,7 +110,7 @@ export type Permiso =
   /** Campañas de mail a registrados y compradores (v54). Mismo corte que la plata: la audiencia son los compradores. */
   | "mails"
   /**
-   * La puerta de un evento con ticketera (v58): escanear los QR. Ve el nombre de
+   * La puerta de un evento con ticketera (v59): escanear los QR. Ve el nombre de
    * quien compró, así que es staff (`is_staff()`), como Entregas.
    */
   | "puerta"
@@ -207,6 +208,8 @@ export const PERMISO_DE_TAB: Record<AdminTab, Permiso> = {
   banners: "banners",
   gallery: "galeria",
   voting: "votacion",
+  // Sorteos entre compradores (v58): ve nombres, mails y teléfonos de los que compraron.
+  raffles: "entregas",
   deliveries: "entregas",
   // La historia son montos y compradores: lo mismo que Entregas (v47).
   history: "entregas",
@@ -235,6 +238,7 @@ export const ORDEN_TABS: readonly AdminTab[] = [
   "banners",
   "gallery",
   "voting",
+  "raffles",
   "appearance",
 ];
 
