@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, CameraOff, Undo2 } from "lucide-react";
+import { Camera, CameraOff, Search, Undo2, UserCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   codigoDeQr,
   deshacerIngreso,
+  entradasDelEvento,
   horaUy,
   resumenPuerta,
   validarEntrada,
   type ResultadoPuerta,
   type Validacion,
 } from "@/lib/ticketera";
+import { buscarCompras, type CompraPuerta, type EntradaPuerta } from "@/lib/puertaBuscar";
+import { formatPhoneDisplay } from "@/lib/validators";
 import { hoyUruguay } from "../../../api/_campana.js";
 
 /**
@@ -26,6 +29,10 @@ import { hoyUruguay } from "../../../api/_campana.js";
  * - Se elige el evento de esta puerta: un QR de otra fecha dice "es de otro
  *   evento" y NO se marca como usado.
  * - La librería de la cámara (`qr-scanner`) se baja recién al abrirla.
+ * - **Si el QR no lee, se busca al comprador** por cédula, nombre, teléfono o
+ *   #pedido (`puertaBuscar.ts`) y se deja pasar desde la lista. Cada entrada
+ *   pasa una sola vez, sea por QR o desde acá. El campo también acepta el link
+ *   o el código de la entrada, como antes.
  */
 
 const MOSTRAR_MS = 2600;
@@ -87,7 +94,12 @@ const PuertaAdmin = () => {
   const [historial, setHistorial] = useState<Lectura[]>([]);
   const [camara, setCamara] = useState<"apagada" | "abriendo" | "abierta">("apagada");
   const [errorCamara, setErrorCamara] = useState<string | null>(null);
-  const [manual, setManual] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  // Las entradas del evento para buscar: se bajan al empezar a buscar.
+  const [entradas, setEntradas] = useState<EntradaPuerta[] | null>(null);
+  const [cargandoEntradas, setCargandoEntradas] = useState(false);
+  const [errorEntradas, setErrorEntradas] = useState<string | null>(null);
+  const [pasando, setPasando] = useState<string | null>(null);
 
   const video = useRef<HTMLVideoElement>(null);
   const escaner = useRef<Escaner | null>(null);
@@ -96,16 +108,43 @@ const PuertaAdmin = () => {
   const eventoRef = useRef(eventoId);
   eventoRef.current = eventoId;
 
+  const entradasCargadas = useRef(false);
+  const recargarEntradas = useCallback(async () => {
+    const id = eventoRef.current;
+    if (!id) return;
+    setCargandoEntradas(true);
+    try {
+      const lista = await entradasDelEvento(id);
+      // Si mientras tanto se cambió de evento, esta lista ya no sirve.
+      if (eventoRef.current === id) {
+        setEntradas(lista);
+        setErrorEntradas(null);
+      }
+    } catch (e) {
+      // Sin toast: se reintenta con el contador cada 20 s y no hay que llenar la pantalla.
+      setErrorEntradas(e instanceof Error ? e.message : String(e));
+    } finally {
+      // Intentado (bien o mal): el reintento lo hace el contador, no el efecto.
+      entradasCargadas.current = true;
+      setCargandoEntradas(false);
+    }
+  }, []);
+
   const refrescar = useCallback(() => {
     if (!eventoRef.current) return;
     resumenPuerta(eventoRef.current)
       .then(setResumen)
       .catch(() => setResumen(null));
-  }, []);
+    // Otros celulares van marcando entradas: la lista de la búsqueda se pone al día.
+    if (entradasCargadas.current) void recargarEntradas();
+  }, [recargarEntradas]);
 
   // El contador: al cambiar de evento y cada 20 s (hay otros celulares escaneando).
   useEffect(() => {
     setResumen(null);
+    setEntradas(null);
+    setErrorEntradas(null);
+    entradasCargadas.current = false;
     refrescar();
     const t = setInterval(refrescar, 20_000);
     return () => clearInterval(t);
@@ -187,17 +226,70 @@ const PuertaAdmin = () => {
         /permission|denied|notallowed/i.test(msg)
           ? "El navegador no dejó usar la cámara. Tocá el candado de la barra de direcciones y permití la cámara."
           : /not found|no camera|notfound/i.test(msg)
-            ? "No se encontró ninguna cámara en este dispositivo. Podés pegar el link de la entrada abajo."
+            ? "No se encontró ninguna cámara en este dispositivo. Buscá al comprador abajo, por cédula o nombre."
             : `No se pudo abrir la cámara: ${msg}`,
       );
     }
   };
 
-  const validarManual = async () => {
-    if (!manual.trim()) return;
+  // Empezó a buscar: se bajan las entradas del evento (una vez; después se
+  // ponen al día con el contador).
+  useEffect(() => {
+    if (busqueda.trim() && !entradasCargadas.current && !cargandoEntradas) void recargarEntradas();
+  }, [busqueda, cargandoEntradas, recargarEntradas, eventoId]);
+
+  // Si pegaron el link o el código de una entrada, se valida como si se escaneara.
+  const codigoPegado = codigoDeQr(busqueda);
+  const validarPegado = async () => {
+    if (!codigoPegado) return;
     ultimo.current = null;
-    await procesar(manual);
-    setManual("");
+    await procesar(busqueda);
+    setBusqueda("");
+  };
+
+  const compras: CompraPuerta[] = useMemo(
+    () => (codigoPegado || !entradas ? [] : buscarCompras(entradas, busqueda)),
+    [entradas, busqueda, codigoPegado],
+  );
+
+  /**
+   * Deja pasar las entradas elegidas de una compra, de a una (la base marca cada
+   * una UNA vez). Si otro celular ya escaneó alguna, se avisa.
+   */
+  const dejarPasar = async (c: CompraPuerta, codigos: string[]) => {
+    if (!codigos.length) return;
+    setPasando(c.deliveryId);
+    let entraron = 0;
+    const otras: string[] = [];
+    try {
+      for (const codigo of codigos) {
+        const v = await validarEntrada(codigo, eventoRef.current || null);
+        const lectura: Lectura = { ...v, codigo, hora: new Date().toISOString() };
+        setHistorial((h) => [lectura, ...h].slice(0, 15));
+        if (v.resultado === "valida") entraron++;
+        else otras.push(`${v.numero ?? "?"}: ${ESTILO[v.resultado].titulo.toLowerCase()}`);
+      }
+      navigator.vibrate?.(otras.length ? [250, 120, 250] : 120);
+      if (entraron) toast.success(`Entra${entraron === 1 ? "" : "n"} ${entraron} · ${c.nombre}`);
+      if (otras.length) toast.error(`No pasaron (${otras.join(", ")}). Puede que otro celular las haya escaneado recién.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPasando(null);
+      refrescar();
+    }
+  };
+
+  const deshacerDeLista = async (codigo: string) => {
+    try {
+      if (await deshacerIngreso(codigo)) {
+        toast.success("Listo: esa entrada vuelve a estar sin usar");
+        setHistorial((h) => h.filter((x) => x.codigo !== codigo));
+        refrescar();
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
   };
 
   const deshacer = async (l: Lectura) => {
@@ -289,19 +381,116 @@ const PuertaAdmin = () => {
         </button>
       )}
 
-      <div className="flex gap-2">
-        <input
-          value={manual}
-          onChange={(e) => setManual(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && void validarManual()}
-          placeholder="¿No lee? Pegá el link de la entrada"
-          className="input-techno flex-1"
-          aria-label="Link o código de la entrada"
-        />
-        <button type="button" onClick={validarManual} className="btn-techno-outline px-4">
-          Validar
-        </button>
-      </div>
+      <section className="space-y-2">
+        <h3 className="text-xs font-bold uppercase tracking-wider">¿No lee el QR? Buscá al comprador</h3>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && codigoPegado && void validarPegado()}
+            placeholder="Cédula, nombre, teléfono o #pedido"
+            className="input-techno w-full pl-9"
+            aria-label="Buscar al comprador: cédula, nombre, teléfono o número de pedido"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+        {busqueda.trim() && !codigoPegado && (
+          <p className="text-xs text-muted-foreground">
+            Pedí la cédula y mirala: es la de <b>quien compró</b>. Con ella entra su grupo, hasta las entradas que
+            tenga sin usar.
+          </p>
+        )}
+
+        {codigoPegado && (
+          <button type="button" onClick={validarPegado} className="btn-techno inline-flex w-full items-center justify-center gap-2">
+            Validar esta entrada
+          </button>
+        )}
+
+        {busqueda.trim() && !codigoPegado && (
+          <div className="space-y-2">
+            {cargandoEntradas && !entradas && <p className="text-sm text-muted-foreground">Buscando…</p>}
+            {errorEntradas && !entradas && (
+              <p className="text-sm text-red-600">No se pudo buscar: {errorEntradas} Se reintenta solo.</p>
+            )}
+            {entradas && compras.length === 0 && (
+              <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
+                No hay ninguna compra con entradas para este evento que coincida. Probá con el nombre o el teléfono (las
+                ventas viejas pueden no tener cédula).
+              </p>
+            )}
+            {compras.map((c) => {
+              const libres = c.entradas.filter((e) => !e.anulada && !e.usadaAt);
+              return (
+                <div key={c.deliveryId} className="rounded-lg border border-border bg-card p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold">{c.nombre || "Sin nombre"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[c.documento && `CI ${c.documento}`, c.telefono && formatPhoneDisplay(c.telefono), c.pedido && `#${c.pedido}`].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
+                        libres.length ? "bg-green-600/15 text-green-700 dark:text-green-400" : "bg-secondary text-muted-foreground"
+                      }`}
+                    >
+                      {libres.length} sin usar
+                    </span>
+                  </div>
+                  <ul className="mt-2 divide-y divide-border rounded-md border border-border">
+                    {c.entradas.map((e) => (
+                      <li key={e.codigo} className="flex min-h-[44px] items-center gap-2 px-2.5 py-1.5 text-sm">
+                        <span className="min-w-0 flex-1">
+                          Entrada {e.numero} de {c.cantidad}
+                          {e.tipo ? <span className="text-muted-foreground"> · {e.tipo}</span> : null}
+                        </span>
+                        {e.anulada ? (
+                          <span className="text-xs font-semibold text-red-600">Anulada</span>
+                        ) : e.usadaAt ? (
+                          <>
+                            <span className="text-xs text-muted-foreground">Entró {horaUy(e.usadaAt)}</span>
+                            <button
+                              type="button"
+                              onClick={() => void deshacerDeLista(e.codigo)}
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border px-2.5 text-xs font-semibold hover:bg-secondary"
+                              title="Se marcó pero no entró: vuelve a quedar sin usar"
+                            >
+                              <Undo2 className="h-3.5 w-3.5" /> Deshacer
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={pasando !== null}
+                            onClick={() => void dejarPasar(c, [e.codigo])}
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-green-600 px-3 text-xs font-bold text-white hover:bg-green-700 disabled:opacity-50"
+                          >
+                            <UserCheck className="h-4 w-4" /> Dejar pasar
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {libres.length > 1 && (
+                    <button
+                      type="button"
+                      disabled={pasando !== null}
+                      onClick={() => void dejarPasar(c, libres.map((e) => e.codigo))}
+                      className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-green-600 text-sm font-bold text-white hover:bg-green-700 disabled:opacity-50"
+                    >
+                      <UserCheck className="h-4 w-4" />
+                      {pasando === c.deliveryId ? "Marcando…" : `Dejar pasar las ${libres.length}`}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {historial.length > 0 && (
         <section>

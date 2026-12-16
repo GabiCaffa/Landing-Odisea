@@ -2892,8 +2892,26 @@ a Enviadas. En los demás eventos todo sigue igual.
     (`qr-scanner`, en su propio chunk, cámara de atrás) y el resultado a pantalla completa:
     verde ENTRA con "Entrada 1 de 3 · VIP — nombre", rojo YA USADA (con la hora), ANULADA,
     NO ES VÁLIDA; ámbar OTRO EVENTO. Vibra distinto si entra o no, la pantalla no se apaga
-    con la cámara abierta, y el mismo QR leído dos veces seguidas se ignora 5 s. Abajo, un
-    campo para pegar el link si la cámara no lee, y las últimas lecturas con "Deshacer".
+    con la cámara abierta, y el mismo QR leído dos veces seguidas se ignora 5 s. Abajo, las
+    últimas lecturas con "Deshacer".
+  - **Si el QR no lee, se busca al comprador** ("¿No lee el QR? Buscá al comprador"; antes era
+    un campo para pegar el link, incómodo en la puerta: el código tiene 32 caracteres). Por
+    **cédula** (con o sin puntos, o una parte), **nombre** (sin tildes, palabras en cualquier
+    orden), **teléfono** (como se dice, "099…") o **#pedido**. Aparecen las compras del evento
+    elegido con cada entrada: "Dejar pasar" (una o "Dejar pasar las N"), "Entró 23:14" con
+    Deshacer, o "Anulada". Marca con la misma `validar_entrada` que el escáner, así que **cada
+    entrada pasa una sola vez, sea por QR o desde la lista**; si otro celular la escaneó recién,
+    avisa. Pegar el link o el código sigue andando en el mismo campo ("Validar esta entrada").
+    - **La cédula es la de quien COMPRÓ**, no la de cada persona (no son nominativas): con ella
+      entra su grupo. **Hay que pedirla y mirarla**: si no, cualquiera que sepa la cédula de un
+      comprador entra con sus entradas. La pantalla lo recuerda.
+    - Las entradas del evento (con los datos de su venta) se bajan al empezar a buscar
+      (`entradasDelEvento`, `traerTodo`; RLS de staff) y se ponen al día cada 20 s con el
+      contador. La búsqueda es en memoria (`src/lib/puertaBuscar.ts`, probada con
+      `scripts/probar-puerta-buscar.mjs`, 17 chequeos). Las ventas viejas sin documento sólo
+      se encuentran por nombre o teléfono.
+    - Probado en navegador con la base simulada (375 px): buscar, dejar pasar una y todas,
+      deshacer, anulada, pegar el link. **No probado con el panel logueado.**
 - **Diseño del mail (pedido del autor: "muy soso")**: fondo negro, logo, **el flyer del evento**
   (`events.image_url`, pedido achicado a 480 px con `resize=contain` por `flyerParaMail`), "Tus N
   entradas" + el nombre grande, fecha y lugar destacados, y cada QR en una **tarjeta tipo ticket**:
