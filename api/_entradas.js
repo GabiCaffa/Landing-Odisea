@@ -47,79 +47,141 @@ export async function qrPngBase64(texto) {
  *           entradas: { codigo: string, tipo: string, numero: number, de: number }[] }} p
  * @returns {{ asunto: string, html: string, texto: string }}
  */
+/**
+ * El flyer en el tamaño del mail. Los de Supabase Storage se piden achicados al
+ * vuelo (`render/image`, `resize=contain`: sin eso el servidor RECORTA, §6.4):
+ * un flyer original pesa hasta 500 KB y en el mail se ve a 240 px.
+ */
+export function flyerParaMail(url) {
+  if (!url || !/^https:\/\//.test(url)) return null;
+  const original = "/storage/v1/object/public/";
+  if (!url.includes(original)) return url;
+  return `${url.replace(original, "/storage/v1/render/image/public/")}?width=480&resize=contain&quality=80`;
+}
+
 export function armarMailEntradas(p, sitio = SITIO) {
   const nombre = (p.nombre ?? "").trim().split(/\s+/)[0] || "";
   const n = p.entradas.length;
   const cuando = fechaLarga(p.fecha);
   const donde = p.lugar ? ` en ${p.lugar}` : "";
   const asunto = `Tus entradas para ${p.evento}`;
+  const flyer = flyerParaMail(p.flyer);
 
+  // Fecha y lugar para el bloque del evento: "Sábado 19/12/2026".
+  const fechaCorta = cuando ? cuando.replace(/^el /, "").replace(/^./, (c) => c.toUpperCase()) : "";
+  const datoEvento = (rotulo, valor) =>
+    valor
+      ? `<td valign="top" style="padding:0 8px 0 0;">
+                  <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#F25C26;">${rotulo}</div>
+                  <div style="margin-top:4px;font-size:15px;font-weight:700;line-height:1.35;color:#ffffff;">${escapar(valor)}</div>
+                </td>`
+      : "";
+
+  // Cada entrada es un ticket: franja naranja con el número y el tipo, el QR
+  // sobre blanco (la cámara lo lee mejor) y un troquel punteado antes del link.
   const tarjeta = (e) => `
         <tr>
-          <td style="padding:0 32px 18px 32px;" align="center">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #ececec;border-radius:12px;">
+          <td style="padding:0 24px 20px 24px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:14px;overflow:hidden;">
               <tr>
-                <td style="padding:16px 16px 4px 16px;text-align:center;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#141414;">
-                  Entrada ${e.numero} de ${e.de}${e.tipo ? ` · ${escapar(e.tipo)}` : ""}
+                <td style="background-color:#F25C26;padding:12px 18px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td style="font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#141414;">Entrada ${e.numero} de ${e.de}</td>
+                      <td align="right" style="font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#141414;">${e.tipo ? escapar(e.tipo) : ""}</td>
+                    </tr>
+                  </table>
                 </td>
               </tr>
               <tr>
-                <td style="padding:8px 16px;text-align:center;">
-                  <img src="cid:qr-${e.numero}" alt="QR de la entrada ${e.numero}" width="220" height="220" style="width:220px;height:220px;display:inline-block;border:0;" />
+                <td style="padding:18px 18px 4px 18px;text-align:center;font-size:16px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#141414;">${escapar(p.evento)}</td>
+              </tr>
+              <tr>
+                <td style="padding:10px 18px 14px 18px;text-align:center;">
+                  <img src="cid:qr-${e.numero}" alt="QR de la entrada ${e.numero}" width="230" height="230" style="width:230px;height:230px;display:inline-block;border:0;" />
                 </td>
               </tr>
               <tr>
-                <td style="padding:0 16px 16px 16px;text-align:center;font-size:12px;line-height:1.6;color:#7a7a7a;">
-                  <a href="${escapar(urlEntrada(e.codigo, sitio))}" style="color:#F25C26;font-weight:700;text-decoration:none;">Abrir esta entrada</a>
+                <td style="padding:0 18px;"><div style="border-top:2px dashed #d9d9d9;height:0;line-height:0;font-size:0;">&nbsp;</div></td>
+              </tr>
+              <tr>
+                <td style="padding:14px 18px 18px 18px;text-align:center;">
+                  <div style="font-size:12px;line-height:1.5;color:#6a6a6a;">Una persona · un solo uso</div>
+                  <a href="${escapar(urlEntrada(e.codigo, sitio))}" style="display:inline-block;margin-top:10px;padding:10px 18px;border-radius:999px;background-color:#141414;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;">Abrir esta entrada</a>
                 </td>
               </tr>
             </table>
           </td>
         </tr>`;
 
-  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f2ef;margin:0;padding:32px 0;font-family:Helvetica,Arial,sans-serif;">
+  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0b0b0b;margin:0;padding:28px 0;font-family:Helvetica,Arial,sans-serif;">
   <tr>
     <td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#ffffff;border:1px solid #ececec;border-radius:14px;overflow:hidden;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#141414;border-radius:18px;overflow:hidden;">
         <tr>
-          <td style="background-color:#141414;padding:26px 32px;text-align:center;">
-            <img src="https://odiseaoficial.com/email-logo-white.png" alt="ODÍSEA" height="40" style="height:40px;width:auto;display:inline-block;border:0;" />
+          <td style="padding:26px 24px 22px 24px;text-align:center;">
+            <img src="${sitio}/email-logo-white-ancho.png" alt="ODÍSEA" width="140" height="43" style="width:140px;height:43px;display:inline-block;border:0;" />
+          </td>
+        </tr>${
+          flyer
+            ? `
+        <tr>
+          <td style="padding:0 24px;text-align:center;">
+            <img src="${escapar(flyer)}" alt="${escapar(p.evento)}" width="432" style="width:100%;max-width:432px;height:auto;display:block;margin:0 auto;border:0;border-radius:14px;" />
+          </td>
+        </tr>`
+            : ""
+        }
+        <tr>
+          <td style="padding:26px 24px 6px 24px;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#F25C26;">${n === 1 ? "Tu entrada" : `Tus ${n} entradas`}</div>
+            <h1 style="margin:8px 0 0 0;font-size:30px;line-height:1.1;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:#ffffff;">${escapar(p.evento)}</h1>
           </td>
         </tr>
         <tr>
-          <td style="height:4px;background-color:#F25C26;line-height:4px;font-size:0;">&nbsp;</td>
+          <td style="padding:16px 24px 4px 24px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #2a2a2a;padding-top:14px;">
+              <tr>
+                ${datoEvento("Fecha", fechaCorta)}
+                ${datoEvento("Lugar", p.lugar)}
+              </tr>
+            </table>
+          </td>
         </tr>
         <tr>
-          <td style="padding:32px 32px 8px 32px;">
-            <h1 style="margin:0 0 14px 0;font-size:22px;line-height:1.3;color:#141414;font-weight:800;letter-spacing:1px;">
-              ${nombre ? `¡Hola ${escapar(nombre)}! ` : ""}Acá están tus entradas
-            </h1>
-            <p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#4a4a4a;">
-              Para <strong style="color:#141414;">${escapar(p.evento)}</strong>${escapar(cuando ? `, ${cuando}` : "")}${escapar(donde)}. ${
-                n === 1 ? "Abajo va el QR de tu entrada." : `Son ${n} entradas: abajo va un QR por cada una.`
-              }
-            </p>
-            <p style="margin:0 0 14px 0;padding:12px 14px;border-left:4px solid #F25C26;background:#FFF3EC;font-size:15px;line-height:1.5;color:#141414;">
-              <strong>Sacale captura a ${n === 1 ? "tu QR" : "tus QR"} antes de ir.</strong> En la puerta puede no haber señal y sin internet el mail o el link pueden no abrir.
-            </p>
-            <p style="margin:0 0 22px 0;font-size:15px;line-height:1.6;color:#4a4a4a;">
-              En la puerta mostrá el QR desde el celular, con el brillo alto. Cada QR deja pasar a una persona y sirve una sola vez.${
+          <td style="padding:20px 24px 6px 24px;">
+            <p style="margin:0;font-size:15px;line-height:1.6;color:#d6d6d6;">
+              ${nombre ? `¡Hola ${escapar(nombre)}! ` : ""}${
+                n === 1 ? "Abajo va el QR de tu entrada." : `Abajo va un QR por cada entrada.`
+              } En la puerta mostralo desde el celular, con el brillo alto.${
                 n > 1 ? " Si alguien llega por su cuenta, reenviale su QR o el link de su entrada." : ""
               }
             </p>
           </td>
+        </tr>
+        <tr>
+          <td style="padding:14px 24px 22px 24px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#2a1a10;border-left:4px solid #F25C26;border-radius:6px;">
+              <tr>
+                <td style="padding:12px 14px;font-size:14px;line-height:1.5;color:#ffffff;">
+                  <strong>Sacale captura a ${n === 1 ? "tu QR" : "tus QR"} antes de ir.</strong> En la puerta puede no haber señal y sin internet el mail o el link pueden no abrir.
+                </td>
+              </tr>
+            </table>
+          </td>
         </tr>${p.entradas.map(tarjeta).join("")}
         <tr>
-          <td style="padding:4px 32px 28px 32px;">
-            <p style="margin:0;font-size:13px;line-height:1.6;color:#7a7a7a;">
-              No subas los QR a redes ni se los mandes a quien no va con vos: entra el primero que lo muestra en la puerta.
+          <td style="padding:4px 24px 26px 24px;">
+            <p style="margin:0;font-size:13px;line-height:1.6;color:#8a8a8a;">
+              Cada QR deja pasar a una persona y sirve una sola vez. No los subas a redes ni se los mandes a quien no va con vos: entra el primero que lo muestra en la puerta.
             </p>
           </td>
         </tr>
         <tr>
-          <td style="background-color:#fafafa;border-top:1px solid #ececec;padding:18px 32px;text-align:center;">
-            <p style="margin:0;font-size:11px;line-height:1.6;color:#9a9a9a;">
-              Te escribimos porque compraste entradas de ODÍSEA con este email.
+          <td style="border-top:1px solid #2a2a2a;padding:18px 24px;text-align:center;">
+            <p style="margin:0;font-size:11px;line-height:1.6;color:#6f6f6f;">
+              Te escribimos porque compraste entradas de ODÍSEA con este email.<br />
+              <a href="https://www.instagram.com/odisea.uy/" style="color:#9a9a9a;text-decoration:underline;">@odisea.uy</a>
             </p>
           </td>
         </tr>
