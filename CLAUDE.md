@@ -2888,9 +2888,23 @@ todo sigue igual.
     NO ES VÁLIDA; ámbar OTRO EVENTO. Vibra distinto si entra o no, la pantalla no se apaga
     con la cámara abierta, y el mismo QR leído dos veces seguidas se ignora 5 s. Abajo, un
     campo para pegar el link si la cámara no lee, y las últimas lecturas con "Deshacer".
+- **Diseño del mail (pedido del autor: "muy soso")**: fondo negro, logo, **el flyer del evento**
+  (`events.image_url`, pedido achicado a 480 px con `resize=contain` por `flyerParaMail`), "Tus N
+  entradas" + el nombre grande, fecha y lugar destacados, y cada QR en una **tarjeta tipo ticket**:
+  franja naranja con "Entrada N de M" y el tipo, el QR sobre blanco y un troquel punteado antes de
+  "Abrir esta entrada". El logo es `email-logo-white-ancho.png`: el `email-logo-white.png` es un
+  cuadrado de 500×500 con la palabra chiquita en el medio, y a 40 px de alto la palabra quedaba de
+  ~25 px. Los mails de recupero y campañas siguen con el cuadrado.
+  > Un evento sin flyer real (Nacho fest tiene el logo como imagen) muestra eso arriba: el mail
+  > usa lo que tenga el evento.
 - **Página `/entrada/<código>`** (`Entrada.tsx`): el QR grande (dibujado en el navegador con
   `qrcode`, en su propio chunk), evento, fecha, tipo y "N de M". Usada, anulada o con el evento
-  cancelado, lo dice en vez del QR. Fuera del píxel y de `robots.txt`.
+  cancelado, lo dice en vez del QR. Fuera del píxel y de `robots.txt`. **"Descargar QR"**
+  arma en un canvas una imagen de 720×960 con el QR, el evento, la fecha y "Entrada N de M · tipo"
+  (el nombre se achica hasta entrar) y la guarda como `odisea-<evento>-entrada-N.png`. En el
+  celular abre el menú de compartir (`navigator.share` con el archivo), que tiene "Guardar
+  imagen": en iPhone va a Fotos, mientras que una descarga común iría a Archivos. En la compu, o
+  si no se puede compartir, baja el PNG. Verificado: el QR de esa imagen lo lee `qr-scanner`.
 - **Peso:** `qrcode` y `qr-scanner` quedan fuera de `vendor` en `manualChunks`. Verificado:
   `vendor` sigue en 137,19 KB y con el mismo hash que producción.
   > Un `await import("sonner")` en `ticketera.ts` le sumaba 122 bytes a `vendor` (el objeto del

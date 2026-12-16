@@ -8,7 +8,7 @@
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
 import entradas from "../api/entradas.js";
-import { adjuntosQr, armarMailEntradas, fechaLarga, urlEntrada } from "../api/_entradas.js";
+import { adjuntosQr, armarMailEntradas, flyerParaMail, fechaLarga, urlEntrada } from "../api/_entradas.js";
 
 let fallas = 0;
 const ok = (c, m) => {
@@ -28,15 +28,21 @@ const m = armarMailEntradas({ nombre: "Juan <b>Pérez", evento: "Nacho fest", fe
 ok(m.asunto === "Tus entradas para Nacho fest", "asunto con el evento");
 ok(m.html.includes("¡Hola Juan &lt;b&gt;!") || m.html.includes("¡Hola Juan!"), "primer nombre, escapado");
 ok(!m.html.includes("<b>Pérez"), "no se cuela HTML del nombre");
-ok(m.html.includes("el sábado 19/12/2026 en Colonia") && m.html.includes("Son 3 entradas"), "evento, fecha, lugar y cuántas");
+ok(m.html.includes("Sábado 19/12/2026") && m.html.includes(">Colonia<") && m.html.includes("Tus 3 entradas"), "evento, fecha, lugar y cuántas");
 ok(["cid:qr-1", "cid:qr-2", "cid:qr-3"].every((c) => m.html.includes(c)), "un QR embebido por entrada");
-ok(m.html.includes("Entrada 1 de 3 · VIP") && !m.html.includes("Entrada 3 de 3 ·"), "número y tipo; sin tipo no deja un punto suelto");
+ok(m.html.includes("Entrada 1 de 3</td>") && m.html.includes(">VIP</td>") && !m.html.includes("·  <") && !/undefined|null/.test(m.html), "número y tipo, sin restos de un tipo vacío");
 ok(m.html.includes("Sacale captura a tus QR antes de ir") && m.texto.includes("Sacale captura a tus QR"), "pide sacarle captura a los QR (sin señal en la puerta)");
 ok(m.html.includes(urlEntrada(COD("b"))), "link a cada entrada");
 ok(m.texto.includes(urlEntrada(COD("c"))) && !/[\u{1F300}-\u{1FAFF}]/u.test(m.html + m.texto), "versión texto con los links, sin emojis");
 const uno = armarMailEntradas({ nombre: "", evento: "X", fecha: "", entradas: [tres[0]] });
 ok(uno.html.includes("Sacale captura a tu QR antes de ir"), "con una sola entrada dice \"tu QR\"");
 ok(uno.html.includes("Abajo va el QR de tu entrada") && !uno.html.includes("reenviale"), "una sola entrada: texto en singular");
+
+ok(flyerParaMail("https://x.supabase.co/storage/v1/object/public/event-images/a.jpg") === "https://x.supabase.co/storage/v1/render/image/public/event-images/a.jpg?width=480&resize=contain&quality=80", "flyer achicado con resize=contain");
+ok(flyerParaMail("javascript:alert(1)") === null && flyerParaMail(null) === null, "flyer: sólo https");
+const conFlyer = armarMailEntradas({ nombre: "Ana", evento: "N", fecha: "2026-12-19", flyer: "https://x.supabase.co/storage/v1/object/public/event-images/a.jpg", entradas: [tres[0]] });
+ok(conFlyer.html.includes("render/image/public/event-images/a.jpg") && !uno.html.includes("render/image"), "flyer en el mail sólo si el evento tiene");
+ok(m.html.includes("/email-logo-white-ancho.png"), "logo recortado (el cuadrado se veía diminuto)");
 
 const adj = await adjuntosQr(tres);
 ok(adj.length === 3 && adj[1].content_id === "qr-2" && adj[1].filename === "entrada-2.png", "adjuntos con content_id");
