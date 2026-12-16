@@ -99,6 +99,9 @@ export function armarMailEntradas(p, sitio = SITIO) {
                 n === 1 ? "Abajo va el QR de tu entrada." : `Son ${n} entradas: abajo va un QR por cada una.`
               }
             </p>
+            <p style="margin:0 0 14px 0;padding:12px 14px;border-left:4px solid #F25C26;background:#FFF3EC;font-size:15px;line-height:1.5;color:#141414;">
+              <strong>Sacale captura a ${n === 1 ? "tu QR" : "tus QR"} antes de ir.</strong> En la puerta puede no haber señal y sin internet el mail o el link pueden no abrir.
+            </p>
             <p style="margin:0 0 22px 0;font-size:15px;line-height:1.6;color:#4a4a4a;">
               En la puerta mostrá el QR desde el celular, con el brillo alto. Cada QR deja pasar a una persona y sirve una sola vez.${
                 n > 1 ? " Si alguien llega por su cuenta, reenviale su QR o el link de su entrada." : ""
@@ -127,6 +130,7 @@ export function armarMailEntradas(p, sitio = SITIO) {
 
   const texto = [
     `${nombre ? `Hola ${nombre}. ` : ""}Acá están tus entradas para ${p.evento}${cuando ? `, ${cuando}` : ""}${donde}.`,
+    `Sacale captura a ${p.entradas.length === 1 ? "tu QR" : "tus QR"} antes de ir: en la puerta puede no haber señal.`,
     "Cada QR deja pasar a una persona y sirve una sola vez. Mostralo en la puerta desde el celular.",
     "",
     ...p.entradas.map(

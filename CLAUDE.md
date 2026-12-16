@@ -2869,7 +2869,9 @@ todo sigue igual.
   staff, como las campañas): "Tus entradas para X", una tarjeta por entrada con su QR como
   imagen adjunta (`cid:`, porque Gmail no muestra imágenes en base64) y el link "Abrir esta
   entrada". Va por `/emails` de a uno (el batch de Resend no acepta adjuntos) con
-  `Idempotency-Key`: un doble click no manda dos mails. Si ya se mandó, no lo repite salvo
+  `Idempotency-Key`: un doble click no manda dos mails. **Pide sacarle captura a los QR antes de ir**
+  (recuadro naranja arriba de todo): la puerta necesita internet, pero el cliente no si tiene
+  la captura; el mail abierto suele quedar guardado, la página `/entrada` no. Si ya se mandó, no lo repite salvo
   "Reenviar QR". Anota `entradas_mail_at`/`entradas_mail_count` y pasa la venta a Enviadas.
 - **El QR lleva la URL** `https://www.odiseaoficial.com/entrada/<código>`: escaneado con la
   cámara común del celular abre la entrada, y la Puerta saca el código de la URL.
