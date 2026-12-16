@@ -2836,9 +2836,15 @@ los compradores de la web.
 **v59 — Ticketera: entradas con QR por mail, sólo en los eventos elegidos.** Primera
 prueba: **Nacho fest** (19/12/2026). El flujo de compra NO cambia para nadie: se pide por
 WhatsApp, se transfiere y el staff confirma el pago como siempre. Lo único nuevo es que, en
-un evento con la casilla **"Ticketera"** tildada (formulario del evento), al confirmar el pago
-**sale solo un mail con un QR por entrada** y la venta pasa a Enviadas. En los demás eventos
-todo sigue igual.
+un evento con la casilla **"Ticketera"** tildada (formulario del evento), confirmado el pago la
+venta queda en Por enviar y, con **"Mandar QR"**, le llega un mail con un QR por entrada y pasa
+a Enviadas. En los demás eventos todo sigue igual.
+
+> **Los QR NO salen solos al confirmar** (cambio pedido por el autor después de publicar,
+> "por las dudas"). La primera versión los mandaba en el mismo toque de "Confirmar pago" y
+> de Cargar ventas; ahora la venta espera en Por enviar para revisarla (sobre todo los
+> pedidos repetidos) y "Mandar QR" pregunta antes, avisando si la persona tiene otros pedidos
+> para el evento y si alguno ya recibió los QR.
 
 > **v59 ya corrida en Supabase** (15/12/2026; se corrió con el nombre `v58_ticketera.sql`
 > y se renumeró después, porque los sorteos de Franco usaron v58 en paralelo: cuarta vez
@@ -2876,9 +2882,9 @@ todo sigue igual.
 - **El QR lleva la URL** `https://www.odiseaoficial.com/entrada/<código>`: escaneado con la
   cámara común del celular abre la entrada, y la Puerta saca el código de la URL.
 - **Panel:**
-  - "Confirmar pago" y **Cargar ventas** mandan el mail solos en un evento con ticketera. Si
-    el mail falla, el pago queda confirmado y la venta en Por enviar con **"Mandar QR"** para
-    reintentar.
+  - "Confirmar pago" y **Cargar ventas** dejan la venta en Por enviar; ahí **"Mandar QR"**
+    (pide confirmar) manda el mail y la pasa a Enviadas. Si el mail falla, la venta sigue en
+    Por enviar para reintentar.
   - En Enviadas, **"Reenviar QR"** (pide confirmar; los mismos QR). El título dice cuándo y
     cuántas veces se mandó.
   - **Pestaña Puerta** (`PuertaAdmin`, admin y operador; ve nombres, es `is_staff()`):
@@ -2938,12 +2944,12 @@ un evento con ticketera salen QR de más y en la puerta pasan todos.
   repetido suele estar en otra pestaña.
 - **"Confirmar pago" frena** si hay repetidos (`ConfirmarRepetidoDialog`, reemplaza al
   "¿Viste el comprobante?"): lista los otros, dice en rojo si alguno ya está confirmado o
-  con QR, y en un evento con ticketera cuántos QR más salen. Botones: Cancelar (con el
+  con QR, y en un evento con ticketera cuántos QR más serían. Botones: Cancelar (con el
   foco, así un Enter apurado no confirma), **"Es la misma: a Carritos abandonados"** (sólo
   desde Por confirmar; no borra ni manda nada) y **"Es otra compra: confirmar"**.
 - **Filtro "Con pedidos repetidos"** en Entregas, para una pasada antes de la fiesta.
 - **Cargar ventas**: el aviso rojo de "misma compra" (que ya pedía confirmar) agrega, en un
-  evento con ticketera, que guardar manda N QR más.
+  evento con ticketera, que mandarle los QR después serían N QR más.
 - **No bloquea nada**: a veces la misma persona compra dos veces de verdad.
 - Probado: el script y en navegador una página de prueba con datos inventados (375 px y
   escritorio: cartel, pregunta, "Es la misma", Escape, foco). **No probado con el panel

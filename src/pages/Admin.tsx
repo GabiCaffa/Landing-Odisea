@@ -2054,8 +2054,8 @@ const EventFormModal = ({
                 <span>
                   Usa ticketera: <b>entradas con QR por mail</b>
                   <span className="mt-1 block text-[11px] text-muted-foreground">
-                    La venta sigue igual (WhatsApp y comprobante). Al confirmar el pago, al comprador le
-                    llega un mail con un QR por entrada y la venta pasa sola a Enviadas. En la puerta se
+                    La venta sigue igual (WhatsApp y comprobante). Al confirmar el pago pasa a Por enviar,
+                    y con "Mandar QR" le llega un mail con un QR por entrada y pasa a Enviadas. En la puerta se
                     escanean desde la pestaña Puerta. Los eventos sin tildar siguen como siempre.
                   </span>
                 </span>
@@ -3017,17 +3017,19 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     if (!ok) return;
     await confirmarPago(d);
   };
-  /** Pasa el pedido a Por enviar y, si el evento tiene ticketera, manda los QR. */
+  /** Pasa el pedido a Por enviar. Con ticketera, los QR se mandan después con "Mandar QR". */
   const confirmarPago = async (d: TicketDelivery) => {
     const result = await setDeliveryStatus(d.id, "pending");
     if (!result.ok) return toast.error(result.error ?? "No se pudo confirmar");
-    // Ticketera (v59): confirmado el pago, sale solo el mail con los QR.
-    if (eventoConTicketera(d.eventId)) {
-      await entregarConQr(d, false);
-      return;
-    }
     await reload();
-    toast.success("Pago confirmado: pasó a Por enviar");
+    // Ticketera (v59): los QR NO salen solos al confirmar (pedido del autor,
+    // "por las dudas"). La venta espera en Por enviar y se mandan con "Mandar QR",
+    // después de revisarla.
+    toast.success(
+      eventoConTicketera(d.eventId)
+        ? 'Pago confirmado: pasó a Por enviar. Revisalo y tocá "Mandar QR" para mandarle las entradas.'
+        : "Pago confirmado: pasó a Por enviar"
+    );
   };
   /**
    * Manda el mail con los QR (v59). Si falla, la venta queda en Por enviar con
@@ -3043,6 +3045,24 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
         title: "Reenviar los QR",
         description: `¿Mandarle de nuevo el mail con sus ${d.quantity} QR a ${d.email}? Son los mismos QR: los que ya mandó siguen valiendo. Si el email está mal, corregilo antes editando la venta.`,
         confirmText: "Reenviar",
+      });
+      if (!ok) return;
+    } else {
+      // Mandar QR es el paso que entrega: se pregunta, y si la persona tiene
+      // otros pedidos para el evento se avisa acá también (pedidosRepetidos.ts).
+      const otros = repetidos.get(d.id) ?? [];
+      const conQr = otros.filter((o) => o.entradasMailAt).length;
+      const ok = await confirm({
+        title: "Mandar los QR",
+        description: `¿Mandarle a ${d.email} el mail con ${d.quantity === 1 ? "su QR" : `sus ${d.quantity} QR`}? Pasa a Enviadas.${
+          otros.length
+            ? ` Ojo: tiene ${otros.length + 1} pedidos para este evento${
+                conQr ? ` y ${conQr === 1 ? "uno ya recibió" : `${conQr} ya recibieron`} los QR` : ""
+              }. Fijate que no sea la misma compra.`
+            : ""
+        }`,
+        confirmText: "Mandar QR",
+        destructive: conQr > 0,
       });
       if (!ok) return;
     }

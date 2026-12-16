@@ -33,7 +33,6 @@ import {
 } from "@/lib/duplicadosVenta";
 import { buildConfirmacionVenta, whatsappUrl } from "@/lib/ventaMessage";
 import { fmtPrecio } from "@/lib/moneda";
-import { mandarEntradasConAviso } from "@/lib/ticketera";
 
 /**
  * Cargar ventas pegando los mensajes de WhatsApp (reemplaza a "Pegar mensaje").
@@ -428,9 +427,9 @@ const CargarVentasModal = ({
       const ok = await confirm({
         title: "Puede estar repetida",
         description: `${fuertes.map((f) => f.texto).join(" ")}${
-          // Ticketera (v59): guardar acá manda los QR solo, y cada uno deja pasar.
+          // Ticketera (v59): cada QR que se mande después deja pasar a una persona.
           actual.selectedEvent?.ticketera
-            ? ` Este evento tiene ticketera: si la cargás, le salen ${data.quantity} QR más por mail y cada uno deja pasar a una persona.`
+            ? ` Este evento tiene ticketera: si la cargás y después le mandás los QR, son ${data.quantity} QR más y cada uno deja pasar a una persona.`
             : ""
         } ¿La cargás igual?`,
         confirmText: "Cargar igual",
@@ -498,10 +497,10 @@ const CargarVentasModal = ({
     else if (pedido && !sinConfirmar) toast.success(`Pedido #${pedido.orderCode} actualizado con los datos del mensaje`);
     else toast.success("Venta cargada en Por enviar");
     setEstado(index, { guardadaId: result.id, respuesta: respuestaPara(actual) });
-    // Ticketera (v59): confirmada la venta, sale solo el mail con los QR. Si el
-    // pedido ya los tenía mandados, la función no los repite.
-    if (result.ok && actual.selectedEvent?.ticketera && input.email) {
-      await mandarEntradasConAviso(result.id, input.email);
+    // Ticketera (v59): los QR NO salen solos al cargar (pedido del autor, "por
+    // las dudas"). La venta queda en Por enviar y se mandan con "Mandar QR".
+    if (result.ok && actual.selectedEvent?.ticketera) {
+      toast('Evento con ticketera: los QR se mandan desde Por enviar con "Mandar QR".');
     }
     await onSaved();
   };

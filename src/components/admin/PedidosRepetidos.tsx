@@ -146,7 +146,7 @@ export const ConfirmarRepetidoDialog = ({
                 )}
                 {p.ticketera && (
                   <p className="font-semibold text-foreground">
-                    Este evento tiene ticketera: si confirmás, le salen {p.pedido.quantity} QR más por mail, y cada uno deja pasar a una persona.
+                    Este evento tiene ticketera: si confirmás y después le mandás los QR, son {p.pedido.quantity} QR más, y cada uno deja pasar a una persona.
                   </p>
                 )}
                 <p>
