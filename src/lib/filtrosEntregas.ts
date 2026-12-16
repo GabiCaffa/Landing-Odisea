@@ -39,6 +39,11 @@ export interface FiltrosEntregas {
    * ventas" escribe solo en Notas no cuenta (ver `comentarioDe`).
    */
   comentario: typeof TODOS | "con" | "sin";
+  /**
+   * Pedidos de la misma persona para el mismo evento (ver `pedidosRepetidos.ts`):
+   * para revisarlos todos de una antes de la fiesta.
+   */
+  repetidos: typeof TODOS | "si";
   /** Orden de la lista. No es un filtro: "Limpiar filtros" no lo toca. */
   orden: OrdenEntregas;
 }
@@ -54,6 +59,7 @@ export const FILTROS_INICIALES: FiltrosEntregas = {
   promo: TODOS,
   fecha: TODOS,
   comentario: TODOS,
+  repetidos: TODOS,
   orden: "nuevas",
 };
 
@@ -117,7 +123,9 @@ export function pasaFiltros(
   /** Con v45 una venta puede tener comprobantes además de `receiptPath`. */
   tieneComprobante: (d: TicketDelivery) => boolean = (x) => Boolean(x.receiptPath),
   /** Contra qué momento se mira la fecha (sólo para las pruebas). */
-  ahora: Date = new Date()
+  ahora: Date = new Date(),
+  /** ¿La persona tiene otros pedidos para el evento? (ver `pedidosRepetidos.ts`) */
+  esRepetido: (d: TicketDelivery) => boolean = () => false
 ): boolean {
   if (f.evento !== TODOS && d.eventId !== f.evento) return false;
   if ((f.tipo !== TODOS || f.precio !== TODOS) && lineasQuePasan(d, f).length === 0) return false;
@@ -127,6 +135,7 @@ export function pasaFiltros(
   if (f.promo !== TODOS && d.tickets.some((t) => Boolean(t.promoId)) !== (f.promo === "con")) return false;
   if (!pasaFecha(d.createdAt, f.fecha, ahora)) return false;
   if (f.comentario !== TODOS && Boolean(comentarioDe(d.notes, d.tickets)) !== (f.comentario === "con")) return false;
+  if (f.repetidos === "si" && !esRepetido(d)) return false;
   return true;
 }
 
@@ -178,11 +187,12 @@ export const hayFiltrosExtra = (f: FiltrosEntregas) =>
   f.precio !== TODOS ||
   f.promo !== TODOS ||
   f.fecha !== TODOS ||
-  f.comentario !== TODOS;
+  f.comentario !== TODOS ||
+  f.repetidos !== TODOS;
 
 /** Cuántos de los filtros de los desplegables están puestos (el número del botón en celular). */
 export const filtrosEnDesplegables = (f: FiltrosEntregas) =>
-  [f.comprobante, f.origen, f.promo, f.fecha, f.comentario].filter((v) => v !== TODOS).length + (f.orden !== "nuevas" ? 1 : 0);
+  [f.comprobante, f.origen, f.promo, f.fecha, f.comentario, f.repetidos].filter((v) => v !== TODOS).length + (f.orden !== "nuevas" ? 1 : 0);
 
 /**
  * Cuántas entradas de una entrega cuentan con el tipo y el precio elegidos.

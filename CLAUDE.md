@@ -2918,6 +2918,37 @@ todo sigue igual.
   (el navegador de pruebas no tiene; hay que probarla en un celular antes de la fiesta, en
   https), el mail real de Resend en Gmail/Outlook, y el panel logueado contra la base real.
 
+### Pedidos repetidos: que no se confirme dos veces la misma compra (sin migración)
+
+Pedido del autor con la ticketera ya andando: hay gente que arma el pedido, toca "Enviar",
+vuelve a entrar y lo arma de nuevo (cada carga de la página es un número nuevo, v40). Quedan
+2 o 3 "Por confirmar" del mismo evento y transfirió UNA vez. Si el staff confirma todos, en
+un evento con ticketera salen QR de más y en la puerta pasan todos.
+
+- **"Misma persona" = mismo email (sin mayúsculas) o mismo teléfono, en el mismo evento.**
+  Cuentan los pedidos por confirmar, vencidos, por enviar y enviados; los carritos
+  abandonados y los devueltos no (ya se decidió que no son una compra). Se mira la relación
+  directa con cada pedido, no la cadena. Lógica en `src/lib/pedidosRepetidos.ts`, probada
+  con `scripts/probar-pedidos-repetidos.mjs` (20 chequeos).
+- **Cartel en la fila** (`AvisoRepetidos`, `components/admin/PedidosRepetidos.tsx`), en
+  todas las pestañas: "Tiene 3 pedidos para este evento" con los otros debajo (número,
+  cantidad, total, estado y si ya recibió los QR). Ámbar; **rojo** si éste está sin
+  confirmar y alguno de los otros ya se confirmó. "Igual a éste" marca los de misma
+  cantidad y mismo total. Se calcula sobre TODAS las ventas, no sobre lo filtrado: el
+  repetido suele estar en otra pestaña.
+- **"Confirmar pago" frena** si hay repetidos (`ConfirmarRepetidoDialog`, reemplaza al
+  "¿Viste el comprobante?"): lista los otros, dice en rojo si alguno ya está confirmado o
+  con QR, y en un evento con ticketera cuántos QR más salen. Botones: Cancelar (con el
+  foco, así un Enter apurado no confirma), **"Es la misma: a Carritos abandonados"** (sólo
+  desde Por confirmar; no borra ni manda nada) y **"Es otra compra: confirmar"**.
+- **Filtro "Con pedidos repetidos"** en Entregas, para una pasada antes de la fiesta.
+- **Cargar ventas**: el aviso rojo de "misma compra" (que ya pedía confirmar) agrega, en un
+  evento con ticketera, que guardar manda N QR más.
+- **No bloquea nada**: a veces la misma persona compra dos veces de verdad.
+- Probado: el script y en navegador una página de prueba con datos inventados (375 px y
+  escritorio: cartel, pregunta, "Es la misma", Escape, foco). **No probado con el panel
+  logueado.**
+
 ### Ganadores destacados al cerrar la votación (v42)
 
 Cuando una votación termina, la home deja de mostrar el aviso "Votación abierta" y pasa a

@@ -427,7 +427,12 @@ const CargarVentasModal = ({
     if (fuertes.length > 0) {
       const ok = await confirm({
         title: "Puede estar repetida",
-        description: `${fuertes.map((f) => f.texto).join(" ")} ¿La cargás igual?`,
+        description: `${fuertes.map((f) => f.texto).join(" ")}${
+          // Ticketera (v59): guardar acá manda los QR solo, y cada uno deja pasar.
+          actual.selectedEvent?.ticketera
+            ? ` Este evento tiene ticketera: si la cargás, le salen ${data.quantity} QR más por mail y cada uno deja pasar a una persona.`
+            : ""
+        } ¿La cargás igual?`,
         confirmText: "Cargar igual",
       });
       if (!ok) return;
