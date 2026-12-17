@@ -1,5 +1,7 @@
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { traerTodo } from "@/lib/traerTodo";
+import type { EntradaPuerta } from "@/lib/puertaBuscar";
 
 /**
  * Ticketera (v59), del lado del panel y de la página pública de la entrada.
@@ -100,6 +102,64 @@ export async function resumenPuerta(eventoId: string): Promise<{ emitidas: numbe
   if (error) throw new Error(faltaV58(error.message));
   const f = (Array.isArray(data) ? data[0] : data) ?? {};
   return { emitidas: f.emitidas ?? 0, ingresadas: f.ingresadas ?? 0 };
+}
+
+/**
+ * Todas las entradas emitidas de un evento con los datos de su venta, para
+ * buscar al comprador en la puerta (ver `puertaBuscar.ts`). Sólo el staff las
+ * lee (RLS de v59). Las anuladas vienen igual: se muestran apagadas.
+ */
+export async function entradasDelEvento(eventoId: string): Promise<EntradaPuerta[]> {
+  type Fila = {
+    codigo: string;
+    delivery_id: string;
+    tipo: string;
+    numero: number;
+    anulada: boolean;
+    usada_at: string | null;
+    ticket_deliveries: {
+      first_name: string;
+      last_name: string;
+      document_id: string | null;
+      phone: string | null;
+      email: string | null;
+      order_code: string | null;
+      quantity: number;
+    } | null;
+  };
+  let filas: Fila[];
+  try {
+    filas = await traerTodo<Fila>((desde, hasta) =>
+      supabase
+        .from("entradas")
+        .select(
+          "codigo, delivery_id, tipo, numero, anulada, usada_at, ticket_deliveries(first_name, last_name, document_id, phone, email, order_code, quantity)",
+        )
+        .eq("event_id", eventoId)
+        .order("created_at")
+        .order("id")
+        .range(desde, hasta) as unknown as PromiseLike<{ data: Fila[] | null; error: { message: string } | null }>,
+    );
+  } catch (e) {
+    throw new Error(faltaV58(e instanceof Error ? e.message : String(e)));
+  }
+  return filas.map((f) => {
+    const v = f.ticket_deliveries;
+    return {
+      codigo: f.codigo,
+      deliveryId: f.delivery_id,
+      tipo: f.tipo,
+      numero: f.numero,
+      anulada: f.anulada,
+      usadaAt: f.usada_at,
+      nombre: v ? `${v.first_name} ${v.last_name}`.trim() : "",
+      documento: v?.document_id ?? "",
+      telefono: v?.phone ?? "",
+      email: v?.email ?? "",
+      pedido: v?.order_code ?? "",
+      cantidad: v?.quantity ?? 0,
+    };
+  });
 }
 
 export type EstadoEntrada = "valida" | "usada" | "anulada" | "evento_cancelado";
