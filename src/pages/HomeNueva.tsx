@@ -340,6 +340,84 @@ const etiquetaDe = (e: EntradaCarrusel): string | null => {
 /** Ancho de la tarjeta según la pantalla: 2 columnas en celular, 3 y 4 después. */
 const TAMANOS = "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw";
 
+/** La proporción de todas las tarjetas: la de un flyer de 800×1000. */
+const FORMATO = 4 / 5;
+
+/**
+ * Qué franja de cada flyer se ve en el 4:5, en % (`object-position` vertical),
+ * elegida mirando el arte. Sólo hace falta para los que NO son 4:5: un flyer de
+ * historia (9:16) en 4:5 muestra el 70 % de su alto, y hay que decidir qué 70 %.
+ * Lo que no está acá va al 40 % (los títulos suelen ir arriba).
+ *
+ * MAQUETA: al pasar a la home real esto es el encuadre del panel, con la vista
+ * previa en 4:5 (hoy ese control está pensado para la tarjeta 4:3).
+ */
+const ENCUADRE: Record<string, number> = {
+  "odisea-navidad-canelones": 57, // de "24.12" a los logos; quedan afuera las estrellas
+  "oversize-xxl-09-01": 40, // de "the mood is" a los pies; se cortan los logos de abajo
+};
+
+/**
+ * El color del borde de una imagen (promedio de las cuatro esquinas), para
+ * completar un flyer más ancho que 4:5 con su propio fondo en vez de recortarlo.
+ * Supabase sirve las imágenes con CORS, así que el canvas se puede leer; si no,
+ * queda en `null` y la imagen se recorta como las demás.
+ */
+const colorDeBorde = (img: HTMLImageElement): string | null => {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 24;
+    c.height = 24;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, 24, 24);
+    const px = [ctx.getImageData(0, 0, 1, 1), ctx.getImageData(23, 0, 1, 1), ctx.getImageData(0, 23, 1, 1), ctx.getImageData(23, 23, 1, 1)];
+    const prom = [0, 1, 2].map((i) => Math.round(px.reduce((a, p) => a + p.data[i], 0) / 4));
+    return `rgb(${prom.join(",")})`;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * El flyer en el formato único. Tres casos según su forma real:
+ * - 4:5 (casi todos): entero, sin tocar.
+ * - más alto (historias 9:16): se recorta a lo alto con el encuadre de arriba.
+ * - más ancho (cuadrado, apaisado): entero, y las franjas que faltan arriba y
+ *   abajo se pintan con el color de su propio borde, así no se nota el agregado.
+ */
+const FlyerTarjeta = ({ imagen, slug, nombre }: { imagen: string; slug: string; nombre: string }) => {
+  const [relleno, setRelleno] = useState<string | null>(null);
+  const src = imagenRedimensionada(imagen, 640);
+  const srcSet = srcSetRedimensionado(imagen) || undefined;
+  const y = ENCUADRE[slug] ?? 40;
+
+  const alCargar = (ev: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = ev.currentTarget;
+    const proporcion = img.naturalWidth / img.naturalHeight;
+    // Hasta un 6 % más ancho que 4:5 se recorta sin que se note (800×988, 800×996).
+    if (proporcion > FORMATO * 1.06) setRelleno(colorDeBorde(img));
+  };
+
+  return (
+    <img
+      src={src}
+      srcSet={srcSet}
+      sizes={TAMANOS}
+      alt={`Flyer de ${nombre}`}
+      loading="lazy"
+      crossOrigin="anonymous"
+      onLoad={alCargar}
+      className="nv-tarjeta__img"
+      style={
+        relleno
+          ? { objectFit: "contain", backgroundColor: relleno }
+          : { objectPosition: `50% ${y}%` }
+      }
+    />
+  );
+};
+
 const TarjetaFecha = ({
   e,
   ahora,
@@ -351,14 +429,11 @@ const TarjetaFecha = ({
 }) => {
   const f = partesFecha(e.destino.date);
   const teaser = e.revealAt ? esProximamente(e.revealAt, ahora) : false;
-  const pos = e.destino.imagePosition;
   const etiqueta = !e.agotado && !teaser ? etiquetaDe(e) : null;
   const tickets = e.dias.flatMap((d) => d.tickets);
   const quedan = stockAMostrar(stockDelLote(tickets), stockHoja);
   const varios = e.dias.length > 1;
   const imagen = e.destino.image;
-  const src = imagen ? imagenRedimensionada(imagen, 640) : "";
-  const srcSet = imagen ? srcSetRedimensionado(imagen) || undefined : undefined;
 
   const contenido = (
     <>
@@ -368,20 +443,7 @@ const TarjetaFecha = ({
             // Teaser (v49): se pide a 48 px y se desenfoca, así no se baja el flyer real.
             <img src={imagenRedimensionada(imagen, 48)} alt="" className="nv-tarjeta__img nv-tarjeta__img--borrosa" />
           ) : (
-            <>
-              {/* El flyer se ve ENTERO (contain). Si no es 4:5, lo que sobra se
-                  llena con la misma imagen desenfocada: mismo src, no baja nada más. */}
-              <img src={src} srcSet={srcSet} sizes={TAMANOS} alt="" aria-hidden="true" loading="lazy" className="nv-tarjeta__fondo" />
-              <img
-                src={src}
-                srcSet={srcSet}
-                sizes={TAMANOS}
-                alt={`Flyer de ${e.nombre}`}
-                loading="lazy"
-                className="nv-tarjeta__img"
-                style={{ objectPosition: `${pos?.x ?? 50}% ${pos?.y ?? 50}%` }}
-              />
-            </>
+            <FlyerTarjeta imagen={imagen} slug={e.destino.slug} nombre={e.nombre} />
           )
         ) : (
           <span className="nv-display flex h-full items-center justify-center p-4 text-center text-3xl text-[var(--nv-gris)]">
@@ -410,12 +472,13 @@ const TarjetaFecha = ({
           {varios ? e.fecha : `${f.semana} ${f.dia} ${f.mes}`}
         </span>
         <span className="nv-display nv-tarjeta__nombre">{e.nombre}</span>
-        {e.lugar && <span className="nv-rotulo !text-[0.7rem] text-[var(--nv-gris)]">{e.lugar}</span>}
+        <span className="nv-rotulo nv-tarjeta__lugar !text-[0.7rem] text-[var(--nv-gris)]">{e.lugar || "\u00a0"}</span>
         {quedan !== undefined && !e.agotado && !teaser && (
           <span className="text-xs font-semibold text-[var(--nv-naranja)]">
             {quedan === 1 ? "Queda 1 entrada" : `Quedan ${quedan} entradas`} en este lote
           </span>
         )}
+        <span aria-hidden="true" className="block h-2" />
         <span className={`nv-tarjeta__cta ${e.agotado || teaser ? "nv-tarjeta__cta--apagado" : ""}`}>
           {e.agotado ? "Ver la fecha" : teaser ? "Se revela pronto" : varios ? `Elegí tu día (${e.dias.length})` : "Comprar"}
           {!teaser && <ArrowRight className="nv-flecha h-5 w-5" strokeWidth={2.5} />}
