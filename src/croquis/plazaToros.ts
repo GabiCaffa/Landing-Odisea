@@ -71,7 +71,7 @@ const piezas: Pieza[] = [
     fondo: ESC.frente - ESC.fondo,
     altura: 1.6,
     elevado: { fondo: VIP_FRENTE - ESC.fondo, altura: VIP_ALTURA },
-    texto: "NAVIDAD\nODÍSEA",
+    texto: "NAVIDAD\nODISEA",
   },
   {
     tipo: "escalera",

@@ -14,7 +14,7 @@ import { armarAsunto, carritoParaUrl, rellenar, SITIO, valoresDe } from "./_recu
  * ─── Por qué pasa por acá ───────────────────────────────────────────────────
  *
  * La API key de Resend NO puede viajar al navegador: quien la vea puede mandar
- * mails en nombre de ODÍSEA. Vive en la variable `RESEND_API_KEY` de Vercel.
+ * mails en nombre de ODISEA. Vive en la variable `RESEND_API_KEY` de Vercel.
  *
  * ─── Quién puede usarla ─────────────────────────────────────────────────────
  *
@@ -29,7 +29,7 @@ import { armarAsunto, carritoParaUrl, rellenar, SITIO, valoresDe } from "./_recu
  *
  * Variables de entorno (Vercel → Settings → Environment Variables):
  *   RESEND_API_KEY          obligatoria
- *   MAIL_RECUPERO_FROM      remitente, ej. "ODÍSEA <hola@novedades.odiseaoficial.com>"
+ *   MAIL_RECUPERO_FROM      remitente, ej. "ODISEA <hola@novedades.odiseaoficial.com>"
  *                           (el dominio tiene que estar verificado en Resend)
  *   MAIL_RECUPERO_REPLY_TO  opcional, a dónde van las respuestas
  *   VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY  (las mismas del sitio)

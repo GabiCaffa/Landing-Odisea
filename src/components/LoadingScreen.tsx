@@ -1,5 +1,5 @@
 /**
- * Pantalla de carga branded ODÍSEA. Se usa como fallback del Suspense (al
+ * Pantalla de carga branded ODISEA. Se usa como fallback del Suspense (al
  * cambiar de página) y en los estados de carga de sesión (Profile / Admin).
  */
 const LoadingScreen = ({ label = "Cargando" }: { label?: string }) => (

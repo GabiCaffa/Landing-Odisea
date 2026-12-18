@@ -4522,7 +4522,7 @@ const BirthdayActions = ({
     </button>
     {b.email && (
       <a
-        href={`mailto:${b.email}?subject=${encodeURIComponent("Tu promo de cumpleaños · ODÍSEA")}`}
+        href={`mailto:${b.email}?subject=${encodeURIComponent("Tu promo de cumpleaños · ODISEA")}`}
         className="p-2 hover:bg-secondary transition-colors"
         title="Escribir email"
         aria-label="Escribir email"
@@ -5300,7 +5300,7 @@ const BirthdayWhatsAppModal = ({
             className="w-full border border-border bg-background p-3 text-base sm:text-sm leading-relaxed focus:outline-none focus:border-foreground"
           />
           <p className="text-[11px] text-muted-foreground">
-            Sale desde <b>tu</b> WhatsApp, no desde el número de ODÍSEA — por eso el
+            Sale desde <b>tu</b> WhatsApp, no desde el número de ODISEA — por eso el
             mensaje dice que le dejás tu número.
           </p>
         </div>
@@ -5966,7 +5966,7 @@ const calcAge = (birth: string) => {
 /**
  * Las muestras de color están escritas a mano y no salen de los tokens a
  * propósito: el panel NO se tematiza (ver isThemedPath en ThemeContext), así
- * que acá `bg-celeste` siempre daría el naranja de ODÍSEA. Para ver de qué
+ * que acá `bg-celeste` siempre daría el naranja de ODISEA. Para ver de qué
  * color es un tema hay que pintarlo literal.
  */
 const THEME_SWATCHES: Record<SiteTheme, { colors: string[]; caption: string }> = {
@@ -6005,7 +6005,7 @@ const AppearanceAdmin = () => {
       title: next === "base" ? "Volver al tema de siempre" : `Activar el tema ${THEME_LABELS[next]}`,
       description:
         next === "base"
-          ? "El sitio vuelve a la paleta original de ODÍSEA para todos los visitantes, ahora mismo."
+          ? "El sitio vuelve a la paleta original de ODISEA para todos los visitantes, ahora mismo."
           : `Todos los visitantes van a ver el sitio con la paleta ${THEME_LABELS[next]} a partir de este momento. Lo podés apagar desde acá cuando quieras.`,
       confirmText: next === "base" ? "Volver al original" : "Activar",
     });

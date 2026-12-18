@@ -51,7 +51,7 @@ const meta = (clave, nombre) => {
 console.log("── Lo del evento quedó puesto ─────────────────────────────");
 check("El <title> nombra la fecha", /<title>[^<]*HALLOWEEN COLONIA[^<]*<\/title>/.test(html),
   (html.match(/<title>[^<]*<\/title>/) || [])[0]);
-check("El <title> ya NO es el de la home", !/<title>ODÍSEA · Fiestas y eventos en Uruguay<\/title>/.test(html));
+check("El <title> ya NO es el de la home", !/<title>ODISEA · Fiestas y eventos en Uruguay<\/title>/.test(html));
 check("canonical apunta al evento",
   /<link rel="canonical" href="https:\/\/www\.odiseaoficial\.com\/evento\/halloween-colonia"/.test(html),
   (html.match(/<link[^>]*canonical[^>]*>/) || [])[0]);

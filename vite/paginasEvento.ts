@@ -97,7 +97,7 @@ const fechaCorta = (iso: string) => {
 export function htmlDeEvento(base: string, e: EventoPagina): string {
   const avisos: string[] = [];
   const urlEvento = `${SITIO}${RUTA_EVENTO}/${e.slug}`;
-  const titulo = `${e.name} · ${fechaCorta(e.date)} · ${e.location} | ODÍSEA`;
+  const titulo = `${e.name} · ${fechaCorta(e.date)} · ${e.location} | ODISEA`;
 
   const activos = (e.event_ticket_types ?? []).filter((t) => t.active);
   const precio = activos.length ? Math.min(...activos.map((t) => t.price)) : null;
@@ -171,7 +171,7 @@ export function htmlDeEvento(base: string, e: EventoPagina): string {
     },
     ...(e.image_url ? { image: [e.image_url] } : {}),
     ...(e.description ? { description: e.description } : {}),
-    organizer: { "@type": "Organization", name: "ODÍSEA", url: SITIO },
+    organizer: { "@type": "Organization", name: "ODISEA", url: SITIO },
     ...(precio !== null
       ? {
           offers: {
@@ -191,7 +191,7 @@ export function htmlDeEvento(base: string, e: EventoPagina): string {
   const organizacion = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "ODÍSEA",
+    name: "ODISEA",
     url: SITIO,
     logo: `${SITIO}/email-logo-white.png`,
     sameAs: ["https://www.instagram.com/odisea.uy"],
@@ -221,7 +221,7 @@ export function htmlDeEvento(base: string, e: EventoPagina): string {
     (precio !== null ? ` · entradas desde ${fmtPrecio(precio, moneda)}` : "") +
     `</p>` +
     (e.description ? `<p>${texto(e.description)}</p>` : "") +
-    `<p><a href="${SITIO}/">Ver todas las fechas de ODÍSEA</a></p></noscript>`;
+    `<p><a href="${SITIO}/">Ver todas las fechas de ODISEA</a></p></noscript>`;
 
   /**
    * **Se ancla a `#root`, NO al primer `<noscript>` del documento.**
@@ -289,7 +289,7 @@ export function htmlDeMapa(base: string, e: EventoPagina): string {
   // Los nombres pueden venir con espacios de más desde el panel.
   const nombre = e.name.replace(/\s+/g, " ").trim();
   const lugar = (e.location ?? "").replace(/\s+/g, " ").trim();
-  const titulo = `Mapa 3D · ${nombre} | ODÍSEA`;
+  const titulo = `Mapa 3D · ${nombre} | ODISEA`;
   const descripcion =
     `Recorré en 3D el predio de ${nombre}: sectores, barras, baños, accesos y la pista. ` +
     `${fechaCorta(e.date)}${lugar ? ` en ${lugar}` : ""}.`;

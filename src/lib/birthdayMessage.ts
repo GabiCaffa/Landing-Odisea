@@ -16,7 +16,7 @@ import type { BirthdaySignup } from "@/lib/birthdays";
  * 1. **Sin emojis.** El original tenía dos o tres por línea. Va con signos de
  *    exclamación en su lugar.
  * 2. **Firma con el nombre real del encargado**, que sale de su perfil. Un
- *    "somos el equipo de ODÍSEA" impersonal rompe justo lo que el mensaje hace.
+ *    "somos el equipo de ODISEA" impersonal rompe justo lo que el mensaje hace.
  * 3. **Que no suene a IA.** En concreto: nada de viñetas, ni de frases
  *    simétricas, ni de "¡Esperamos verte pronto!". Se escribe como habla una
  *    persona en Uruguay.
@@ -52,8 +52,8 @@ export function buildBirthdayMessage(input: BirthdayMessageInput): string {
     `Hola ${nombre}! Cómo va?`,
     ``,
     conEvento
-      ? `Soy ${encargado}, del equipo de ODÍSEA. Te escribo porque tu beneficio de cumpleaños quedó confirmado para ${input.evento}.`
-      : `Soy ${encargado}, del equipo de ODÍSEA. Te escribo porque tu beneficio de cumpleaños quedó confirmado.`,
+      ? `Soy ${encargado}, del equipo de ODISEA. Te escribo porque tu beneficio de cumpleaños quedó confirmado para ${input.evento}.`
+      : `Soy ${encargado}, del equipo de ODISEA. Te escribo porque tu beneficio de cumpleaños quedó confirmado.`,
     ``,
     `Yo voy a ser el que te entregue tus regalitos durante la noche, así que te dejo mi número para que estemos en contacto y sea más fácil encontrarnos.`,
     ``,
@@ -74,9 +74,9 @@ export function buildBirthdayMessage(input: BirthdayMessageInput): string {
  * chat vacío.
  *
  * > **El mensaje sale del WhatsApp del encargado, o sea de su número personal**,
- * > no del de ODÍSEA. Es una consecuencia de abrir `wa.me` desde su teléfono, y
+ * > no del de ODISEA. Es una consecuencia de abrir `wa.me` desde su teléfono, y
  * > acá es lo buscado: el texto justamente dice "te dejo mi número". Si alguna
- * > vez tiene que salir del número de ODÍSEA, no se arregla con otro link:
+ * > vez tiene que salir del número de ODISEA, no se arregla con otro link:
  * > hay que ir a la API de WhatsApp Business.
  */
 export function buildBirthdayWhatsAppUrl(

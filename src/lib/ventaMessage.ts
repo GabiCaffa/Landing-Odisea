@@ -13,7 +13,7 @@
  *
  * No manda nada solo: abre `wa.me` con el texto puesto y quien atiende lo
  * envía. Sale del WhatsApp que esté abierto en ese dispositivo (el Business de
- * ODÍSEA si se usa desde ahí).
+ * ODISEA si se usa desde ahí).
  */
 
 import { urlAbsolutaDePedido } from "@/lib/rutas";

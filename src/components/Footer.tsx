@@ -22,7 +22,7 @@ const Footer = () => {
           {/* Logo */}
           <img
             src={odiseaLogoWhite}
-            alt="ODÍSEA"
+            alt="ODISEA"
             className="h-10 md:h-14 w-auto object-contain"
           />
 
@@ -70,7 +70,7 @@ const Footer = () => {
           {/* Copyright */}
           <div className="space-y-1.5">
             <p className="text-xs text-papel/50 tracking-wide">
-              © {currentYear} ODÍSEA. Todos los derechos reservados.
+              © {currentYear} ODISEA. Todos los derechos reservados.
             </p>
             <p className="text-[10px] text-papel/35 tracking-wide">
               Diseñado y desarrollado por LiSoft · lisoftuy@gmail.com

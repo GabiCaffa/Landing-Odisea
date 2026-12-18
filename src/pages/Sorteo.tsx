@@ -111,7 +111,7 @@ const Sorteo = () => {
   useEffect(() => {
     if (!sorteo) return;
     const previo = document.title;
-    document.title = `${sorteo.title} · ODÍSEA`;
+    document.title = `${sorteo.title} · ODISEA`;
     return () => {
       document.title = previo;
     };

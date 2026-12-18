@@ -170,7 +170,7 @@ interface EventoDb {
  * **El problema que resuelve, verificado en Google real.** El sitio ya sale
  * PRIMERO en "odisea fiesta" y "odisea oficial", así que posicionar no era el
  * problema. Lo que pasaba es otra cosa: el resumen de IA de Google armaba las
- * "Próximas Fechas" de ODÍSEA citando **Instagram y MiEntrada**, no el sitio
+ * "Próximas Fechas" de ODISEA citando **Instagram y MiEntrada**, no el sitio
  * propio — y en esa misma búsqueda MiEntrada aparecía segundo mostrando fecha,
  * hora y lugar. Google ya sabía las fechas, pero las aprendía de terceros.
  *
@@ -254,7 +254,7 @@ function bakeEventos(url?: string, key?: string): Plugin {
               },
               ...(e.image_url ? { image: [e.image_url] } : {}),
               ...(e.description ? { description: e.description } : {}),
-              organizer: { "@type": "Organization", name: "ODÍSEA", url: SITIO },
+              organizer: { "@type": "Organization", name: "ODISEA", url: SITIO },
               ...(precio !== null
                 ? {
                     offers: {
@@ -275,7 +275,7 @@ function bakeEventos(url?: string, key?: string): Plugin {
           const organizacion = {
             "@context": "https://schema.org",
             "@type": "Organization",
-            name: "ODÍSEA",
+            name: "ODISEA",
             url: SITIO,
             logo: `${SITIO}/email-logo-white.png`,
             description:
@@ -311,7 +311,7 @@ function bakeEventos(url?: string, key?: string): Plugin {
             })
             .join("");
           const noscript =
-            `    <noscript><h1>ODÍSEA · Fiestas y eventos en Uruguay</h1>` +
+            `    <noscript><h1>ODISEA · Fiestas y eventos en Uruguay</h1>` +
             `<p>Productora de eventos en Colonia del Sacramento, Paysandú y Nueva Helvecia.</p>` +
             `<h2>Próximas fechas</h2><ul>${texto}</ul></noscript>`;
 

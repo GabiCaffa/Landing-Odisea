@@ -81,7 +81,7 @@ export const linkBaja = (email, firma, sitio = SITIO) => `${sitio}/baja?${query(
 /** El de un click que usan Gmail y Yahoo (cabecera `List-Unsubscribe`). */
 export const linkBajaUnClick = (email, firma, sitio = SITIO) => `${sitio}/api/baja?${query(email, firma)}`;
 
-const PIE_BAJA = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-family:Helvetica,Arial,sans-serif;"><tr><td align="center" style="padding:16px 24px;font-size:11px;line-height:1.6;color:#9a9a9a;">¿No querés recibir más mails de ODÍSEA? <a href="{{baja}}" style="color:#9a9a9a;text-decoration:underline;">Darme de baja</a></td></tr></table>`;
+const PIE_BAJA = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-family:Helvetica,Arial,sans-serif;"><tr><td align="center" style="padding:16px 24px;font-size:11px;line-height:1.6;color:#9a9a9a;">¿No querés recibir más mails de ODISEA? <a href="{{baja}}" style="color:#9a9a9a;text-decoration:underline;">Darme de baja</a></td></tr></table>`;
 
 /** Si el HTML no tiene el link de baja, se le agrega al final. */
 export function conBaja(html) {
@@ -123,7 +123,7 @@ export function armarMailCampana({ asunto, html, from, replyTo }, d, sitio = SIT
   };
 }
 
-export const ASUNTO_CAMPANA = "{{nombre}}, se viene una nueva fecha de ODÍSEA";
+export const ASUNTO_CAMPANA = "{{nombre}}, se viene una nueva fecha de ODISEA";
 
 export const HTML_CAMPANA = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f2ef;margin:0;padding:32px 0;font-family:Helvetica,Arial,sans-serif;">
   <tr>
@@ -131,7 +131,7 @@ export const HTML_CAMPANA = `<table role="presentation" width="100%" cellpadding
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#ffffff;border:1px solid #ececec;border-radius:14px;overflow:hidden;">
         <tr>
           <td style="background-color:#141414;padding:26px 32px;text-align:center;">
-            <img src="https://odiseaoficial.com/email-logo-white.png" alt="ODÍSEA" height="40" style="height:40px;width:auto;display:inline-block;border:0;outline:none;text-decoration:none;" />
+            <img src="https://odiseaoficial.com/email-logo-white.png" alt="ODISEA" height="40" style="height:40px;width:auto;display:inline-block;border:0;outline:none;text-decoration:none;" />
           </td>
         </tr>
         <tr>

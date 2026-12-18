@@ -100,7 +100,7 @@ export async function armarExcelVentas(
 ): Promise<{ buffer: ArrayBuffer; hojas: number; filas: number }> {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "ODÍSEA";
+  wb.creator = "ODISEA";
   wb.created = new Date();
   // Que Excel recalcule las fórmulas al abrir, por si se agregan filas a mano.
   wb.calcProperties.fullCalcOnLoad = true;

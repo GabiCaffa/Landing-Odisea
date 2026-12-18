@@ -4474,6 +4474,12 @@ deja un byte invisible en el fuente que dispara `no-irregular-whitespace`.
 
 ## 7. Branding / UI
 
+- **La marca se escribe ODISEA, sin tilde** (pedido del autor, 18/12/2026): en el sitio,
+  los títulos, el preview de los links, los mails y el panel. En este documento quedan
+  muchas "ODÍSEA" de antes: son historia, no la regla. El remitente de los mails
+  (`MAIL_RECUPERO_FROM` en Vercel) y la plantilla de confirmación de Supabase se cambian
+  a mano.
+
 - **Paleta "Minimal Monochrome"** (en `src/index.css`): naranja `#F25C26`
   (token `celeste`, acento), tinta `#141414` (token `tinta`), papel blanco,
   rojo error `#E54B3C` (token `charrua`). Tipografía **Inter Tight**.

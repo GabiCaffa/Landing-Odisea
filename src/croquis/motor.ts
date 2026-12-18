@@ -527,7 +527,7 @@ export function crearCroquis(canvas: HTMLCanvasElement, predio: Predio, op: Opci
   };
 
   /** La imagen de una pantalla LED: degradé rojo con el texto (una línea por `\n`). */
-  function texturaPantalla(texto = "ODÍSEA") {
+  function texturaPantalla(texto = "ODISEA") {
     const c = document.createElement("canvas");
     c.width = 1024;
     c.height = 512;
@@ -842,7 +842,7 @@ export function crearCroquis(canvas: HTMLCanvasElement, predio: Predio, op: Opci
       const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 7.5, 8), mate("#dcdcdc", { flatShading: false }));
       mastil.position.y = 3.75;
       g.add(mastil);
-      const { tex } = texturaTexto(p.texto ?? "ODÍSEA", { fondo: "#f4f4f4", color: "#111114", redondo: false, alto: 120 });
+      const { tex } = texturaTexto(p.texto ?? "ODISEA", { fondo: "#f4f4f4", color: "#111114", redondo: false, alto: 120 });
       const tela = new THREE.Mesh(
         new THREE.PlaneGeometry(1.1, 3.2),
         new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.9 })
@@ -1630,7 +1630,7 @@ export function crearCroquis(canvas: HTMLCanvasElement, predio: Predio, op: Opci
 
   // ── Caminata en primera persona ──
   // Los ojos a 1,65 m. Lo único que se ve de uno es la mano con el vaso de
-  // ODÍSEA, colgada de la cámara. Se mira arrastrando (mouse o dedo) y se camina
+  // ODISEA, colgada de la cámara. Se mira arrastrando (mouse o dedo) y se camina
   // con WASD / flechas / joystick, siempre relativo a hacia dónde se mira.
   const OJOS = 1.65;
   const mano = crearManoConVaso();

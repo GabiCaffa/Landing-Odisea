@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ODÍSEA · Planilla histórica (Google Sheets) → SQL de ticket_deliveries
+ * ODISEA · Planilla histórica (Google Sheets) → SQL de ticket_deliveries
  * ═══════════════════════════════════════════════════════════════════════════
  * Uso, una sola vez, para pasar las fechas ya vendidas al panel:
  *
@@ -209,7 +209,7 @@ const out = [];
 const total = sheets.reduce((a, s) => a + s.rows.length, 0);
 
 out.push("-- ════════════════════════════════════════════════════════════════════════════");
-out.push("-- ODÍSEA · v19 · Importación de la planilla histórica de entregas");
+out.push("-- ODISEA · v19 · Importación de la planilla histórica de entregas");
 out.push("-- ════════════════════════════════════════════════════════════════════════════");
 out.push(`-- Generado por scripts/planilla-a-sql.mjs a partir de ${sheets.length} hoja/s`);
 out.push(`-- (${total} filas). NO editar a mano salvo el bloque de ids de abajo.`);
