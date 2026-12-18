@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
@@ -13,13 +13,11 @@ import OcultarArranque from "@/components/OcultarArranque";
 import AvisoCiudad from "@/components/AvisoCiudad";
 import LoadingScreen from "@/components/LoadingScreen";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import Index from "./pages/Index";
+import HomeNueva from "./pages/HomeNueva";
 
 // Páginas secundarias: code-splitting para que NO entren en el bundle inicial
 // de la home. Así la landing (y sus eventos) arranca con mucho menos JS.
 const NotFound = lazy(() => import("./pages/NotFound"));
-// Maqueta del rediseño de la home (sólo para verla; la home sigue siendo Index).
-const HomeNueva = lazy(() => import("./pages/HomeNueva"));
 const Evento = lazy(() => import("./pages/Evento"));
 const MapaEvento = lazy(() => import("./pages/MapaEvento"));
 const Register = lazy(() => import("./pages/Register"));
@@ -59,7 +57,7 @@ const App = () => (
           <ErrorBoundary>
           <Suspense fallback={<LoadingScreen />}>
             <Routes>
-              <Route path="/" element={<Index />} />
+              <Route path="/" element={<HomeNueva />} />
               {/* La página de una fecha. El tramo tiene que coincidir con
                   RUTA_EVENTO (src/lib/rutas.ts), que es de donde lo saca el
                   plugin que hornea el HTML de cada evento. */}
@@ -95,7 +93,8 @@ const App = () => (
               <Route path="/terminos" element={<Terms />} />
               <Route path="/privacidad" element={<Privacy />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-              <Route path="/nueva" element={<HomeNueva />} />
+              {/* Donde estuvo la maqueta del rediseño: ya es la home. */}
+              <Route path="/nueva" element={<Navigate to="/" replace />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
