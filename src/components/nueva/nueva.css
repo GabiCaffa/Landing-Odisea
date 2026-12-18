@@ -185,72 +185,6 @@
   }
 }
 
-/* ── Lista de fechas tipo line-up ── */
-.nv-fila {
-  position: relative;
-  display: grid;
-  grid-template-columns: 64px 1fr auto;
-  align-items: center;
-  gap: 1rem;
-  padding-block: 1.1rem;
-  border-top: 1px solid var(--nv-linea);
-  transition: color 0.2s;
-}
-@media (min-width: 768px) {
-  .nv-fila {
-    grid-template-columns: 150px 1fr auto auto;
-    gap: 2rem;
-    padding-block: 1.6rem;
-  }
-}
-.nv-fila:last-child {
-  border-bottom: 1px solid var(--nv-linea);
-}
-.nv-fila__nombre {
-  font-size: clamp(2.1rem, 8.5vw, 6.2rem);
-  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.2s;
-}
-.nv-fila:hover .nv-fila__nombre {
-  color: var(--nv-naranja);
-  transform: translateX(10px);
-}
-.nv-fila__flecha {
-  transition: transform 0.3s, color 0.2s;
-}
-.nv-fila:hover .nv-fila__flecha {
-  color: var(--nv-naranja);
-  transform: translateX(6px) rotate(-45deg);
-}
-.nv-fila--apagada {
-  opacity: 0.45;
-}
-
-/* En escritorio, el flyer aparece flotando al pasar por la fila. */
-.nv-fila__vista {
-  display: none;
-}
-@media (hover: hover) and (min-width: 1024px) {
-  .nv-fila__vista {
-    display: block;
-    position: absolute;
-    right: 18%;
-    top: 50%;
-    width: 220px;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    pointer-events: none;
-    z-index: 5;
-    opacity: 0;
-    transform: translateY(-50%) rotate(4deg) scale(0.9);
-    transition: opacity 0.25s, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
-  }
-  .nv-fila:hover .nv-fila__vista {
-    opacity: 1;
-    transform: translateY(-50%) rotate(-3deg) scale(1);
-  }
-}
-
 .nv-chip {
   display: inline-block;
   padding: 0.3rem 0.5rem 0.2rem;
@@ -293,37 +227,356 @@
   -webkit-text-stroke: 1px var(--nv-gris);
 }
 
-/* ── Fotos: tira horizontal que se desliza ── */
+/* ── Carrusel de banners (el componente de siempre, adaptado a la noche) ── */
+.nv-banners > section {
+  padding-top: 4rem !important; /* el header de la maqueta mide 64 px */
+  background: var(--nv-noche) !important;
+}
+.nv-banners-reserva {
+  min-height: calc(4rem + 125vw);
+}
+@media (min-width: 768px) {
+  .nv-banners-reserva {
+    min-height: calc(4rem + 31.25vw);
+  }
+}
+
+/* ── Avisos (votación, sorteo, promo destacada): los componentes de siempre ── */
+.nv-avisos {
+  padding-top: 1.25rem;
+}
+.nv-avisos:empty {
+  display: none;
+}
+
+/* ── Catálogo de fechas: el flyer manda ── */
+.nv-catalogo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem 0.75rem;
+}
+@media (min-width: 768px) {
+  .nv-catalogo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3rem 1.5rem;
+  }
+}
+@media (min-width: 1280px) {
+  .nv-catalogo {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.nv-tarjeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.nv-tarjeta__flyer {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--nv-noche-2);
+}
+.nv-tarjeta__fondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(22px) brightness(0.55) saturate(1.3);
+  transform: scale(1.25);
+}
+.nv-tarjeta__img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.nv-tarjeta:hover .nv-tarjeta__img {
+  transform: scale(1.04);
+}
+.nv-tarjeta__img--borrosa {
+  filter: blur(14px) saturate(1.2);
+  transform: scale(1.2);
+}
+.nv-tarjeta--agotada .nv-tarjeta__img {
+  filter: grayscale(1);
+}
+.nv-tarjeta__etiqueta {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  max-width: 100%;
+  padding: 0.4rem 0.6rem 0.3rem;
+  background: var(--nv-hueso);
+  color: var(--nv-noche);
+  font-family: var(--nv-display);
+  font-weight: 900;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nv-tarjeta__velo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: rgba(11, 11, 12, 0.55);
+  text-align: center;
+  padding: 0.75rem;
+}
+.nv-sello {
+  font-family: var(--nv-display);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 6vw, 2.6rem);
+  text-transform: uppercase;
+  border: 3px solid var(--nv-hueso);
+  padding: 0.1rem 0.6rem 0;
+  transform: rotate(-8deg);
+}
+.nv-contador {
+  font-family: var(--nv-display);
+  font-weight: 800;
+  font-size: 1rem;
+}
+.nv-tarjeta__nombre {
+  font-size: clamp(1.45rem, 5.4vw, 2.3rem);
+  line-height: 0.9;
+  overflow-wrap: anywhere;
+  transition: color 0.2s;
+}
+.nv-tarjeta:hover .nv-tarjeta__nombre {
+  color: var(--nv-naranja);
+}
+.nv-tarjeta__cta {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 46px;
+  margin-top: 0.6rem;
+  padding: 0 0.85rem;
+  background: var(--nv-naranja);
+  color: var(--nv-noche);
+  font-family: var(--nv-display);
+  font-weight: 900;
+  font-size: 1.15rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  transition: background 0.2s;
+}
+.nv-tarjeta:hover .nv-tarjeta__cta {
+  background: var(--nv-hueso);
+}
+.nv-tarjeta:hover .nv-flecha {
+  transform: translateX(5px);
+}
+.nv-tarjeta .nv-flecha {
+  transition: transform 0.25s;
+}
+.nv-tarjeta__cta--apagado {
+  background: transparent;
+  color: var(--nv-hueso);
+  border: 1px solid var(--nv-linea);
+}
+.nv-tarjeta:hover .nv-tarjeta__cta--apagado {
+  background: transparent;
+  border-color: var(--nv-hueso);
+}
+
+/* ── Header ── */
+.nv-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border: 1px solid var(--nv-linea);
+  font-family: var(--nv-display);
+  font-weight: 900;
+  font-size: 1.2rem;
+}
+.nv-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nv-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--nv-noche);
+  overflow-y: auto;
+}
+/* En una columna flex, el margin auto de .nv-ancho la achica al contenido. */
+.nv-menu > .nv-ancho {
+  width: 100%;
+}
+.nv-menu__link {
+  font-family: var(--nv-display);
+  font-weight: 900;
+  font-size: 3.4rem;
+  line-height: 1;
+  text-transform: uppercase;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--nv-linea);
+  animation: nv-entra 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.nv-menu__link:hover {
+  color: var(--nv-naranja);
+}
+@keyframes nv-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ── Fotos: álbumes grandes y una tira que se desliza ── */
+.nv-album {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: 220px;
+  overflow: hidden;
+  background: var(--nv-noche-2);
+  padding: 1.25rem;
+}
+@media (min-width: 768px) {
+  .nv-album {
+    min-height: 320px;
+  }
+}
+.nv-album > img,
+.nv-album > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.nv-album > svg:first-child {
+  inset: auto;
+  top: 1.25rem;
+  right: 1.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.nv-album::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(11, 11, 12, 0.85), transparent 65%);
+}
+.nv-album:hover > img {
+  transform: scale(1.04);
+}
+.nv-album__texto,
+.nv-album__flecha {
+  position: relative;
+  z-index: 1;
+}
+.nv-album__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.nv-album:hover .nv-album__flecha {
+  color: var(--nv-naranja);
+}
 .nv-fotos {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.6rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  padding-bottom: 0.5rem;
   scrollbar-width: none;
 }
 .nv-fotos::-webkit-scrollbar {
   display: none;
 }
-.nv-fotos > * {
+.nv-foto {
+  position: relative;
   flex: 0 0 auto;
-  scroll-snap-align: start;
-  width: 72vw;
-  max-width: 380px;
+  width: 62vw;
+  max-width: 320px;
   aspect-ratio: 4 / 5;
-  object-fit: cover;
-  filter: grayscale(1) contrast(1.1);
-  transition: filter 0.4s;
+  overflow: hidden;
+  scroll-snap-align: start;
+  background: var(--nv-noche-2);
 }
-.nv-fotos > *:hover {
-  filter: none;
+.nv-foto img,
+.nv-foto video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s;
+}
+.nv-foto:hover img {
+  transform: scale(1.04);
+}
+.nv-foto__play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  width: 3rem;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  background: var(--nv-naranja);
+  color: var(--nv-noche);
 }
 
-/* ── Pie con la marca de lado a lado ── */
+/* ── Footer ── */
+.nv-pie {
+  overflow: hidden;
+  border-top: 1px solid var(--nv-linea);
+  background: var(--nv-noche-2);
+}
+.nv-pie__link {
+  display: inline-block;
+  padding: 0.45rem 0;
+  font-size: 0.95rem;
+  color: var(--nv-hueso);
+  transition: color 0.2s;
+}
+.nv-pie__link:hover {
+  color: var(--nv-naranja);
+}
+.nv-icono {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nv-linea);
+  transition: border-color 0.2s, color 0.2s;
+}
+.nv-icono:hover {
+  border-color: var(--nv-naranja);
+  color: var(--nv-naranja);
+}
 .nv-pie__marca {
-  font-size: clamp(5rem, 27vw, 24rem);
+  font-size: clamp(5rem, 36vw, 30rem);
   line-height: 0.78;
   letter-spacing: -0.02em;
+  color: var(--nv-naranja);
+  padding-inline: 0.5rem;
+  margin-bottom: -0.08em;
 }
 
 /* ── Aparecer al hacer scroll ── */
