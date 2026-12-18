@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Mail } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { Eye, EyeOff, Mail, ArrowRight } from "lucide-react";
+import { PaginaNueva, TituloPagina } from "@/components/nueva/MarcoNuevo";
 import PhoneInput from "@/components/PhoneInput";
 import LocationSelect from "@/components/LocationSelect";
 import { useAuth } from "@/contexts/AuthContext";
@@ -162,30 +161,22 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Header />
-      <main className="flex-1 pt-24 md:pt-32 pb-16">
+    <PaginaNueva>
         <div className="container-odisea max-w-2xl">
-          <div className="text-center mb-8 md:mb-10">
-            <p className="eyebrow mb-4">Sumate a la comunidad</p>
-            <h1 className="title-sport text-5xl md:text-6xl mb-4 text-tinta">
-              CREAR <span className="highlight-celeste">CUENTA</span>
-            </h1>
-            <div className="w-16 h-px bg-celeste mx-auto" />
-          </div>
+          <TituloPagina antes="Sumate a la comunidad" titulo="Crear" resaltado="cuenta" />
 
           {confirmationEmail ? (
-            <div className="border border-border p-6 md:p-8 bg-card text-center space-y-4">
-              <div className="w-14 h-14 rounded-full bg-foreground text-background flex items-center justify-center mx-auto">
+            <div className="nv-form space-y-4 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center bg-[var(--nv-naranja)] text-[var(--nv-noche)]">
                 <Mail className="w-6 h-6" />
               </div>
-              <h2 className="font-display text-2xl tracking-wide">REVISÁ TU EMAIL</h2>
+              <h2 className="nv-display text-4xl">Revisá tu email</h2>
               <p className="text-sm text-muted-foreground">
                 Te enviamos un link de confirmación a{" "}
                 <span className="font-mono">{confirmationEmail}</span>. Hacé click para activar tu
                 cuenta y después iniciá sesión.
               </p>
-              <Link to="/login" state={{ from: volverA }} className="btn-techno-outline inline-block">
+              <Link to="/login" state={{ from: volverA }} className="nv-boton-linea">
                 Ir al login
               </Link>
               <p className="text-sm text-muted-foreground">
@@ -203,7 +194,7 @@ const Register = () => {
           ) : (
             <form
               onSubmit={handleSubmit}
-              className="space-y-6 rounded-2xl border border-border p-6 md:p-8 bg-card shadow-[var(--shadow-md)]"
+              className="nv-form space-y-6"
             >
               {/* ─── Datos personales ─── */}
               <FormSection title="Datos personales">
@@ -384,9 +375,10 @@ const Register = () => {
               <button
                 type="submit"
                 disabled={submitting || !acceptedTerms}
-                className="btn-techno w-full disabled:opacity-60 disabled:cursor-not-allowed"
+                className="nv-boton w-full disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? "Creando cuenta..." : "Crear cuenta"}
+                {!submitting && <ArrowRight className="nv-flecha h-6 w-6" strokeWidth={2.5} />}
               </button>
 
               <p className="text-center text-sm text-muted-foreground">
@@ -398,17 +390,13 @@ const Register = () => {
             </form>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+    </PaginaNueva>
   );
 };
 
 const FormSection = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="space-y-4">
-    <p className="text-xs tracking-[0.3em] uppercase text-muted-foreground border-b border-border pb-2">
-      {title}
-    </p>
+    <p className="nv-rotulo border-b border-border pb-2 text-[var(--nv-naranja)]">{title}</p>
     {children}
   </div>
 );

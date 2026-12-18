@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { PaginaNueva, TituloPagina } from "@/components/nueva/MarcoNuevo";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -42,21 +41,11 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Header />
-      <main className="flex-1 pt-24 md:pt-32 pb-16">
+    <PaginaNueva>
         <div className="container-odisea max-w-md">
-          <div className="text-center mb-8 md:mb-10">
-            <p className="font-sport text-xs tracking-[0.4em] uppercase text-celeste-deep font-bold mb-3">
-              Bienvenido de nuevo
-            </p>
-            <h1 className="title-sport text-5xl md:text-6xl tracking-wide font-black mb-3 text-tinta">
-              INICIAR <span className="highlight-celeste">SESIÓN</span>
-            </h1>
-            <div className="w-20 h-1.5 bg-tinta mx-auto" />
-          </div>
+          <TituloPagina antes="Bienvenido de nuevo" titulo="Iniciar" resaltado="sesión" />
 
-          <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-border p-6 md:p-8 bg-card shadow-[var(--shadow-md)]">
+          <form onSubmit={handleSubmit} className="nv-form space-y-5">
             <label className="block">
               <span className="block text-xs tracking-[0.2em] uppercase text-muted-foreground mb-2">
                 Email
@@ -109,13 +98,14 @@ const Login = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="btn-techno w-full disabled:opacity-60 disabled:cursor-not-allowed"
+              className="nv-boton w-full disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Ingresando..." : "Ingresar"}
+              {!submitting && <ArrowRight className="nv-flecha h-6 w-6" strokeWidth={2.5} />}
             </button>
 
             {needsConfirm && (
-              <div className="rounded-lg border border-border bg-muted/40 p-3 text-center text-sm text-muted-foreground">
+              <div className="border border-border bg-muted/40 p-3 text-center text-sm text-muted-foreground">
                 Tu email todavía no está confirmado.{" "}
                 <button
                   type="button"
@@ -137,9 +127,7 @@ const Login = () => {
           </form>
 
         </div>
-      </main>
-      <Footer />
-    </div>
+    </PaginaNueva>
   );
 };
 

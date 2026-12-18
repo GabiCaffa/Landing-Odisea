@@ -7,7 +7,7 @@ import "./nueva.css";
 import { isStaffRole, useAuth } from "@/contexts/AuthContext";
 import { useHayPedidos } from "@/lib/pedidosWeb";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
-import { INSTAGRAM, MAIL, RUTAS_INICIO, WHATSAPP, type RutasNueva } from "./rutasNueva";
+import { INSTAGRAM, MAIL, RUTAS_HOME, RUTAS_INICIO, WHATSAPP, type RutasNueva } from "./rutasNueva";
 
 /**
  * Header y footer del diseño nuevo (`.nv`), compartidos por la home y la página
@@ -283,3 +283,25 @@ export const PieNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
   );
 };
 
+
+/**
+ * Página suelta con el diseño nuevo (login, registro…): header, el contenido
+ * y el footer, con los links a las secciones de la home.
+ */
+export const PaginaNueva = ({ children }: { children: React.ReactNode }) => (
+  <div className="nv flex flex-col">
+    <NavNueva rutas={RUTAS_HOME} />
+    <main className="flex-1 pb-16 pt-28 md:pt-36">{children}</main>
+    <PieNueva rutas={RUTAS_HOME} />
+  </div>
+);
+
+/** El encabezado de esas páginas: una línea chica en naranja y el título enorme. */
+export const TituloPagina = ({ antes, titulo, resaltado }: { antes: string; titulo: string; resaltado: string }) => (
+  <div className="mb-8 md:mb-10">
+    <p className="nv-rotulo mb-3 text-[var(--nv-naranja)]">{antes}</p>
+    <h1 className="nv-display text-[clamp(3.4rem,14vw,6.5rem)]">
+      {titulo} <span className="text-[var(--nv-naranja)]">{resaltado}</span>
+    </h1>
+  </div>
+);
