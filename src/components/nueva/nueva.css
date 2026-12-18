@@ -1,0 +1,349 @@
+/*
+ * MAQUETA de la home nueva (/nueva). Todo vive bajo `.nv`: no toca la home de
+ * siempre ni los temas estacionales (los colores van escritos acá a propósito,
+ * para que `data-theme` no los cambie mientras se evalúa el diseño).
+ *
+ * Dirección: afiche de festival. Negro noche, hueso y el naranja de ODÍSEA como
+ * único acento. Tipografía condensada y enorme (Big Shoulders Display) para los
+ * títulos, Inter Tight para leer. Sin tarjetas redondeadas ni sombras suaves:
+ * líneas finas, bloques llenos y la foto grande.
+ */
+
+.nv {
+  --nv-noche: #0b0b0c;
+  --nv-noche-2: #151517;
+  --nv-hueso: #f1ede4;
+  --nv-gris: #8d8a84;
+  --nv-linea: rgba(241, 237, 228, 0.14);
+  --nv-naranja: #f25c26;
+  --nv-display: "Big Shoulders Display", "Inter Tight", system-ui, sans-serif;
+  --nv-texto: "Inter Tight", system-ui, sans-serif;
+  background: var(--nv-noche);
+  color: var(--nv-hueso);
+  font-family: var(--nv-texto);
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+.nv ::selection {
+  background: var(--nv-naranja);
+  color: var(--nv-noche);
+}
+
+.nv-display {
+  font-family: var(--nv-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.86;
+  letter-spacing: -0.01em;
+}
+
+/* Rótulos chicos: la misma letra condensada, espaciada. */
+.nv-rotulo {
+  font-family: var(--nv-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.nv-contorno {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--nv-hueso);
+}
+
+.nv-ancho {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+@media (min-width: 768px) {
+  .nv-ancho {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* ── Botón principal: bloque naranja, sin redondeo, flecha que avanza ── */
+.nv-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-height: 56px;
+  padding: 0 1.25rem;
+  background: var(--nv-naranja);
+  color: var(--nv-noche);
+  font-family: var(--nv-display);
+  font-weight: 900;
+  font-size: 1.35rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  transition: background 0.2s;
+}
+.nv-boton:hover {
+  background: var(--nv-hueso);
+}
+.nv-boton .nv-flecha {
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.nv-boton:hover .nv-flecha {
+  transform: translateX(6px);
+}
+
+.nv-boton-linea {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 1px solid var(--nv-linea);
+  font-family: var(--nv-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transition: border-color 0.2s, color 0.2s;
+}
+.nv-boton-linea:hover {
+  border-color: var(--nv-naranja);
+  color: var(--nv-naranja);
+}
+
+/* ── Hero: el flyer de la próxima fecha tiñe todo el fondo ── */
+.nv-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: flex;
+  align-items: flex-end;
+  padding-top: 5rem;
+  padding-bottom: 2rem;
+}
+.nv-hero__aura {
+  position: absolute;
+  inset: -10%;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(70px) saturate(1.4);
+  opacity: 0.45;
+  transform: scale(1.1);
+}
+.nv-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, rgba(11, 11, 12, 0.2) 0%, rgba(11, 11, 12, 0.55) 55%, var(--nv-noche) 100%);
+}
+.nv-hero__titulo {
+  font-size: clamp(4.2rem, 19vw, 13rem);
+}
+.nv-hero__flyer {
+  display: block;
+  height: min(38svh, 360px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+/* En escritorio el flyer es la otra mitad del hero: alto, para que no quede
+   una franja vacía arriba del título. */
+@media (min-width: 1024px) {
+  .nv-hero__flyer {
+    height: min(74svh, 680px);
+  }
+}
+
+/* ── Cinta de fechas que corre ── */
+.nv-cinta {
+  overflow: hidden;
+  background: var(--nv-naranja);
+  color: var(--nv-noche);
+  border-block: 1px solid var(--nv-noche);
+}
+.nv-cinta__pista {
+  display: flex;
+  width: max-content;
+  animation: nv-cinta 38s linear infinite;
+}
+.nv-cinta__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.85rem 1.5rem 0.75rem;
+  font-family: var(--nv-display);
+  font-weight: 900;
+  font-size: 1.6rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@keyframes nv-cinta {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ── Lista de fechas tipo line-up ── */
+.nv-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1.1rem;
+  border-top: 1px solid var(--nv-linea);
+  transition: color 0.2s;
+}
+@media (min-width: 768px) {
+  .nv-fila {
+    grid-template-columns: 150px 1fr auto auto;
+    gap: 2rem;
+    padding-block: 1.6rem;
+  }
+}
+.nv-fila:last-child {
+  border-bottom: 1px solid var(--nv-linea);
+}
+.nv-fila__nombre {
+  font-size: clamp(2.1rem, 8.5vw, 6.2rem);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.2s;
+}
+.nv-fila:hover .nv-fila__nombre {
+  color: var(--nv-naranja);
+  transform: translateX(10px);
+}
+.nv-fila__flecha {
+  transition: transform 0.3s, color 0.2s;
+}
+.nv-fila:hover .nv-fila__flecha {
+  color: var(--nv-naranja);
+  transform: translateX(6px) rotate(-45deg);
+}
+.nv-fila--apagada {
+  opacity: 0.45;
+}
+
+/* En escritorio, el flyer aparece flotando al pasar por la fila. */
+.nv-fila__vista {
+  display: none;
+}
+@media (hover: hover) and (min-width: 1024px) {
+  .nv-fila__vista {
+    display: block;
+    position: absolute;
+    right: 18%;
+    top: 50%;
+    width: 220px;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0;
+    transform: translateY(-50%) rotate(4deg) scale(0.9);
+    transition: opacity 0.25s, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+  }
+  .nv-fila:hover .nv-fila__vista {
+    opacity: 1;
+    transform: translateY(-50%) rotate(-3deg) scale(1);
+  }
+}
+
+.nv-chip {
+  display: inline-block;
+  padding: 0.3rem 0.5rem 0.2rem;
+  font-family: var(--nv-display);
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.nv-chip--lleno {
+  background: var(--nv-naranja);
+  border-color: var(--nv-naranja);
+  color: var(--nv-noche);
+}
+
+/* ── Promos: tres bloques grandes numerados ── */
+.nv-promo {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--nv-linea);
+}
+@media (min-width: 900px) {
+  .nv-promo {
+    padding: 2rem 2rem 2rem 0;
+    border-top: 0;
+    border-left: 1px solid var(--nv-linea);
+    padding-left: 2rem;
+  }
+  .nv-promo:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+.nv-promo__numero {
+  font-size: 5rem;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--nv-gris);
+}
+
+/* ── Fotos: tira horizontal que se desliza ── */
+.nv-fotos {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.5rem;
+  scrollbar-width: none;
+}
+.nv-fotos::-webkit-scrollbar {
+  display: none;
+}
+.nv-fotos > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  width: 72vw;
+  max-width: 380px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.1);
+  transition: filter 0.4s;
+}
+.nv-fotos > *:hover {
+  filter: none;
+}
+
+/* ── Pie con la marca de lado a lado ── */
+.nv-pie__marca {
+  font-size: clamp(5rem, 27vw, 24rem);
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+}
+
+/* ── Aparecer al hacer scroll ── */
+.nv-aparece {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.nv-aparece.nv-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-cinta__pista {
+    animation: none;
+  }
+  .nv-aparece {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
