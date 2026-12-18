@@ -786,6 +786,33 @@
   padding: 0.75rem 1rem;
 }
 
+/* ── Formularios (login, registro) ── */
+.nv-form {
+  border: 1px solid var(--nv-linea);
+  background: var(--nv-noche-2);
+  padding: 1.5rem;
+}
+@media (min-width: 768px) {
+  .nv-form {
+    padding: 2rem;
+  }
+}
+/* Los campos de siempre (`input-techno`), cuadrados y un poco más altos. */
+.nv-form .input-techno {
+  min-height: 48px;
+  border-radius: 0;
+  background: rgba(241, 237, 228, 0.03);
+}
+.nv-form .input-techno:focus {
+  background: rgba(241, 237, 228, 0.06);
+}
+.nv-form input[type="checkbox"] {
+  accent-color: var(--nv-naranja);
+}
+.nv-form button.nv-boton:disabled .nv-flecha {
+  display: none;
+}
+
 /* ── Aparecer al hacer scroll ── */
 .nv-aparece {
   opacity: 0;
