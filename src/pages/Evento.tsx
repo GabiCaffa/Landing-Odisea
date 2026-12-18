@@ -136,7 +136,7 @@ const Evento = () => {
         <NavNueva rutas={RUTAS_HOME} />
         <main className="nv-ancho flex flex-1 flex-col items-start justify-center gap-5 pb-16 pt-32">
           <h1 className="nv-display text-[clamp(3.4rem,12vw,8rem)]">
-            No encontramos <span className="text-[var(--nv-naranja)]">esa fecha</span>
+            No encontramos <span className="text-[var(--nv-acento)]">esa fecha</span>
           </h1>
           <p className="max-w-md text-[var(--nv-gris)]">
             Puede que ya haya pasado o que el link esté mal escrito. Mirá las próximas
@@ -173,7 +173,7 @@ const Evento = () => {
             </div>
           </div>
           <h1 className="nv-display mt-2 max-w-3xl text-[clamp(3rem,11vw,7rem)]">{titulo}</h1>
-          <p className="nv-display text-2xl text-[var(--nv-naranja)] sm:text-3xl">
+          <p className="nv-display text-2xl text-[var(--nv-acento)] sm:text-3xl">
             {formatEventDate(evento.date)} · {evento.location}
           </p>
           <p className="nv-rotulo mt-4 text-[var(--nv-gris)]">Se revela en</p>
@@ -261,7 +261,7 @@ const Evento = () => {
 
           {/* ── Encabezado: fecha, nombre, lugar ─────────────────────────── */}
           <header className="nv-evento__cabecera">
-            <p className="nv-display text-xl text-[var(--nv-naranja)] sm:text-3xl">
+            <p className="nv-display text-xl text-[var(--nv-acento)] sm:text-3xl">
               {partes.semana} {partes.dia} {partes.mes}
               <span className="text-[var(--nv-gris)]"> {partes.anio}</span>
             </p>
@@ -296,7 +296,7 @@ const Evento = () => {
                   <span className="nv-etiqueta">{evento.badge}</span>
                 )}
                 {stockLote !== undefined && (
-                  <p className="nv-rotulo flex w-full items-center gap-1.5 text-[var(--nv-naranja)]">
+                  <p className="nv-rotulo flex w-full items-center gap-1.5 text-[var(--nv-acento)]">
                     <Flame className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                     {textoStockLote(stockLote)}
                   </p>
@@ -348,14 +348,14 @@ const Evento = () => {
                         <span className="text-xs font-semibold uppercase">{fecha}</span>
                         {/* El día agotado se muestra igual, apagado. */}
                         {esteAgotado && (
-                          <span className="text-[10px] font-bold uppercase text-[var(--nv-naranja)]">Agotado</span>
+                          <span className="text-[10px] font-bold uppercase text-[var(--nv-acento)]">Agotado</span>
                         )}
                       </Link>
                     );
                   })}
                 </div>
                 {evento.name !== titulo && (
-                  <p className="nv-rotulo mt-2 text-[var(--nv-naranja)]">{evento.name}</p>
+                  <p className="nv-rotulo mt-2 text-[var(--nv-acento)]">{evento.name}</p>
                 )}
               </div>
             )}
@@ -369,7 +369,7 @@ const Evento = () => {
                     <p className="nv-display text-2xl">{p.name}</p>
                     {p.description && <p className="text-sm text-[var(--nv-gris)]">{p.description}</p>}
                     {textoVencimiento(p.endsAt) && (
-                      <p className="nv-rotulo mt-1 text-[var(--nv-naranja)]">{textoVencimiento(p.endsAt)}</p>
+                      <p className="nv-rotulo mt-1 text-[var(--nv-acento)]">{textoVencimiento(p.endsAt)}</p>
                     )}
                   </div>
                 ))}
@@ -380,8 +380,8 @@ const Evento = () => {
                 siempre (CompraEntradas): sólo cambia lo que lo rodea. ───── */}
             <div className="nv-evento__compra">
               {cancelado ? (
-                <div className="border border-[var(--nv-naranja)] p-5">
-                  <p className="nv-display text-3xl text-[var(--nv-naranja)]">Evento cancelado</p>
+                <div className="border border-[var(--nv-acento)] p-5">
+                  <p className="nv-display text-3xl text-[var(--nv-acento)]">Evento cancelado</p>
                   <p className="mt-2 text-sm text-[var(--nv-gris)]">
                     Si compraste una entrada, te vamos a escribir para devolverte el dinero.
                   </p>

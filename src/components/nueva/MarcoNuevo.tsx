@@ -59,12 +59,12 @@ export const NavNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
           </Link>
           <nav className="hidden items-center gap-7 md:flex">
             {links.map((l) => (
-              <Ir key={l.href} href={l.href} className="nv-rotulo py-3 hover:text-[var(--nv-naranja)]">
+              <Ir key={l.href} href={l.href} className="nv-rotulo py-3 hover:text-[var(--nv-acento)]">
                 {l.texto}
               </Ir>
             ))}
             {(currentUser || hayPedidos) && (
-              <Link to="/pedidos" className="nv-rotulo py-3 hover:text-[var(--nv-naranja)]">
+              <Link to="/pedidos" className="nv-rotulo py-3 hover:text-[var(--nv-acento)]">
                 Mis pedidos
               </Link>
             )}
@@ -216,7 +216,7 @@ export const PieNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
       {/* Llamado final: la última cosa que se ve tiene que llevar a comprar. */}
       <div className="nv-ancho flex flex-col gap-6 border-b border-[var(--nv-linea)] py-14 md:flex-row md:items-end md:justify-between md:py-20">
         <h2 className="nv-display text-[clamp(3rem,9vw,7rem)]">
-          ¿Nos vemos en <span className="text-[var(--nv-naranja)]">la próxima?</span>
+          ¿Nos vemos en <span className="text-[var(--nv-acento)]">la próxima?</span>
         </h2>
         <Ir href={rutas.fechas} className="nv-boton w-full md:w-auto md:min-w-[300px]">
           Ver fechas <ArrowRight className="nv-flecha h-6 w-6" strokeWidth={2.5} />
@@ -243,7 +243,7 @@ export const PieNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
         </div>
         {columnas.map((c) => (
           <div key={c.titulo}>
-            <p className="nv-rotulo mb-4 text-[var(--nv-naranja)]">{c.titulo}</p>
+            <p className="nv-rotulo mb-4 text-[var(--nv-acento)]">{c.titulo}</p>
             <ul className="space-y-1">
               {c.links.map((l) => (
                 <li key={l.texto}>
@@ -301,9 +301,9 @@ export const PaginaNueva = ({ children }: { children: React.ReactNode }) => (
 /** El encabezado de esas páginas: una línea chica en naranja y el título enorme. */
 export const TituloPagina = ({ antes, titulo, resaltado }: { antes: string; titulo: string; resaltado: string }) => (
   <div className="mb-8 md:mb-10">
-    <p className="nv-rotulo mb-3 text-[var(--nv-naranja)]">{antes}</p>
+    <p className="nv-rotulo mb-3 text-[var(--nv-acento)]">{antes}</p>
     <h1 className="nv-display text-[clamp(3.4rem,14vw,6.5rem)]">
-      {titulo} <span className="text-[var(--nv-naranja)]">{resaltado}</span>
+      {titulo} <span className="text-[var(--nv-acento)]">{resaltado}</span>
     </h1>
   </div>
 );

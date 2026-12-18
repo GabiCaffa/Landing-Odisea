@@ -2046,7 +2046,11 @@ venta" y su cupo, **adentro de la tarjeta de su entrada**. No necesita migració
 
 Pedido del autor: que la web "no quede tan IA". **Sin librería nueva de componentes**: es
 dirección de arte propia, bajo la clase `.nv` (`src/components/nueva/nueva.css`). Negro
-noche, hueso y el naranja de ODÍSEA; títulos en **Big Shoulders Display** (ya estaba en
+noche, hueso y un **rosa camaleón** de acento (`--nv-acento`, `#e62a8b`; antes era el naranja
+de ODÍSEA, se cambió a pedido del autor): los botones y las palabras resaltadas brillan
+(halo) y cambian de tono despacio entre rosa y magenta-violeta (`nv-camaleon`, 7 s, con
+`hue-rotate`); quieto con `prefers-reduced-motion`. Los tokens del sitio dentro de `.nv`
+(`--celeste`) también son rosa, así que la compra y los avisos lo toman solos; títulos en **Big Shoulders Display** (ya estaba en
 `package.json`), texto en Inter Tight; sin tarjetas redondeadas.
 
 - **La página del evento (`/evento/<slug>` y `/expofiesta`) ya usa el diseño nuevo, en

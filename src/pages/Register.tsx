@@ -167,7 +167,7 @@ const Register = () => {
 
           {confirmationEmail ? (
             <div className="nv-form space-y-4 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center bg-[var(--nv-naranja)] text-[var(--nv-noche)]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center bg-[var(--nv-acento)] text-[var(--nv-noche)]">
                 <Mail className="w-6 h-6" />
               </div>
               <h2 className="nv-display text-4xl">Revisá tu email</h2>
@@ -396,7 +396,7 @@ const Register = () => {
 
 const FormSection = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="space-y-4">
-    <p className="nv-rotulo border-b border-border pb-2 text-[var(--nv-naranja)]">{title}</p>
+    <p className="nv-rotulo border-b border-border pb-2 text-[var(--nv-acento)]">{title}</p>
     {children}
   </div>
 );
