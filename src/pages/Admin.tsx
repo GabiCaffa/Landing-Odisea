@@ -2791,11 +2791,37 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   const conTicketera = useMemo(() => new Set(events.filter((e) => e.ticketera).map((e) => e.id)), [events]);
   const eventoConTicketera = (eventId: string) => conTicketera.has(eventId);
 
+  // Órdenes no enviadas (v53): las que volvieron a pedir solas no reciben mail.
+  const volvieron = useMemo(
+    () => volvieronAPedir(deliveries.filter((d) => d.status === "no_enviada"), deliveries),
+    [deliveries]
+  );
+  /**
+   * Carritos abandonados separados en tres: sin mail todavía, ya les mandamos y
+   * los que volvieron a pedir solos. Así "Seleccionar → Todas" toma sólo los del
+   * grupo a la vista y no se les vuelve a mandar a los que ya recibieron uno.
+   */
+  const grupoDeCarrito = (d: TicketDelivery): GrupoCarrito =>
+    volvieron.has(d.id) ? "volvieron" : d.recoverySentAt ? "con_mail" : "sin_mail";
+  const [grupoCarritos, setGrupoCarritos] = useState<GrupoCarrito>("sin_mail");
+  const cuantosCarritos = (g: GrupoCarrito) =>
+    deliveries.filter(
+      (d) =>
+        d.status === "no_enviada" &&
+        grupoDeCarrito(d) === g &&
+        deliveryMatches(d, term) &&
+        pasaFiltros(d, filtros, tieneComprobante, undefined, esRepetido)
+    ).length;
+
   // Filtramos por estado + búsqueda + filtros y agrupamos por evento (con un
   // evento elegido queda un solo grupo).
   const groups = useMemo(() => {
     const rows = deliveries.filter(
-      (d) => d.status === statusFilter && deliveryMatches(d, term) && pasaFiltros(d, filtros, tieneComprobante, undefined, esRepetido)
+      (d) =>
+        d.status === statusFilter &&
+        (statusFilter !== "no_enviada" || grupoDeCarrito(d) === grupoCarritos) &&
+        deliveryMatches(d, term) &&
+        pasaFiltros(d, filtros, tieneComprobante, undefined, esRepetido)
     );
     const byEvent = new Map<string, TicketDelivery[]>();
     for (const d of rows) {
@@ -2821,16 +2847,11 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
       })
       .sort((a, b) => a.eventDate.localeCompare(b.eventDate));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deliveries, statusFilter, term, events, filtros, mapaComprobantes, repetidos]);
+  }, [deliveries, statusFilter, term, events, filtros, mapaComprobantes, repetidos, volvieron, grupoCarritos]);
 
   // Borrar varias de una: sólo las que se están viendo (ver Seleccion.tsx).
   const sel = useSeleccion(useMemo(() => groups.flatMap((g) => g.rows.map((d) => d.id)), [groups]));
 
-  // Órdenes no enviadas (v53): las que volvieron a pedir solas no reciben mail.
-  const volvieron = useMemo(
-    () => volvieronAPedir(deliveries.filter((d) => d.status === "no_enviada"), deliveries),
-    [deliveries]
-  );
   /** A quiénes se les está por mandar el mail de recupero (uno o varios). */
   const [mailVentas, setMailVentas] = useState<TicketDelivery[] | null>(null);
   const [moviendo, setMoviendo] = useState(false);
@@ -3016,6 +3037,28 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     });
     if (!ok) return;
     await confirmarPago(d);
+  };
+  /**
+   * Vuelve a mostrar una venta en la lista y la marca un momento. Mientras un
+   * modal está abierto la lista se pone al día sola (realtime): entran pedidos
+   * nuevos arriba, o alguien del staff mueve otros, y al cerrar la fila que se
+   * estaba mirando quedó en otro lado. Si ya no está en la lista (otro filtro u
+   * otra pestaña), no hace nada.
+   */
+  const volverAVenta = (id: string) => {
+    window.setTimeout(() => {
+      const fila = Array.from(document.querySelectorAll<HTMLElement>(`[data-venta-id="${id}"]`)).find(
+        (el) => el.offsetParent !== null
+      );
+      if (!fila) return;
+      // "instant": el sitio tiene scroll-behavior: smooth y una animación
+      // larga se puede cortar si la lista vuelve a cambiar en el medio.
+      fila.scrollIntoView({ block: "center", behavior: "instant" });
+      fila.animate([{ backgroundColor: "rgba(242, 92, 38, 0.28)" }, { backgroundColor: "transparent" }], {
+        duration: 1800,
+        easing: "ease-out",
+      });
+    }, 60);
   };
   /** Pasa el pedido a Por enviar. Con ticketera, los QR se mandan después con "Mandar QR". */
   const confirmarPago = async (d: TicketDelivery) => {
@@ -3275,9 +3318,33 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             <li>Si no vuelven, borralos.</li>
           </ol>
           <p className="mt-2 text-xs text-muted-foreground">
-            Cada uno dice si ya recibió el mail. Los que dicen “Volvió a pedir” ya compraron por su cuenta y no
-            reciben nada.
+            Están separados en tres: <b>sin mail</b> (a los que todavía hay que escribirles), <b>ya les
+            mandamos</b> y <b>volvieron a pedir</b> (ya compraron por su cuenta: no reciben nada y se pueden
+            borrar). "Seleccionar → Todas" toma sólo los del grupo que estás mirando.
           </p>
+        </div>
+      )}
+      {statusFilter === "no_enviada" && (
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Carritos abandonados por grupo">
+          {GRUPOS_CARRITO.map((g) => {
+            const n = cuantosCarritos(g.id);
+            const activo = grupoCarritos === g.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                role="tab"
+                aria-selected={activo}
+                onClick={() => setGrupoCarritos(g.id)}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
+                  activo ? "border-foreground bg-foreground text-background" : "border-border hover:bg-secondary"
+                }`}
+              >
+                {g.label}
+                <span className={`rounded-full px-1.5 text-xs ${activo ? "bg-background/20" : "bg-secondary"}`}>{n}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -3302,8 +3369,9 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             {
               por_confirmar:
                 "No hay pedidos por confirmar. Aparecen solos cuando alguien toca Enviar por WhatsApp en la web.",
-              no_enviada:
-                "No hay carritos abandonados. En Por confirmar, tocá \"Abandonado\" en los pedidos que nunca mandaron el WhatsApp ni el comprobante (o elegí varios con Seleccionar), y desde acá mandales el mail para que terminen la compra.",
+              no_enviada: cuantos("no_enviada") > 0
+                ? "Ninguno en este grupo: mirá los otros dos de arriba."
+                : "No hay carritos abandonados. En Por confirmar, tocá \"Abandonado\" en los pedidos que nunca mandaron el WhatsApp ni el comprobante (o elegí varios con Seleccionar), y desde acá mandales el mail para que terminen la compra.",
               pending:
                 "No hay clientes por enviar. Cargá uno pegando su mensaje de WhatsApp o con el botón Agregar.",
               sent: "Todavía no marcaste ninguna entrega como enviada.",
@@ -3352,7 +3420,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             {/* Mobile: tarjetas apiladas */}
             <div className="md:hidden divide-y divide-border">
               {g.rows.map((d) => (
-                <div key={d.id} className={`p-4 space-y-2 ${sel.tildada(d.id) ? "bg-celeste/10" : ""}`}>
+                <div key={d.id} data-venta-id={d.id} className={`p-4 space-y-2 ${sel.tildada(d.id) ? "bg-celeste/10" : ""}`}>
                   <div className="flex items-start justify-between gap-3">
                     {sel.activo && (
                       <Casilla checked={sel.tildada(d.id)} onChange={() => sel.alternar(d.id)} etiqueta={`Seleccionar a ${d.firstName} ${d.lastName}`} />
@@ -3436,7 +3504,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                 </thead>
                 <tbody>
                   {g.rows.map((d) => (
-                    <tr key={d.id} className={`border-b border-border/50 hover:bg-secondary/30 ${sel.tildada(d.id) ? "bg-celeste/10" : ""}`}>
+                    <tr key={d.id} data-venta-id={d.id} className={`border-b border-border/50 hover:bg-secondary/30 ${sel.tildada(d.id) ? "bg-celeste/10" : ""}`}>
                       {sel.activo && (
                         <Td>
                           <Casilla checked={sel.tildada(d.id)} onChange={() => sel.alternar(d.id)} etiqueta={`Seleccionar a ${d.firstName} ${d.lastName}`} />
@@ -3650,13 +3718,32 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             eventName={events.find((e) => e.id === venta.eventId)?.name ?? "Evento eliminado"}
             yaCargado={yaCargado}
             onCambio={reload}
-            onClose={() => setVerComprobante(null)}
+            onClose={() => {
+              setVerComprobante(null);
+              volverAVenta(venta.id);
+            }}
+            onConfirmarPago={
+              esSinConfirmar(venta.status) && !eventoCancelado(venta.eventId)
+                ? () => {
+                    setVerComprobante(null);
+                    volverAVenta(venta.id);
+                    void handleConfirm(venta);
+                  }
+                : undefined
+            }
           />
         );
       })()}
     </div>
   );
 };
+
+type GrupoCarrito = "sin_mail" | "con_mail" | "volvieron";
+const GRUPOS_CARRITO: { id: GrupoCarrito; label: string }[] = [
+  { id: "sin_mail", label: "Sin mail todavía" },
+  { id: "con_mail", label: "Ya les mandamos" },
+  { id: "volvieron", label: "Volvieron a pedir" },
+];
 
 const DeliveryFormModal = ({
   events,

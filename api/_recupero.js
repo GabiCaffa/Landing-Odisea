@@ -12,7 +12,9 @@
  *   {{nombre}}  primer nombre del cliente
  *   {{evento}}  nombre del evento
  *   {{fecha}}   fecha del evento ("31/10/2026")
- *   {{link}}    página del evento, donde se vuelve a armar la compra
+ *   {{link}}    página del evento. Con el pedido, trae el carrito armado y el
+ *               mismo número (`?pedido=K7Q2XM&carrito=<tipo>:2,…`): la persona
+ *               no tiene que volver a elegir las entradas (ver `linkDePedido`).
  *   {{pedido}}  número de pedido ("K7Q2XM")
  *
  * Los valores se escapan para HTML: un nombre con "<" no rompe el mail ni
@@ -37,16 +39,55 @@ const fechaCorta = (iso) => {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 };
 
+const CODIGO = /^[A-HJKMNP-Z2-9]{6}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * El carrito de un pedido para la URL: "tipo:cantidad,tipo:cantidad". Sólo ids
+ * de tipo de entrada y cantidades: ningún dato de la persona viaja en el link.
+ * Lo lee `src/lib/recuperarCarrito.ts` en la página del evento.
+ * @param {Array<{ ticket_type_id?: string, quantity?: number }>|null|undefined} lineas
+ */
+export function carritoParaUrl(lineas) {
+  const porTipo = new Map();
+  for (const l of lineas ?? []) {
+    const id = String(l?.ticket_type_id ?? "");
+    const q = Math.trunc(Number(l?.quantity));
+    if (!UUID.test(id) || !(q > 0)) continue;
+    porTipo.set(id.toLowerCase(), Math.min(20, (porTipo.get(id.toLowerCase()) ?? 0) + q));
+  }
+  return [...porTipo].map(([id, q]) => `${id}:${q}`).join(",");
+}
+
+/**
+ * Link a la página del evento. Con el número de pedido (y el carrito) la
+ * página abre la compra armada y con ese número: al tocar Enviar, la base
+ * reemplaza el carrito abandonado y lo vuelve a Por confirmar (v60) en vez de
+ * crear otro pedido.
+ */
+export function linkDePedido({ slug, pedido, carrito }, sitio = SITIO) {
+  if (!slug) return `${sitio}/#eventos`;
+  const base = `${sitio}/evento/${encodeURIComponent(slug)}`;
+  const q = new URLSearchParams();
+  const codigo = String(pedido ?? "").trim().toUpperCase();
+  if (CODIGO.test(codigo)) {
+    q.set("pedido", codigo);
+    if (carrito) q.set("carrito", carrito);
+  }
+  const s = q.toString();
+  return s ? `${base}?${s}` : base;
+}
+
 /**
  * Los valores de un pedido para reemplazar en la plantilla.
- * @param {{ nombre?: string, evento?: string, fecha?: string, slug?: string|null, pedido?: string|null }} p
+ * @param {{ nombre?: string, evento?: string, fecha?: string, slug?: string|null, pedido?: string|null, carrito?: string|null }} p
  */
 export function valoresDe(p, sitio = SITIO) {
   return {
     nombre: (p.nombre ?? "").trim().split(/\s+/)[0] || "",
     evento: p.evento ?? "",
     fecha: fechaCorta(p.fecha),
-    link: p.slug ? `${sitio}/evento/${encodeURIComponent(p.slug)}` : `${sitio}/#eventos`,
+    link: linkDePedido({ slug: p.slug, pedido: p.pedido, carrito: p.carrito }, sitio),
     pedido: p.pedido ?? "",
   };
 }
@@ -99,7 +140,7 @@ export const HTML_POR_DEFECTO = `<table role="presentation" width="100%" cellpad
               Armaste tu pedido para <strong style="color:#141414;">{{evento}}</strong> ({{fecha}}) pero no nos llegó el mensaje por WhatsApp ni el comprobante, así que todavía no tenés tus entradas.
             </p>
             <p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#4a4a4a;">
-              Si todavía querés ir, entrá de nuevo y terminá la compra. Las entradas se van vendiendo y el precio cambia con cada lote.
+              Si todavía querés ir, tocá el botón de abajo: tu pedido ya está armado, sólo te falta mandarlo. Las entradas se van vendiendo y el precio cambia con cada lote.
             </p>
           </td>
         </tr>

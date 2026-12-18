@@ -20,6 +20,7 @@ import { urlDeEvento, urlDeMapa } from "@/lib/rutas";
 import { fmtPrecio } from "@/lib/moneda";
 import { tieneCroquis } from "@/croquis/eventos";
 import SorteoDestacado from "@/components/SorteoDestacado";
+import { leerCarrito } from "@/lib/recuperarCarrito";
 
 const CompraEntradas = lazy(() => import("@/components/CompraEntradas"));
 
@@ -70,7 +71,7 @@ const Evento = () => {
   // `/expofiesta` es la misma página sin el tramo del evento: la fiesta aparte
   // vigente. Se resuelve acá y no con un redirect para que la URL de los
   // anuncios no cambie y el tema se decida por la ruta, sin parpadeo.
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const enRutaAparte = pathname === RUTA_APARTE;
   const evento = useMemo(
     () => (enRutaAparte ? fiestaAparte(events) : events.find((e) => e.slug === slug)),
@@ -479,6 +480,8 @@ const Evento = () => {
                       tickets={entradas}
                       promos={evento.promos}
                       diasDeLaFiesta={dias.length}
+                      // El carrito abandonado que vuelve desde el mail (v60).
+                      recuperado={leerCarrito(search, entradas)}
                     />
                   </Suspense>
                   </>

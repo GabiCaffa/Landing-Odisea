@@ -92,13 +92,20 @@ export function conBaja(html) {
 
 /**
  * Un mail listo para Resend.
- * @param {{ email: string, nombre?: string, firma: string, evento?: string|null, fecha?: string|null, slug?: string|null, pedido?: string|null }} d
+ * @param {{ email: string, nombre?: string, firma: string, evento?: string|null, fecha?: string|null, slug?: string|null, pedido?: string|null, carrito?: string|null }} d
  */
 export function armarMailCampana({ asunto, html, from, replyTo }, d, sitio = SITIO, hoy = hoyUruguay()) {
   const valores = {
     faltan: faltanPara(d.fecha ?? "", hoy),
     ...valoresDe(
-      { nombre: d.nombre ?? "", evento: d.evento ?? "", fecha: d.fecha ?? "", slug: d.slug ?? null, pedido: d.pedido ?? "" },
+      {
+        nombre: d.nombre ?? "",
+        evento: d.evento ?? "",
+        fecha: d.fecha ?? "",
+        slug: d.slug ?? null,
+        pedido: d.pedido ?? "",
+        carrito: d.carrito ?? null,
+      },
       sitio
     ),
     baja: linkBaja(d.email, d.firma, sitio),

@@ -20,6 +20,7 @@ import {
 import { useComisionTicketera, useTheme } from "@/contexts/ThemeContext";
 import { precioConComision } from "@/lib/siteSettings";
 import { buildPurchaseMessage } from "@/lib/purchaseMessage";
+import type { CarritoRecuperado } from "@/lib/recuperarCarrito";
 import { generarCodigoPedido, guardarPedidoLocal, prepararPedidoWeb, registrarPedidoWeb } from "@/lib/pedidosWeb";
 import { rastrear } from "@/lib/pixel";
 import { Moneda, fmtSimple } from "@/lib/moneda";
@@ -79,6 +80,12 @@ interface CompraEntradasProps {
   preseleccion?: string;
   /** Abrir el modal por encima del mapa 3D, que va a pantalla completa. */
   encima?: boolean;
+  /**
+   * El carrito abandonado que vuelve desde el link del mail (v60): arranca con
+   * esas cantidades y con ESE número de pedido, así al enviar la base reemplaza
+   * el carrito abandonado en vez de crear otro pedido.
+   */
+  recuperado?: CarritoRecuperado | null;
 }
 
 type Step = "auth-prompt" | "purchase";
@@ -96,6 +103,7 @@ const CompraEntradas = ({
   diasDeLaFiesta = 1,
   preseleccion,
   encima = false,
+  recuperado = null,
 }: CompraEntradasProps) => {
   const { currentUser, events, register } = useAuth();
   // Moneda del evento (v48). Todo precio de esta pantalla, el total y el
@@ -119,9 +127,18 @@ const CompraEntradas = ({
    */
   const [step, setStep] = useState<Step>(modo === "pagina" ? "purchase" : "auth-prompt");
 
-  const [quantities, setQuantities] = useState<{ [key: string]: number }>(
-    tickets.reduce((acc, t) => ({ ...acc, [t.name]: t.name === preseleccion ? 1 : 0 }), {})
+  const [quantities, setQuantities] = useState<{ [key: string]: number }>(() =>
+    tickets.reduce(
+      (acc, t) => ({
+        ...acc,
+        [t.name]: recuperado ? (recuperado.cantidades[t.name] ?? 0) : t.name === preseleccion ? 1 : 0,
+      }),
+      {}
+    )
   );
+  // El número del pedido recuperado, fijo desde que se abrió la página.
+  const pedidoRecuperado = useRef(recuperado?.pedido ?? null);
+  const [avisoRecuperado, setAvisoRecuperado] = useState(recuperado);
 
   const [country, setCountry] = useState(currentUser?.country ?? DEFAULT_COUNTRY_CODE);
   const [formData, setFormData] = useState({
@@ -174,7 +191,7 @@ const CompraEntradas = ({
   const codigoPedido = useRef<string | null>(null);
   useEffect(() => {
     if (!isOpen) return;
-    codigoPedido.current = generarCodigoPedido();
+    codigoPedido.current = pedidoRecuperado.current ?? generarCodigoPedido();
     prepararPedidoWeb();
   }, [isOpen, currentUser]);
 
@@ -580,6 +597,25 @@ const CompraEntradas = ({
             className={claseCuerpo}
             style={{ fontFamily: "Inter, sans-serif", letterSpacing: "normal" }}
           >
+            {avisoRecuperado && (
+              <div className="flex items-start gap-2 rounded-lg border border-celeste/40 bg-celeste/10 px-3 py-2 text-xs">
+                <p className="min-w-0 flex-1">
+                  <b>Retomamos tu pedido #{avisoRecuperado.pedido}.</b>{" "}
+                  {Object.keys(avisoRecuperado.cantidades).length > 0
+                    ? "Revisá las entradas, completá tus datos y tocá Enviar."
+                    : "Elegí tus entradas, completá tus datos y tocá Enviar."}
+                  {avisoRecuperado.faltan > 0 && " Alguna de las que habías elegido ya no está a la venta."}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setAvisoRecuperado(null)}
+                  className="-my-1 -mr-1 flex h-8 w-8 flex-shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
+                  aria-label="Cerrar aviso"
+                >
+                  ×
+                </button>
+              </div>
+            )}
             {/* Banner usuario logueado */}
             {!currentUser && modo === "pagina" && (
               // Reemplaza al paso de autenticación que el modal muestra antes:
