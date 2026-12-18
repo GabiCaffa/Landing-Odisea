@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Eye, FileText, Receipt, Trash2, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, FileText, Receipt, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import ModalAdmin from "@/components/admin/ModalAdmin";
 import { CampoComprobante, ComprobanteValor, VerComprobanteModal } from "@/components/admin/Comprobante";
@@ -36,6 +36,13 @@ interface Props {
   yaCargado: (hash: string) => string | null;
   onCambio: () => void | Promise<void>;
   onClose: () => void;
+  /**
+   * Si la venta está por confirmar: confirmar el pago desde acá mismo. Es lo que
+   * se hace apenas se sube el comprobante, y salir a buscarla a la lista no
+   * siempre funcionaba (mientras el modal está abierto entran pedidos nuevos
+   * arriba y la fila queda más abajo).
+   */
+  onConfirmarPago?: () => void;
 }
 
 const fecha = (iso: string) => {
@@ -53,6 +60,7 @@ const ComprobantesVentaModal = ({
   yaCargado,
   onCambio,
   onClose,
+  onConfirmarPago,
 }: Props) => {
   const confirm = useConfirm();
   const [viendo, setViendo] = useState<string | null>(null);
@@ -108,9 +116,22 @@ const ComprobantesVentaModal = ({
         subtitulo={`${venta.firstName} ${venta.lastName}`.trim() + ` · ${eventName}`}
         onClose={onClose}
         pie={
-          <button type="button" onClick={onClose} className="btn-techno-outline inline-flex items-center justify-center gap-2">
-            <X className="h-4 w-4" /> Cerrar
-          </button>
+          <>
+            <button type="button" onClick={onClose} className="btn-techno-outline inline-flex items-center justify-center gap-2">
+              <X className="h-4 w-4" /> Cerrar
+            </button>
+            {onConfirmarPago && (
+              <button
+                type="button"
+                onClick={onConfirmarPago}
+                disabled={ocupado}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-40"
+                title="Ya vi el comprobante: pasa a Por enviar"
+              >
+                <CheckCircle2 className="h-4 w-4" /> Confirmar pago
+              </button>
+            )}
+          </>
         }
       >
         <div className="space-y-4">

@@ -1885,6 +1885,12 @@ venta sólo guardaba uno; lo demás quedaba en comentarios.
   subiendo un archivo real.**
 - **Lo que NO hace:** no pasa una venta de un evento a otro (se sigue editando) ni
   calcula la diferencia de precio.
+- **"Confirmar pago" desde el modal de comprobantes** (si la venta está sin confirmar) y,
+  al cerrarlo, **la lista vuelve a esa venta y la marca un momento** (`volverAVenta`, por
+  `data-venta-id`). Motivo: mientras el modal está abierto la lista se pone al día sola
+  (realtime) y en Por confirmar los más nuevos van arriba; con pedidos entrando, la venta
+  quedaba más abajo y había que buscarla para confirmarla. El salto es `instant`: el sitio
+  tiene `scroll-behavior: smooth`.
 
 ### Entregas: un evento a la vez, con filtros (sin migración)
 

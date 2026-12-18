@@ -3017,6 +3017,28 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     if (!ok) return;
     await confirmarPago(d);
   };
+  /**
+   * Vuelve a mostrar una venta en la lista y la marca un momento. Mientras un
+   * modal está abierto la lista se pone al día sola (realtime): entran pedidos
+   * nuevos arriba, o alguien del staff mueve otros, y al cerrar la fila que se
+   * estaba mirando quedó en otro lado. Si ya no está en la lista (otro filtro u
+   * otra pestaña), no hace nada.
+   */
+  const volverAVenta = (id: string) => {
+    window.setTimeout(() => {
+      const fila = Array.from(document.querySelectorAll<HTMLElement>(`[data-venta-id="${id}"]`)).find(
+        (el) => el.offsetParent !== null
+      );
+      if (!fila) return;
+      // "instant": el sitio tiene scroll-behavior: smooth y una animación
+      // larga se puede cortar si la lista vuelve a cambiar en el medio.
+      fila.scrollIntoView({ block: "center", behavior: "instant" });
+      fila.animate([{ backgroundColor: "rgba(242, 92, 38, 0.28)" }, { backgroundColor: "transparent" }], {
+        duration: 1800,
+        easing: "ease-out",
+      });
+    }, 60);
+  };
   /** Pasa el pedido a Por enviar. Con ticketera, los QR se mandan después con "Mandar QR". */
   const confirmarPago = async (d: TicketDelivery) => {
     const result = await setDeliveryStatus(d.id, "pending");
@@ -3352,7 +3374,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             {/* Mobile: tarjetas apiladas */}
             <div className="md:hidden divide-y divide-border">
               {g.rows.map((d) => (
-                <div key={d.id} className={`p-4 space-y-2 ${sel.tildada(d.id) ? "bg-celeste/10" : ""}`}>
+                <div key={d.id} data-venta-id={d.id} className={`p-4 space-y-2 ${sel.tildada(d.id) ? "bg-celeste/10" : ""}`}>
                   <div className="flex items-start justify-between gap-3">
                     {sel.activo && (
                       <Casilla checked={sel.tildada(d.id)} onChange={() => sel.alternar(d.id)} etiqueta={`Seleccionar a ${d.firstName} ${d.lastName}`} />
@@ -3436,7 +3458,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
                 </thead>
                 <tbody>
                   {g.rows.map((d) => (
-                    <tr key={d.id} className={`border-b border-border/50 hover:bg-secondary/30 ${sel.tildada(d.id) ? "bg-celeste/10" : ""}`}>
+                    <tr key={d.id} data-venta-id={d.id} className={`border-b border-border/50 hover:bg-secondary/30 ${sel.tildada(d.id) ? "bg-celeste/10" : ""}`}>
                       {sel.activo && (
                         <Td>
                           <Casilla checked={sel.tildada(d.id)} onChange={() => sel.alternar(d.id)} etiqueta={`Seleccionar a ${d.firstName} ${d.lastName}`} />
@@ -3650,7 +3672,19 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             eventName={events.find((e) => e.id === venta.eventId)?.name ?? "Evento eliminado"}
             yaCargado={yaCargado}
             onCambio={reload}
-            onClose={() => setVerComprobante(null)}
+            onClose={() => {
+              setVerComprobante(null);
+              volverAVenta(venta.id);
+            }}
+            onConfirmarPago={
+              esSinConfirmar(venta.status) && !eventoCancelado(venta.eventId)
+                ? () => {
+                    setVerComprobante(null);
+                    volverAVenta(venta.id);
+                    void handleConfirm(venta);
+                  }
+                : undefined
+            }
           />
         );
       })()}
