@@ -15,8 +15,7 @@ import {
   IdCard,
   Check,
 } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import PhoneInput from "@/components/PhoneInput";
 import LocationSelect from "@/components/LocationSelect";
@@ -40,9 +39,7 @@ const Profile = () => {
   if (!currentUser) return <Navigate to="/login" replace />;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Header />
-      <main className="flex-1 pt-24 md:pt-32 pb-16">
+    <PaginaNueva>
         <div className="container-odisea max-w-5xl">
           {/* Header con info */}
           <div className="flex flex-col md:flex-row items-center gap-6 mb-10 p-6 md:p-8 rounded-2xl border border-border bg-card shadow-[var(--shadow-md)]">
@@ -119,9 +116,7 @@ const Profile = () => {
             </div>
           </div>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </PaginaNueva>
   );
 };
 

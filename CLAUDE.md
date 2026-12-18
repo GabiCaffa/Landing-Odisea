@@ -2085,12 +2085,16 @@ noche, hueso y el naranja de ODÍSEA; títulos en **Big Shoulders Display** (ya 
   Supabase sirve con CORS). **Pendiente:** la vista previa del encuadre en el panel sigue
   en 4:3.
 - **Header nuevo:** el botón de menú está también en escritorio (ahí está "Cerrar sesión").
-- **Login y registro** también van con el diseño nuevo: `PaginaNueva` (header + contenido +
-  footer) y `TituloPagina` en `MarcoNuevo.tsx`, y el formulario con `.nv-form` (los
-  `input-techno` de siempre, cuadrados). La lógica no se tocó. **Faltan** recuperar y
-  cambiar contraseña, el perfil, mis pedidos y el callback del mail: siguen con el tema del
-  sitio. Para pasar otra página: envolverla en `PaginaNueva` y cambiar la tarjeta del
-  formulario por `nv-form`.
+- **Login, registro y las páginas de cuenta** (recuperar y cambiar contraseña, la
+  confirmación del mail, perfil, Mis pedidos y Mi pedido) van con el diseño nuevo:
+  `PaginaNueva` (header + contenido + footer) en `MarcoNuevo.tsx`. Login y registro se
+  rehicieron por fuera (`TituloPagina`, `.nv-form`); las demás conservan su markup y
+  `.nv-legado` (sólo en `PaginaNueva`) traduce las clases de siempre: `title-sport`,
+  `highlight-celeste` (sin el dorado que Navidad le pone en `data-surface="vidriera"`),
+  `btn-techno` / `btn-celeste` / `btn-techno-outline` cuadrados y en la letra nueva, y
+  `rounded-2xl`/`rounded-xl` a 0. La lógica de ninguna se tocó. **Siguen con el diseño viejo
+  (y el tema estacional):** Términos, Privacidad, Fotos, Votación, Sorteo, la entrada con QR
+  (`/entrada`) y la baja de mails (`/baja`).
 - Al pasar la home: el JS de la primera carga bajó de 145 a 113,5 KB (no se bajan los
   efectos del tema) y el CSS subió 3 KB gzip (no bloquea, §6.6).
 - `manualChunks` saca `@fontsource/big-shoulders-display` de `vendor`. Verificado:

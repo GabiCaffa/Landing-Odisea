@@ -2,8 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import PedirIngresoPedidos from "@/components/PedirIngresoPedidos";
 import { ChevronRight, Search } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { formatEventDate, useAuth } from "@/contexts/AuthContext";
 import { EstadoPedido, fetchMisPedidos } from "@/lib/pedidosWeb";
 import { fmtSimple } from "@/lib/moneda";
@@ -60,9 +59,8 @@ const MisPedidos = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header />
-      <main className="flex-1 px-4 pb-16 pt-24 md:pt-32">
+    <PaginaNueva>
+      <div className="px-4">
         <div className="mx-auto max-w-lg">
           <p className="eyebrow mb-2">Tus compras</p>
           <h1 className="title-sport mb-6 text-4xl text-tinta sm:text-5xl">
@@ -155,9 +153,8 @@ const MisPedidos = () => {
           </form>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </PaginaNueva>
   );
 };
 

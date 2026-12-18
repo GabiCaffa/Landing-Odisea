@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, X } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { tomarVolverA } from "@/lib/cuentaDesdePedido";
@@ -65,9 +64,7 @@ const AuthCallback = () => {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Header />
-      <main className="flex-1 pt-24 md:pt-32 pb-16">
+    <PaginaNueva>
         <div className="container-odisea max-w-md">
           <div className="rounded-2xl border border-border p-6 md:p-8 bg-card shadow-[var(--shadow-md)] text-center space-y-4">
             {status === "loading" && (
@@ -108,9 +105,7 @@ const AuthCallback = () => {
             )}
           </div>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </PaginaNueva>
   );
 };
 
