@@ -102,7 +102,7 @@ const CarruselPrincipal = ({ principal }: { principal?: EntradaCarrusel }) => {
     return (
       <div className="nv-banners">
         {/* Con banners no hay un título en texto: éste es para buscadores y lectores de pantalla. */}
-        <h1 className="sr-only">ODÍSEA · Fiestas y eventos en Uruguay</h1>
+        <h1 className="sr-only">ODISEA · Fiestas y eventos en Uruguay</h1>
         <HeroBanners banners={banners} />
       </div>
     );

@@ -20,7 +20,7 @@ const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n;
 
 export function pedirDatosDevolucion({ nombre, evento, monto, moneda }: Datos): string {
   return [
-    `Hola ${primerNombre(nombre)}! Te escribo de ODÍSEA por tu compra para ${evento}.`,
+    `Hola ${primerNombre(nombre)}! Te escribo de ODISEA por tu compra para ${evento}.`,
     `Lamentablemente el evento se canceló, así que te vamos a devolver ${fmtSimple(monto, moneda)}.`,
     "Pasame por acá a qué cuenta te lo transferimos: banco, número de cuenta y nombre del titular.",
     "Perdón por las molestias!",

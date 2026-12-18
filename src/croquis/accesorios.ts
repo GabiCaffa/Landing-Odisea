@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { texturaVaso } from "./personaje";
 
 /**
- * Lo que tienen en la mano los personajes del croquis: el vaso de ODÍSEA y el
+ * Lo que tienen en la mano los personajes del croquis: el vaso de ODISEA y el
  * cigarro. En metros, con el centro en el medio del objeto. Hechos con
  * geometría simple y compartida (una sola textura de vaso para todos).
  */

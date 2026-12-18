@@ -125,7 +125,7 @@ export const HTML_POR_DEFECTO = `<table role="presentation" width="100%" cellpad
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#ffffff;border:1px solid #ececec;border-radius:14px;overflow:hidden;">
         <tr>
           <td style="background-color:#141414;padding:26px 32px;text-align:center;">
-            <img src="https://odiseaoficial.com/email-logo-white.png" alt="ODÍSEA" height="40" style="height:40px;width:auto;display:inline-block;border:0;outline:none;text-decoration:none;" />
+            <img src="https://odiseaoficial.com/email-logo-white.png" alt="ODISEA" height="40" style="height:40px;width:auto;display:inline-block;border:0;outline:none;text-decoration:none;" />
           </td>
         </tr>
         <tr>

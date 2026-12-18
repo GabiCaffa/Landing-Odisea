@@ -3,7 +3,7 @@ import { Toaster as Sonner, toast } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
-// El look de marca ODÍSEA de los toasts vive en src/index.css
+// El look de marca ODISEA de los toasts vive en src/index.css
 // (bloque "Toasts (sonner)"), apuntando a los data-attrs de sonner.
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();

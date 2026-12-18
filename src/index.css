@@ -16,7 +16,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── ODÍSEA · Minimal Monochrome (Tinta + Acento Naranja) ─────────────── */
+/* ─── ODISEA · Minimal Monochrome (Tinta + Acento Naranja) ─────────────── */
 
 @layer base {
   :root {
@@ -126,7 +126,7 @@
 
      Paleta sacada del flyer de "Halloween Colonia" (Plaza de Toros, 31.10) y
      de la referencia de la calabaza. El acento casi no se mueve —el naranja de
-     ODÍSEA ya era el de la calabaza—; lo que cambia es el fondo. */
+     ODISEA ya era el de la calabaza—; lo que cambia es el fondo. */
   :root[data-theme="halloween"] {
     --papel: 193 51% 9%;          /* #0B1D22 · noche verde azulada del flyer */
     --tinta: 171 18% 92%;         /* #E8EFEE · hueso, la luna de la referencia */
@@ -433,7 +433,7 @@
   animation: spinSlow 60s linear infinite;
 }
 
-/* ─── Toasts (sonner) · estética ODÍSEA ─────────────────────────────────── */
+/* ─── Toasts (sonner) · estética ODISEA ─────────────────────────────────── */
 /* Fondo tinta + texto papel + barra de acento a la izquierda según el tipo.
    Se apunta a los data-attrs de sonner con !important para ganarle al estilo
    por defecto de la librería. */

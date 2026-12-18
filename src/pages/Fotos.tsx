@@ -25,7 +25,7 @@ const Fotos = () => {
 
   useEffect(() => {
     const previo = document.title;
-    document.title = `${album ? `Fotos ${album.title}` : "Fotos"} · ODÍSEA`;
+    document.title = `${album ? `Fotos ${album.title}` : "Fotos"} · ODISEA`;
     return () => {
       document.title = previo;
     };

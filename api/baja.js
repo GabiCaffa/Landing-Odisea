@@ -49,5 +49,5 @@ export default async function handler(req, res) {
   res.setHeader("Content-Type", "text/plain; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.statusCode = ok ? 200 : 400;
-  return res.end(ok ? "Listo: no vas a recibir más mails de ODÍSEA." : "Link inválido.");
+  return res.end(ok ? "Listo: no vas a recibir más mails de ODISEA." : "Link inválido.");
 }

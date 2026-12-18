@@ -21,14 +21,14 @@ const Terms = () => {
 
           <div className="space-y-8">
             <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-              Estos Términos de Uso regulan el acceso y uso del sitio web de ODÍSEA
+              Estos Términos de Uso regulan el acceso y uso del sitio web de ODISEA
               (en adelante, “la Plataforma”). Al crear una cuenta o usar la Plataforma,
               aceptás estos términos en su totalidad. Si no estás de acuerdo, no utilices
               el servicio.
             </p>
 
             <LegalSection n="1" title="Quiénes somos">
-              ODÍSEA es una productora de música y eventos. A través de la Plataforma
+              ODISEA es una productora de música y eventos. A través de la Plataforma
               difundimos nuestras fechas, gestionamos cuentas de usuario y coordinamos la
               compra de entradas. Podés contactarnos por los medios indicados al final.
             </LegalSection>
@@ -65,7 +65,7 @@ const Terms = () => {
 
             <LegalSection n="6" title="Propiedad intelectual">
               Las marcas, logotipos, textos, imágenes y demás contenidos de la Plataforma
-              son propiedad de ODÍSEA o de sus respectivos titulares y están protegidos por
+              son propiedad de ODISEA o de sus respectivos titulares y están protegidos por
               la normativa vigente. No está permitida su reproducción sin autorización.
             </LegalSection>
 
@@ -73,7 +73,7 @@ const Terms = () => {
               La Plataforma se ofrece “tal cual”. Hacemos esfuerzos razonables para
               mantener la información actualizada y el servicio disponible, pero no
               garantizamos que esté libre de errores o interrupciones. En la medida
-              permitida por la ley, ODÍSEA no será responsable por daños indirectos
+              permitida por la ley, ODISEA no será responsable por daños indirectos
               derivados del uso de la Plataforma.
             </LegalSection>
 

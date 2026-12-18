@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { decodificarEmail } from "../../api/_campana.js";
 
 /**
- * /baja?e=…&t=…  — dejar de recibir los mails de ODÍSEA (v54).
+ * /baja?e=…&t=…  — dejar de recibir los mails de ODISEA (v54).
  *
  * Funciona sin sesión: quien compró sin cuenta también recibe campañas. La
  * firma (`t`) la valida la base, así nadie puede dar de baja a otro.
@@ -47,7 +47,7 @@ const Baja = () => {
           ) : estado === "listo" ? (
             <div className="space-y-4">
               <p>
-                Listo: <b>{email}</b> no va a recibir más mails de novedades de ODÍSEA.
+                Listo: <b>{email}</b> no va a recibir más mails de novedades de ODISEA.
               </p>
               <p className="text-sm text-muted-foreground">
                 Los mails de tu cuenta o de una compra (confirmaciones, tu pedido) te van a seguir llegando.
@@ -59,7 +59,7 @@ const Baja = () => {
           ) : (
             <div className="space-y-5">
               <p>
-                ¿No querés recibir más mails de novedades de ODÍSEA en <b>{email}</b>?
+                ¿No querés recibir más mails de novedades de ODISEA en <b>{email}</b>?
               </p>
               <button
                 type="button"

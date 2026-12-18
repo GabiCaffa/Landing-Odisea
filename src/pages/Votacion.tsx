@@ -90,7 +90,7 @@ const Votacion = () => {
 
   useEffect(() => {
     const previo = document.title;
-    document.title = `${concurso?.title ?? "Votación"} · ODÍSEA`;
+    document.title = `${concurso?.title ?? "Votación"} · ODISEA`;
     return () => {
       document.title = previo;
     };

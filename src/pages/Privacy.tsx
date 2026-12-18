@@ -43,14 +43,14 @@ const Privacy = () => {
 
           <div className="space-y-8">
             <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-              En ODÍSEA respetamos tu privacidad. Esta Política explica qué datos
+              En ODISEA respetamos tu privacidad. Esta Política explica qué datos
               personales recopilamos, con qué finalidad y qué derechos tenés, de acuerdo
               con la Ley N.º 18.331 de Protección de Datos Personales del Uruguay y su
               decreto reglamentario.
             </p>
 
             <LegalSection n="1" title="Responsable del tratamiento">
-              El responsable de la base de datos es ODÍSEA. Para ejercer tus derechos o
+              El responsable de la base de datos es ODISEA. Para ejercer tus derechos o
               realizar consultas, contactanos por los medios indicados al final de esta
               Política.
             </LegalSection>

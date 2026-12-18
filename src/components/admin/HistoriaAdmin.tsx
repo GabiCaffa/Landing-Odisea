@@ -30,7 +30,7 @@ import { foldText } from "@/lib/utils";
 import { Moneda, fmtPrecio, fmtTotales, sumarPorMoneda } from "@/lib/moneda";
 
 /**
- * Historia de ODÍSEA (v47): cada evento con sus números congelados, y el
+ * Historia de ODISEA (v47): cada evento con sus números congelados, y el
  * ranking de los que más van.
  *
  * - **Para guardar**: los eventos que ya pasaron y tienen ventas confirmadas
@@ -243,7 +243,7 @@ const HistoriaAdmin = () => {
           )}
 
           <section className="space-y-3">
-            <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground">Historia de ODÍSEA</h2>
+            <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground">Historia de ODISEA</h2>
             {historia.length === 0 ? (
               <div className="rounded-xl border border-border bg-card py-12 text-center text-sm text-muted-foreground">
                 Todavía no hay eventos guardados. Guardá uno de arriba o importá una planilla vieja.

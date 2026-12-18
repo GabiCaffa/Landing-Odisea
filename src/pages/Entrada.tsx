@@ -61,7 +61,7 @@ async function imagenParaGuardar(qr: string, e: EntradaPublica): Promise<Blob> {
   ctx.fillText("Una persona · un solo uso", W / 2, 846);
   ctx.fillStyle = "#F25C26";
   ctx.font = "800 24px Helvetica, Arial, sans-serif";
-  ctx.fillText("ODÍSEA", W / 2, 912);
+  ctx.fillText("ODISEA", W / 2, 912);
   return new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error("toBlob"))), "image/png"));
 }
 
@@ -117,7 +117,7 @@ const Entrada = () => {
   };
 
   useEffect(() => {
-    document.title = "Tu entrada · ODÍSEA";
+    document.title = "Tu entrada · ODISEA";
     let vigente = true;
     verEntrada(codigo)
       .then((e) => {

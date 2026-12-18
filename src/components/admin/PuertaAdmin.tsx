@@ -61,7 +61,7 @@ function detalle(v: Validacion): string {
     case "evento_cancelado":
       return `${v.evento ?? "El evento"} está cancelado.`;
     default:
-      return "Este QR no es una entrada de ODÍSEA.";
+      return "Este QR no es una entrada de ODISEA.";
   }
 }
 

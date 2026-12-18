@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 
 /**
  * Lo que se ve de uno mismo al caminar por el croquis en primera persona: la
- * mano derecha con un vaso de ODÍSEA, abajo a la derecha de la pantalla, como
+ * mano derecha con un vaso de ODISEA, abajo a la derecha de la pantalla, como
  * en los juegos. Va colgado de la cámara (el motor lo agrega como hijo), así
  * que sigue la mirada solo.
  *

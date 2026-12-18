@@ -5,7 +5,7 @@ import { fueraDeVenta } from "@/lib/eventoEstado";
 /**
  * Fiestas "aparte": las que NO son parte de la temporada del sitio.
  *
- * El sitio entero se viste del tema estacional (Halloween, §6.3), pero ODÍSEA
+ * El sitio entero se viste del tema estacional (Halloween, §6.3), pero ODISEA
  * también hace fechas que no tienen nada que ver con él —la Expo Fiesta—. Esas
  * fechas no van en el carrusel de Próximos Eventos, entre las de la temporada,
  * sino en su propia página, y esa página **no lleva el tema**.

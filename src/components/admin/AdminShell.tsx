@@ -98,7 +98,7 @@ const TAB_META: Record<AdminTab, TabMeta> = {
     label: "Historia",
     icon: <Archive className="h-[18px] w-[18px]" />,
     kicker: "Eventos y ranking",
-    title: "HISTORIA DE ODÍSEA",
+    title: "HISTORIA DE ODISEA",
   },
   transfers: {
     label: "Transferencias",
@@ -313,7 +313,7 @@ const Sesion = ({
 );
 
 const Logo = ({ tema, className }: { tema: PanelTema; className: string }) => (
-  <img src={tema === "oscuro" ? odiseaLogoBlanco : odiseaLogoNegro} alt="Odísea" className={`w-auto object-contain ${className}`} />
+  <img src={tema === "oscuro" ? odiseaLogoBlanco : odiseaLogoNegro} alt="Odisea" className={`w-auto object-contain ${className}`} />
 );
 
 const AdminShell = ({

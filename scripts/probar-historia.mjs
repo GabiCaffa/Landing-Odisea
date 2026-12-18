@@ -1,5 +1,5 @@
 /**
- * Prueba de los cálculos de la Historia de ODÍSEA (src/lib/historiaCalculo.ts):
+ * Prueba de los cálculos de la Historia de ODISEA (src/lib/historiaCalculo.ts):
  * resumen de un evento, ranking de compradores y lectura de planillas viejas.
  *
  *   npx esbuild src/lib/historiaCalculo.ts --bundle --format=esm --platform=node \

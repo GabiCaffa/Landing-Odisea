@@ -127,7 +127,7 @@ const HeroBanners = ({ banners }: Props) => {
     <section
       className="relative overflow-hidden bg-papel pt-[69px] md:pt-[85px]"
       aria-roledescription="carrusel"
-      aria-label="Novedades de ODÍSEA"
+      aria-label="Novedades de ODISEA"
     >
       <div
         ref={pistaRef}

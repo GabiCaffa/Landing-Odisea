@@ -79,7 +79,7 @@ async function llamar(body, { token = "tok", method = "POST" } = {}) {
 process.env.VITE_SUPABASE_URL = "https://x.supabase.co";
 process.env.VITE_SUPABASE_ANON_KEY = "anon";
 process.env.RESEND_API_KEY = "re_test";
-process.env.MAIL_RECUPERO_FROM = "ODÍSEA <hola@odisea.test>";
+process.env.MAIL_RECUPERO_FROM = "ODISEA <hola@odisea.test>";
 
 const ev = { name: "Halloween", slug: "halloween", date: "2026-10-31" };
 const filas = [

@@ -156,7 +156,7 @@ const Register = () => {
       return;
     }
 
-    toast.success("¡Bienvenido a ODÍSEA!");
+    toast.success("¡Bienvenido a ODISEA!");
     navigate(volverA ?? "/");
   };
 

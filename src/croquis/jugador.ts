@@ -5,7 +5,7 @@ import { buscar, clonar, type NombreAnim, type Plantilla } from "./modelos";
 
 /**
  * El personaje que maneja la persona al caminar por el croquis: un personaje
- * de Mixamo con el vaso de ODÍSEA en la mano, que camina, corre, baila, toma y
+ * de Mixamo con el vaso de ODISEA en la mano, que camina, corre, baila, toma y
  * fuma con animaciones de cuerpo entero.
  *
  * - **Tercera persona**: la cámara va atrás, sobre el hombro, y se ve entero.

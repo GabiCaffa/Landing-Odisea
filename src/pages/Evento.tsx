@@ -98,7 +98,7 @@ const Evento = () => {
   useEffect(() => {
     if (!evento) return;
     const previo = document.title;
-    document.title = `${titulo} · ${formatEventDate(evento.date)} · ODÍSEA`;
+    document.title = `${titulo} · ${formatEventDate(evento.date)} · ODISEA`;
     return () => {
       document.title = previo;
     };

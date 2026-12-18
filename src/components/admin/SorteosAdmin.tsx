@@ -320,7 +320,7 @@ const SorteosAdmin = () => {
   const link = elegido ? `https://odiseaoficial.com${rutaDeSorteo(elegido)}` : "";
 
   const mensajeGanador = (g: GanadorPanel) =>
-    `¡Hola ${g.firstName.trim().split(/\s+/)[0]}! Te escribimos de ODÍSEA: saliste sorteado/a en el sorteo de ${
+    `¡Hola ${g.firstName.trim().split(/\s+/)[0]}! Te escribimos de ODISEA: saliste sorteado/a en el sorteo de ${
       elegido?.prize || "premios"
     } para ${evento?.name.trim() ?? "la fiesta"}. El premio te lo damos en la fiesta, con tu nombre en la lista. ¿Nos confirmás que vas?`;
 

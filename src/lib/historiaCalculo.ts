@@ -1,5 +1,5 @@
 /**
- * Cuentas de la Historia de ODÍSEA (v47), sin base ni React: el resumen de un
+ * Cuentas de la Historia de ODISEA (v47), sin base ni React: el resumen de un
  * evento, el ranking de compradores y la lectura de las planillas viejas.
  * Separado para poder probarlo solo (`scripts/probar-historia.mjs`).
  */

@@ -3,7 +3,7 @@
  *
  * Hay DOS píxeles y no son intercambiables:
  *
- * - `PIXEL_WEB`: el de toda la web de ODÍSEA. Recibe todo.
+ * - `PIXEL_WEB`: el de toda la web de ODISEA. Recibe todo.
  * - `PIXEL_EXPO`: el de la Expo Fiesta (la fiesta "aparte", ver
  *   `fiestasAparte.ts`). Recibe SÓLO lo que pasa en esa sección, para poder
  *   medir y optimizar los anuncios de la Expo por separado.

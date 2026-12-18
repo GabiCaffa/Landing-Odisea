@@ -121,7 +121,7 @@ const PantallaSorteo = ({
       </button>
 
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-6 py-8 text-center">
-        <img src={odiseaLogo} alt="ODÍSEA" className="mb-4 h-8 w-auto opacity-90 sm:h-10" />
+        <img src={odiseaLogo} alt="ODISEA" className="mb-4 h-8 w-auto opacity-90 sm:h-10" />
         <p className="text-xs font-bold uppercase tracking-[0.35em] text-white/60 sm:text-sm">
           Sorteo{eventoNombre ? ` · ${eventoNombre}` : ""}
         </p>

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 /**
- * Confirm con estética ODÍSEA que reemplaza al window.confirm() nativo.
+ * Confirm con estética ODISEA que reemplaza al window.confirm() nativo.
  *
  * Uso:
  *   const confirm = useConfirm();

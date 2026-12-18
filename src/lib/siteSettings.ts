@@ -21,7 +21,7 @@ export const isSiteTheme = (value: unknown): value is SiteTheme =>
 
 /** Nombre visible de cada tema en el panel. */
 export const THEME_LABELS: Record<SiteTheme, string> = {
-  base: "ODÍSEA",
+  base: "ODISEA",
   halloween: "Halloween",
   navidad: "Navidad",
   "anio-nuevo": "Año Nuevo",
@@ -108,7 +108,7 @@ export async function saveCartel(texto: string): Promise<void> {
  * Comisión que las ticketeras le suman al precio de la entrada, en por ciento.
  * 0 o ausente = no se tacha ningún precio.
  *
- * **Qué es esto, porque el nombre importa.** NO es un descuento que ODÍSEA
+ * **Qué es esto, porque el nombre importa.** NO es un descuento que ODISEA
  * hace: es el cargo por servicio que cobran las plataformas de venta. Una
  * entrada de $600 en una ticketera sale $690, porque le suman su 15%. Acá sale
  * $600, porque se vende directo y ese cargo no existe. Eso es lo que el cartel

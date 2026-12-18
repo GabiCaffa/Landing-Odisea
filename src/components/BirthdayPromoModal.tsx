@@ -377,7 +377,7 @@ const BirthdayPromoModal = ({ isOpen, onClose }: BirthdayPromoModalProps) => {
                 <h3 className="text-lg font-medium">Foto del documento</h3>
                 <p className="text-xs text-muted-foreground mt-1">
                   El frente de tu cédula, para validar que sos vos. Se guarda en privado y la
-                  ve sólo el equipo de ODÍSEA.
+                  ve sólo el equipo de ODISEA.
                 </p>
               </div>
 

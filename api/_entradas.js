@@ -120,7 +120,7 @@ export function armarMailEntradas(p, sitio = SITIO) {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#141414;border-radius:18px;overflow:hidden;">
         <tr>
           <td style="padding:26px 24px 22px 24px;text-align:center;">
-            <img src="${sitio}/email-logo-white-ancho.png" alt="ODÍSEA" width="140" height="43" style="width:140px;height:43px;display:inline-block;border:0;" />
+            <img src="${sitio}/email-logo-white-ancho.png" alt="ODISEA" width="140" height="43" style="width:140px;height:43px;display:inline-block;border:0;" />
           </td>
         </tr>${
           flyer
@@ -180,7 +180,7 @@ export function armarMailEntradas(p, sitio = SITIO) {
         <tr>
           <td style="border-top:1px solid #2a2a2a;padding:18px 24px;text-align:center;">
             <p style="margin:0;font-size:11px;line-height:1.6;color:#6f6f6f;">
-              Te escribimos porque compraste entradas de ODÍSEA con este email.<br />
+              Te escribimos porque compraste entradas de ODISEA con este email.<br />
               <a href="https://www.instagram.com/odisea.uy/" style="color:#9a9a9a;text-decoration:underline;">@odisea.uy</a>
             </p>
           </td>

@@ -28,7 +28,7 @@ const MapaEvento = () => {
 
   useEffect(() => {
     const previo = document.title;
-    document.title = evento ? `Mapa 3D · ${evento.name} · ODÍSEA` : "Mapa 3D · ODÍSEA";
+    document.title = evento ? `Mapa 3D · ${evento.name} · ODISEA` : "Mapa 3D · ODISEA";
     // Al salir del mapa, la pestaña no tiene que seguir diciendo "Mapa 3D".
     return () => {
       document.title = previo;

@@ -4,7 +4,7 @@ import { Moneda, monedaDe } from "@/lib/moneda";
 import type { Comprador, CompradorGuardado, HojaLeida, ResumenEvento, TipoHistoria } from "@/lib/historiaCalculo";
 
 /**
- * Historia de ODÍSEA (v47): los eventos con sus números congelados y sus
+ * Historia de ODISEA (v47): los eventos con sus números congelados y sus
  * compradores. Las cuentas viven en `historiaCalculo.ts`; acá sólo se lee y se
  * escribe en la base.
  */
@@ -74,7 +74,7 @@ const desdeFila = (r: FilaHistoria): EventoHistoria => ({
 });
 
 const faltaMigracion = (m: string) => /event_history/i.test(m) && /(does not exist|not find|schema cache)/i.test(m);
-export const AVISO_V47 = "Falta correr la migración v47 (Historia de ODÍSEA).";
+export const AVISO_V47 = "Falta correr la migración v47 (Historia de ODISEA).";
 
 /** La historia, del evento más nuevo al más viejo. `null` si falta v47. */
 export async function fetchHistoria(): Promise<EventoHistoria[] | null> {
