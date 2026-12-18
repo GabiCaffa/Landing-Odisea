@@ -20,7 +20,7 @@ import WhatsAppIcon from "./WhatsAppIcon";
 import { Moneda, fmtSimple } from "@/lib/moneda";
 
 // Evento que consume el selector / modal de compra (derivado de los eventos reales).
-type PickerEvent = {
+export type PickerEvent = {
   id: string;
   name: string;
   date: string;
@@ -211,7 +211,7 @@ const PromosSection = () => {
 };
 
 // ── Selector de evento ────────────────────────────────────────────────────────
-const EventPickerOverlay = ({
+export const EventPickerOverlay = ({
   events,
   onSelect,
   onClose,

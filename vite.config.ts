@@ -484,6 +484,9 @@ export default defineConfig(({ mode }) => {
             // Three.js (el croquis 3D, ~150 KB gzip): sólo se baja al abrir el
             // mapa de un evento. En "vendor" lo bajaría todo visitante.
             if (/[\/]node_modules[\/]three[\/]/.test(id)) return;
+            // La letra de la maqueta (/nueva): sin esto su @font-face caía en
+            // un vendor.css que baja todo visitante. Va con la página que la usa.
+            if (id.includes('@fontsource/big-shoulders-display')) return;
             if (id.includes('libphonenumber')) return 'telefono';
             if (id.includes('recharts') || id.includes('d3-')) return 'graficos';
             if (id.includes('@radix-ui')) return 'radix';

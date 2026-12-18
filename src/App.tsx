@@ -18,6 +18,8 @@ import Index from "./pages/Index";
 // Páginas secundarias: code-splitting para que NO entren en el bundle inicial
 // de la home. Así la landing (y sus eventos) arranca con mucho menos JS.
 const NotFound = lazy(() => import("./pages/NotFound"));
+// Maqueta del rediseño de la home (sólo para verla; la home sigue siendo Index).
+const HomeNueva = lazy(() => import("./pages/HomeNueva"));
 const Evento = lazy(() => import("./pages/Evento"));
 const MapaEvento = lazy(() => import("./pages/MapaEvento"));
 const Register = lazy(() => import("./pages/Register"));
@@ -93,6 +95,7 @@ const App = () => (
               <Route path="/terminos" element={<Terms />} />
               <Route path="/privacidad" element={<Privacy />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="/nueva" element={<HomeNueva />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

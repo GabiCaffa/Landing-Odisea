@@ -18,6 +18,7 @@ Disallow: /admin
 Disallow: /perfil
 Disallow: /auth/
 Disallow: /pedido/
+Disallow: /nueva
 Disallow: /pedidos
 Disallow: /baja
 Disallow: /entrada/
