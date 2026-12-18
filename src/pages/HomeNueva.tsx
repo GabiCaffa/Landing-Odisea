@@ -124,8 +124,8 @@ const HeroFecha = ({ e }: { e: EntradaCarrusel }) => {
       )}
       <div className="nv-ancho grid w-full items-end gap-8 lg:grid-cols-[1fr_auto]">
         <div>
-          <p className="nv-rotulo mb-5 flex items-center gap-3 text-[var(--nv-naranja)]">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--nv-naranja)]" />
+          <p className="nv-rotulo mb-5 flex items-center gap-3 text-[var(--nv-acento)]">
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--nv-acento)]" />
             Próxima fecha
           </p>
           <h1 className="nv-display nv-hero__titulo">{e.nombre}</h1>
@@ -321,13 +321,13 @@ const TarjetaFecha = ({
       </div>
 
       <div className="flex flex-1 flex-col gap-1 pt-3">
-        <span className="nv-display text-[1.35rem] leading-none text-[var(--nv-naranja)] sm:text-[1.6rem]">
+        <span className="nv-display text-[1.35rem] leading-none text-[var(--nv-acento)] sm:text-[1.6rem]">
           {varios ? e.fecha : `${f.semana} ${f.dia} ${f.mes}`}
         </span>
         <span className="nv-display nv-tarjeta__nombre">{e.nombre}</span>
         <span className="nv-rotulo nv-tarjeta__lugar !text-[0.7rem] text-[var(--nv-gris)]">{e.lugar || "\u00a0"}</span>
         {quedan !== undefined && !e.agotado && !teaser && (
-          <span className="text-xs font-semibold text-[var(--nv-naranja)]">
+          <span className="text-xs font-semibold text-[var(--nv-acento)]">
             {quedan === 1 ? "Queda 1 entrada" : `Quedan ${quedan} entradas`} en este lote
           </span>
         )}
@@ -356,7 +356,7 @@ const Fechas = ({ fechas, ahora }: { fechas: EntradaCarrusel[]; ahora: number })
     <section id="eventos" className="nv-ancho scroll-mt-16 py-16 md:py-24">
       <div className="nv-aparece mb-8 flex items-end justify-between gap-6 md:mb-12">
         <h2 className="nv-display text-[clamp(3.6rem,13vw,9rem)]">
-          Fechas<span className="text-[var(--nv-naranja)]">.</span>
+          Fechas<span className="text-[var(--nv-acento)]">.</span>
         </h2>
         <p className="nv-rotulo max-w-[11rem] pb-2 text-right text-[var(--nv-gris)] sm:max-w-[16rem]">
           Precio directo, sin cargo de ticketera
@@ -433,7 +433,7 @@ const Promos = ({ ahora }: { ahora: number }) => {
         <div className="grid md:grid-cols-3">
           {PROMOS.map((p, i) => {
             const clase =
-              "nv-rotulo mt-2 inline-flex min-h-11 items-center gap-2 text-[var(--nv-naranja)] hover:text-[var(--nv-hueso)]";
+              "nv-rotulo mt-2 inline-flex min-h-11 items-center gap-2 text-[var(--nv-acento)] hover:text-[var(--nv-hueso)]";
             return (
               <div key={p.titulo} className="nv-promo nv-aparece" style={{ transitionDelay: `${i * 90}ms` }}>
                 <span className="nv-display nv-promo__numero">0{i + 1}</span>
@@ -509,7 +509,7 @@ const Fotos = () => {
     <section id="anteriores" className="scroll-mt-16 py-16 md:py-24">
       <div className="nv-ancho nv-aparece mb-8 flex items-end justify-between gap-6">
         <h2 className="nv-display text-[clamp(3.2rem,10vw,7.5rem)]">
-          Lo que <span className="text-[var(--nv-naranja)]">pasó</span>
+          Lo que <span className="text-[var(--nv-acento)]">pasó</span>
         </h2>
       </div>
 
@@ -524,7 +524,7 @@ const Fotos = () => {
               <a key={album.id} {...props} className="nv-album nv-aparece">
                 {src ? <img src={src} alt="" loading="lazy" /> : <Camera className="h-10 w-10 opacity-40" />}
                 <span className="nv-album__texto">
-                  <span className="nv-rotulo text-[var(--nv-naranja)]">Álbum</span>
+                  <span className="nv-rotulo text-[var(--nv-acento)]">Álbum</span>
                   <span className="nv-display text-4xl sm:text-5xl">Fotos {album.title}</span>
                 </span>
                 <ArrowRight className="nv-album__flecha h-7 w-7" />
