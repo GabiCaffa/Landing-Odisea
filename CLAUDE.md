@@ -2772,9 +2772,8 @@ volver atrás.
 Pedido del autor: al mandar el mail, "Seleccionar → Todas" tomaba también a los que ya lo
 habían recibido, y el que tocaba el link tenía que armar el pedido de nuevo.
 
-> **PENDIENTE (para Gabriel):** correr `v60_carrito_vuelve.sql` en Supabase. Sin correrla
-> el link igual trae el carrito; lo único que no pasa es que el pedido vuelva solo a Por
-> confirmar (queda en Carritos abandonados y se carga con Cargar ventas, como antes).
+> **v60 ya corrida en Supabase** (18/12/2026). Sin ella el link igual traería el carrito;
+> lo que no pasaría es que el pedido vuelva solo a Por confirmar.
 
 - **Tres grupos en Carritos abandonados**: **Sin mail todavía**, **Ya les mandamos**
   (`recovery_sent_at`) y **Volvieron a pedir** (`volvieronAPedir`). Arranca en "Sin mail
