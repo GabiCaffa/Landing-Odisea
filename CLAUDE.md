@@ -2042,6 +2042,45 @@ venta" y su cupo, **adentro de la tarjeta de su entrada**. No necesita migració
 - Probado en navegador con un catálogo de prueba: reutiliza un "2do lote" existente, crea el "3er
   lote", apaga los anteriores y los muestra adentro de "General". **No se probó contra la base real.**
 
+### Diseño nuevo: la página del evento (y la maqueta de la home en /nueva)
+
+Pedido del autor: que la web "no quede tan IA". **Sin librería nueva de componentes**: es
+dirección de arte propia, bajo la clase `.nv` (`src/components/nueva/nueva.css`). Negro
+noche, hueso y el naranja de ODÍSEA; títulos en **Big Shoulders Display** (ya estaba en
+`package.json`), texto en Inter Tight; sin tarjetas redondeadas.
+
+- **La página del evento (`/evento/<slug>` y `/expofiesta`) ya usa el diseño nuevo, en
+  producción.** Cambió sólo lo que se ve: header y footer nuevos (`NavNueva` /
+  `PieNueva` en `components/nueva/MarcoNuevo.tsx`, con `RUTAS_HOME` → las secciones de la
+  home de siempre), el flyer entero (miniatura al lado del título en celular; grande y
+  pegado a la izquierda en escritorio), fecha / nombre / lugar / "Desde $X" arriba, y los
+  estados de siempre (selector de día, promos, sorteo, mapa 3D, cancelado, agotado,
+  teaser, no existe). **La compra es el mismo `CompraEntradas`, sin tocar.**
+- **Cómo se pinta la compra sin tocarla:** `.nv` redefine los tokens del sitio
+  (`--papel`, `--tinta`, `--celeste`, `--background`, `--card`, `--border`,
+  `--font-sport`…) con la paleta nueva. Las variables derivadas se recalculan en ese
+  elemento y heredan para abajo, por encima del tema estacional de `<html>`. Lo que sale
+  por portal (`VisorFlyer`, diálogos) queda fuera de `.nv` y usa el tema del sitio.
+- **La página del evento AHORA lleva footer** (v25 lo había sacado para que entrara en una
+  pantalla). Va debajo de la compra, así que no la empuja; las medidas de "entra sin
+  scroll" de v25 ya no son las de esta página.
+- **El tema estacional ya no pinta la página del evento** (sí el fondo de `<html>` en el
+  rebote del scroll y el telón de arranque).
+- **`/nueva` es la maqueta de la home** (`HomeNueva.tsx`), con lo mismo que la home de
+  hoy: banners del panel, avisos, catálogo de fechas en 4:5, promos con sus acciones, fotos
+  y footer. Está publicada pero sin links y con `noindex`. En el catálogo los flyers van en
+  un formato único 4:5: los 4:5 enteros, las historias (9:16) con un encuadre elegido a mano
+  (`ENCUADRE`, por slug) y los cuadrados completados con el color de su borde (canvas;
+  Supabase sirve con CORS). **Al pasarla a la home real, el encuadre tiene que salir del
+  panel** con una vista previa 4:5 (hoy ese control es para la tarjeta 4:3).
+- La letra y `nueva.css` viajan sólo con esas dos páginas (las dos van con `lazy`):
+  `manualChunks` saca `@fontsource/big-shoulders-display` de `vendor`. Verificado:
+  `vendor` sigue en 137,19 KB con el mismo hash.
+- Probado en navegador (375 px y 1440×900): un evento a la venta, una compra entera con
+  WhatsApp y `crear_pedido_web` interceptados (mensaje, total y pedido correctos), un
+  evento cancelado y uno que no existe. **No probado:** una fiesta de varios días ni un
+  teaser (no había ninguno cargado), ni con sesión iniciada.
+
 ### Croquis 3D del predio (sin migración)
 
 En la página del evento, al lado de "Ver en Instagram", aparece **"Ver el mapa 3D"** si el

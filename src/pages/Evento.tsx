@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Box, CalendarDays, Flame, Instagram, Lock, MapPin, Ticket } from "lucide-react";
+import { ArrowRight, Box, Flame, Instagram, Lock, MapPin } from "lucide-react";
 import ContadorReveal from "@/components/ContadorReveal";
 import { esProximamente, useAhora } from "@/lib/proximamente";
-import Header from "@/components/Header";
+import { NavNueva, PieNueva } from "@/components/nueva/MarcoNuevo";
+import { RUTAS_HOME } from "@/components/nueva/rutasNueva";
 import LoadingScreen from "@/components/LoadingScreen";
 import { useAuth, formatEventDate } from "@/contexts/AuthContext";
 import { imagenRedimensionada, srcSetRedimensionado } from "@/lib/imagenes";
@@ -131,20 +132,21 @@ const Evento = () => {
 
   if (!evento) {
     return (
-      <div className="flex min-h-screen flex-col bg-background">
-        <Header />
-        <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-          <h1 className="title-sport text-3xl font-black tracking-wide">
-            NO ENCONTRAMOS ESA FECHA
+      <div className="nv flex flex-col">
+        <NavNueva rutas={RUTAS_HOME} />
+        <main className="nv-ancho flex flex-1 flex-col items-start justify-center gap-5 pb-16 pt-32">
+          <h1 className="nv-display text-[clamp(3.4rem,12vw,8rem)]">
+            No encontramos <span className="text-[var(--nv-naranja)]">esa fecha</span>
           </h1>
-          <p className="max-w-md text-sm text-muted-foreground">
+          <p className="max-w-md text-[var(--nv-gris)]">
             Puede que ya haya pasado o que el link esté mal escrito. Mirá las próximas
             fechas en la página principal.
           </p>
-          <Link to="/" className="btn-techno px-5 py-3 text-xs">
-            Ver todas las fechas
+          <Link to="/#eventos" className="nv-boton w-full sm:w-auto sm:min-w-[280px]">
+            Ver todas las fechas <ArrowRight className="nv-flecha h-6 w-6" strokeWidth={2.5} />
           </Link>
         </main>
+        <PieNueva rutas={RUTAS_HOME} />
         </div>
     );
   }
@@ -152,10 +154,10 @@ const Evento = () => {
   // Teaser (v49): flyer borroso, contador y nada más. Sin entradas, promos ni compra.
   if (proximo && evento.revealAt) {
     return (
-      <div className="flex min-h-screen flex-col bg-background">
-        <Header />
-        <main className="flex flex-1 flex-col items-center justify-center gap-4 px-4 pb-10 pt-[100px] text-center">
-          <div className="relative aspect-[4/5] w-full max-w-[240px] overflow-hidden rounded-2xl bg-papel">
+      <div className="nv flex flex-col">
+        <NavNueva rutas={RUTAS_HOME} />
+        <main className="nv-ancho flex flex-1 flex-col items-center justify-center gap-4 pb-16 pt-28 text-center">
+          <div className="relative aspect-[4/5] w-full max-w-[260px] overflow-hidden bg-[var(--nv-noche-2)]">
             {evento.image && (
               <img
                 // Versión diminuta y desenfocada: el flyer real no se descarga.
@@ -166,24 +168,21 @@ const Evento = () => {
               />
             )}
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/30">
-                <Lock className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="rounded-full bg-black/70 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-white ring-1 ring-white/30">
-                Próximamente
-              </span>
+              <Lock className="h-8 w-8" aria-hidden="true" />
+              <span className="nv-rotulo">Próximamente</span>
             </div>
           </div>
-          <h1 className="title-sport max-w-md text-3xl font-black tracking-wide text-tinta">{titulo}</h1>
-          <p className="text-sm font-semibold uppercase tracking-wide text-celeste-deep">
+          <h1 className="nv-display mt-2 max-w-3xl text-[clamp(3rem,11vw,7rem)]">{titulo}</h1>
+          <p className="nv-display text-2xl text-[var(--nv-naranja)] sm:text-3xl">
             {formatEventDate(evento.date)} · {evento.location}
           </p>
-          <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-tinta/70">Se revela en</p>
+          <p className="nv-rotulo mt-4 text-[var(--nv-gris)]">Se revela en</p>
           <ContadorReveal revealAt={evento.revealAt} />
-          <Link to="/#eventos" className="btn-techno mt-3 min-h-[44px] px-5 py-3 text-xs">
+          <Link to="/#eventos" className="nv-boton-linea mt-4">
             Ver todas las fechas
           </Link>
         </main>
+        <PieNueva rutas={RUTAS_HOME} />
       </div>
     );
   }
@@ -211,265 +210,195 @@ const Evento = () => {
     ? undefined
     : stockAMostrar(stockHoja[evento.slug], stockDelLote(entradas), stockEsAutomatico(entradas));
 
+  const partes = fechaPartida(evento.date);
+  const etiquetas = [...new Map(promos.map((p) => [p.name, p])).values()];
+
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header />
+    <div className="nv flex flex-col">
+      <NavNueva rutas={RUTAS_HOME} />
 
-      <main className="flex-1 pt-[88px] md:pt-[92px]">
-        <div className="mx-auto w-full max-w-6xl px-4 pb-2 sm:px-6 sm:pb-6">
-          <div className="md:grid md:grid-cols-2 md:gap-10">
-            {/* ── El flyer ─────────────────────────────────────────────── */}
-            {/*
-              **Capado al 45% de la pantalla en celular.** Un flyer vertical a
-              ancho completo se comía la primera pantalla entera: medido, había
-              que scrollear 845 px —más que el alto de la ventana— para ver un
-              solo precio. Se sigue viendo completo, sólo que más chico, y
-              tocarlo lo muestra grande en la misma página (`VisorFlyer`); antes
-              abría la imagen en otra pestaña y sacaba a la persona de la compra.
+      <main className="nv-evento">
+        {/* El color del flyer, desenfocado, detrás del encabezado. */}
+        {evento.image && (
+          <div
+            aria-hidden="true"
+            className="nv-evento__aura"
+            style={{ backgroundImage: `url("${imagenRedimensionada(evento.image, 160)}")` }}
+          />
+        )}
 
-              De `md:` para arriba no se capa, y además va `sticky`: la columna
-              de la derecha mide el doble que ésta, así que sin esto quedaban
-              520 px de vacío al bajar. Pegado, el flyer acompaña la compra.
-            */}
-            <button
-              type="button"
-              onClick={() => setFlyerAbierto(true)}
-              className="relative float-left cursor-zoom-in mb-2 mr-3 block w-20 overflow-hidden rounded-xl sm:w-32 sm:rounded-2xl md:float-none md:m-0 md:w-fit md:max-w-full md:self-start md:sticky md:top-6"
-              aria-label={`Ampliar el flyer de ${evento.name}`}
-              // Inline y no `shadow-[var(...)]`: Tailwind no distingue si eso es una
-              // sombra o un color y no genera nada (comprobado: `box-shadow: none`).
-              style={{ boxShadow: "var(--shadow-lg)" }}
-            >
-              <img
-                src={imagenRedimensionada(evento.image, 960)}
-                srcSet={srcSetRedimensionado(evento.image) || undefined}
-                sizes="(min-width: 768px) 480px, 100vw"
-                alt={evento.name}
-                className="block h-auto w-full md:w-auto md:max-w-full md:max-h-[72vh]"
-                style={{
-                  objectPosition: `${evento.imagePosition.x}% ${evento.imagePosition.y}%`,
-                }}
-              />
-              {agotado && (
-                <div className="absolute inset-0 flex items-center justify-center bg-velo/70 backdrop-blur-[1px]">
-                  <span className="title-display -rotate-6 rounded-lg bg-charrua px-6 py-2 text-4xl text-white shadow-[var(--shadow-lg)] md:text-5xl">
-                    {cancelado ? "CANCELADO" : "AGOTADO"}
-                  </span>
-                </div>
-              )}
-            </button>
-            {flyerAbierto && (
-              <VisorFlyer
-                src={imagenRedimensionada(evento.image, 1600)}
-                alt={evento.name}
-                onClose={() => setFlyerAbierto(false)}
-              />
+        <div className="nv-ancho nv-evento__grilla">
+          {/* ── El flyer: entero, sin recortes. En celular es una miniatura al
+              lado del título (la compra tiene que verse sin scrollear); en
+              escritorio va grande y pegado mientras se baja. Tocarlo lo abre
+              grande en la misma página. ─────────────────────────────────── */}
+          <button
+            type="button"
+            onClick={() => setFlyerAbierto(true)}
+            className="nv-evento__flyer"
+            aria-label={`Ampliar el flyer de ${evento.name}`}
+          >
+            <img
+              src={imagenRedimensionada(evento.image, 960)}
+              srcSet={srcSetRedimensionado(evento.image) || undefined}
+              sizes="(min-width: 768px) 520px, 120px"
+              alt={evento.name}
+              {...({ fetchpriority: "high" } as object)}
+            />
+            {agotado && (
+              <span className="nv-evento__velo">
+                <span className="nv-sello">{cancelado ? "Cancelado" : "Agotado"}</span>
+              </span>
             )}
+          </button>
+          {flyerAbierto && (
+            <VisorFlyer
+              src={imagenRedimensionada(evento.image, 1600)}
+              alt={evento.name}
+              onClose={() => setFlyerAbierto(false)}
+            />
+          )}
 
-            {/* ── La info y la compra ──────────────────────────────────── */}
-            <div className="md:flex md:flex-col">
-              <h1 className="font-sport text-xl font-black leading-[1.05] tracking-wide text-tinta sm:text-3xl md:text-4xl">
-                {titulo}
-              </h1>
+          {/* ── Encabezado: fecha, nombre, lugar ─────────────────────────── */}
+          <header className="nv-evento__cabecera">
+            <p className="nv-display text-xl text-[var(--nv-naranja)] sm:text-3xl">
+              {partes.semana} {partes.dia} {partes.mes}
+              <span className="text-[var(--nv-gris)]"> {partes.anio}</span>
+            </p>
+            <h1 className="nv-display nv-evento__titulo">{titulo}</h1>
+            <p className="mt-2 flex items-start gap-1.5 text-sm text-[var(--nv-gris)] sm:text-base">
+              <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <span>{evento.location}</span>
+            </p>
+          </header>
 
-              <div className="mt-1.5 space-y-0.5 sm:mt-3 sm:space-y-1">
-                <p className="flex items-center gap-2 text-sm">
-                  <CalendarDays className="h-4 w-4 flex-shrink-0 text-celeste-deep" />
-                  <span className="font-semibold uppercase tracking-wide">
-                    {formatEventDate(evento.date)}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2 text-sm">
-                  <MapPin className="h-4 w-4 flex-shrink-0 text-celeste-deep" />
-                  <span className="font-semibold uppercase tracking-wide">
-                    {evento.location}
-                  </span>
-                </p>
-                {!agotado && evento.badge && (
-                  // La etiqueta del evento (v34): va visible junto a la fecha y
-                  // el lugar, que es donde se mira. Sólo un letrero.
-                  <p className="inline-flex w-fit items-center rounded-full bg-celeste px-3 py-1 text-xs font-bold uppercase tracking-wide text-accent-foreground">
-                    {evento.badge}
+          {/* ── Todo lo demás: precio, día, promos, compra, descripción ───── */}
+          <div className="nv-evento__resto">
+            {(!agotado && (desde > 0 || evento.badge)) || stockLote !== undefined ? (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {!agotado && desde > 0 && (
+                  // El precio arriba del pliegue: es lo que decide.
+                  <p className="flex items-baseline gap-2">
+                    <span className="nv-display text-3xl sm:text-4xl">
+                      Desde {fmtPrecio(desde, evento.currency)}
+                    </span>
+                    {/* Tachado: lo que costaría en una ticketera, que le suma su
+                        comisión. Ver COMISION_KEY en src/lib/siteSettings.ts. */}
+                    {desdeConComision > 0 && (
+                      <span className="text-sm text-[var(--nv-gris)] line-through tabular-nums">
+                        {fmtPrecio(desdeConComision, evento.currency)}
+                      </span>
+                    )}
                   </p>
                 )}
-                {!agotado && desde > 0 && (
-                  // El precio arriba del pliegue: es lo que decide, y antes
-                  // estaba a una pantalla de scroll de distancia.
-                  <p className="flex items-center gap-2 text-sm">
-                    <Ticket className="h-4 w-4 flex-shrink-0 text-celeste-deep" />
-                    <span className="flex items-baseline gap-1.5 font-semibold uppercase tracking-wide">
-                      {/* Tachado: lo que costaría en una ticketera, que le
-                          suma su comisión. Ver COMISION_KEY en
-                          src/lib/siteSettings.ts. */}
-                      {desdeConComision > 0 && (
-                        <span className="text-xs font-normal text-muted-foreground line-through tabular-nums">
-                          {fmtPrecio(desdeConComision, evento.currency)}
-                        </span>
-                      )}
-                      <span>Desde {fmtPrecio(desde, evento.currency)}</span>
-                    </span>
-                  </p>
+                {!agotado && evento.badge && (
+                  // La etiqueta del evento (v34): sólo un letrero.
+                  <span className="nv-etiqueta">{evento.badge}</span>
                 )}
                 {stockLote !== undefined && (
-                  <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-celeste-deep">
+                  <p className="nv-rotulo flex w-full items-center gap-1.5 text-[var(--nv-naranja)]">
                     <Flame className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                     {textoStockLote(stockLote)}
                   </p>
                 )}
-                {(evento.instagramUrl || tieneCroquis(evento.slug)) && (
-                  // En la misma línea que Instagram: la página entra en una
-                  // pantalla (v25) y un renglón más ya la hace scrollear.
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    {tieneCroquis(evento.slug) && (
-                      // Un link a su propia página (/evento/<slug>/mapa): así
-                      // el mapa se puede compartir y el botón de atrás lo cierra.
-                      <Link
-                        to={urlDeMapa(evento.slug)}
-                        state={{ desdeEvento: true }}
-                        className="inline-flex items-center gap-2 text-xs font-semibold text-celeste-deep transition-colors hover:text-foreground sm:text-sm"
-                      >
-                        <Box className="h-4 w-4 flex-shrink-0" aria-hidden />
-                        <span className="underline underline-offset-2">Ver el mapa 3D</span>
-                      </Link>
-                    )}
-                    {evento.instagramUrl && (
-                      <a
-                        href={evento.instagramUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
-                      >
-                        <Instagram className="h-4 w-4 flex-shrink-0" />
-                        <span className="underline underline-offset-2">Ver en Instagram</span>
-                      </a>
-                    )}
-                  </div>
+              </div>
+            ) : null}
+
+            {(evento.instagramUrl || tieneCroquis(evento.slug)) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {tieneCroquis(evento.slug) && (
+                  // Un link a su propia página (/evento/<slug>/mapa): así el mapa
+                  // se puede compartir y el botón de atrás lo cierra.
+                  <Link to={urlDeMapa(evento.slug)} state={{ desdeEvento: true }} className="nv-boton-linea nv-boton-linea--chico">
+                    <Box className="h-4 w-4" aria-hidden /> Mapa 3D
+                  </Link>
+                )}
+                {evento.instagramUrl && (
+                  <a
+                    href={evento.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nv-boton-linea nv-boton-linea--chico"
+                  >
+                    <Instagram className="h-4 w-4" /> Instagram
+                  </a>
                 )}
               </div>
+            )}
 
-              {/* ── El día de la fiesta (v26) ──────────────────────────── */}
-              {/*
-                Va ARRIBA de las promos y de las entradas, y no es casual: lo
-                que se elija acá cambia los precios, las promos y el cupo de
-                todo lo que está debajo. Un selector puesto después sería
-                pedirle a la persona que vuelva a leer lo que ya leyó.
+            {/* ── El día de la fiesta (v26) ──────────────────────────────
+                Arriba de las promos y las entradas: lo que se elija acá cambia
+                todo lo de abajo. Son <Link>: cada día es su propia página. */}
+            {enGrupo && (
+              <div className="mt-6">
+                <p className="nv-rotulo mb-2 text-[var(--nv-gris)]">¿Qué día vas?</p>
+                <div className="flex flex-wrap gap-2">
+                  {dias.map((d) => {
+                    const { dia, fecha } = etiquetaDeDia(d.date);
+                    const esteAgotado = eventoAgotado(d);
+                    const activo = d.id === evento.id;
+                    return (
+                      <Link
+                        key={d.id}
+                        to={urlDeEvento(d.slug)}
+                        aria-current={activo ? "page" : undefined}
+                        className={`nv-dia ${activo ? "nv-dia--activo" : ""}`}
+                      >
+                        <span className="nv-display text-xl">{dia}</span>
+                        <span className="text-xs font-semibold uppercase">{fecha}</span>
+                        {/* El día agotado se muestra igual, apagado. */}
+                        {esteAgotado && (
+                          <span className="text-[10px] font-bold uppercase text-[var(--nv-naranja)]">Agotado</span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+                {evento.name !== titulo && (
+                  <p className="nv-rotulo mt-2 text-[var(--nv-naranja)]">{evento.name}</p>
+                )}
+              </div>
+            )}
 
-                Son `<Link>` y no botones con estado: cada día es una página
-                propia (v25), así que esto es navegar. Lo que se gana es que el
-                día elegido se pueda compartir, abrir en otra pestaña y
-                deshacer con el botón de atrás.
-              */}
-              {enGrupo && (
-                <div className="clear-both mt-3 sm:mt-4">
-                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    ¿Qué día vas?
+            {/* ── Promos: deduplicadas por nombre (el mismo 2x1 en General y
+                VIP es un solo cartel; sobre qué entrada aplica se ve abajo). */}
+            {!agotado && etiquetas.length > 0 && (
+              <div className="mt-6 space-y-2">
+                {etiquetas.map((p) => (
+                  <div key={p.name} className="nv-promo-evento">
+                    <p className="nv-display text-2xl">{p.name}</p>
+                    {p.description && <p className="text-sm text-[var(--nv-gris)]">{p.description}</p>}
+                    {textoVencimiento(p.endsAt) && (
+                      <p className="nv-rotulo mt-1 text-[var(--nv-naranja)]">{textoVencimiento(p.endsAt)}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* ── La compra, sin modal de por medio. El componente es el de
+                siempre (CompraEntradas): sólo cambia lo que lo rodea. ───── */}
+            <div className="nv-evento__compra">
+              {cancelado ? (
+                <div className="border border-[var(--nv-naranja)] p-5">
+                  <p className="nv-display text-3xl text-[var(--nv-naranja)]">Evento cancelado</p>
+                  <p className="mt-2 text-sm text-[var(--nv-gris)]">
+                    Si compraste una entrada, te vamos a escribir para devolverte el dinero.
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {dias.map((d) => {
-                      const { dia, fecha } = etiquetaDeDia(d.date);
-                      const esteAgotado = eventoAgotado(d);
-                      const activo = d.id === evento.id;
-                      return (
-                        <Link
-                          key={d.id}
-                          to={urlDeEvento(d.slug)}
-                          aria-current={activo ? "page" : undefined}
-                          className={`flex min-h-11 flex-col justify-center border px-3 py-1.5 text-center leading-tight transition-colors ${
-                            activo
-                              ? "border-celeste bg-celeste text-accent-foreground"
-                              : "border-border hover:border-tinta/40"
-                          }`}
-                        >
-                          <span className="text-[11px] font-bold uppercase tracking-wide">
-                            {dia}
-                          </span>
-                          <span
-                            className={`text-xs font-semibold uppercase ${
-                              activo ? "" : "text-muted-foreground"
-                            }`}
-                          >
-                            {fecha}
-                          </span>
-                          {/* El día agotado se muestra igual, apagado: sacarlo
-                              deja a alguien buscando una fecha que vio en el
-                              anuncio y no encuentra. */}
-                          {esteAgotado && (
-                            <span className="text-[10px] font-bold uppercase text-charrua">
-                              Agotado
-                            </span>
-                          )}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                  {/* El nombre propio del día, si difiere del de la fiesta.
-                      Tres días pueden tener line-ups distintos y ese dato no
-                      está en ningún otro lado de la página. */}
-                  {evento.name !== titulo && (
-                    <p className="mt-1.5 text-xs font-semibold uppercase tracking-wide text-celeste-deep">
-                      {evento.name}
-                    </p>
-                  )}
                 </div>
-              )}
-
-              {/* ── Promos ─────────────────────────────────────────────── */}
-              {!agotado && promos.length > 0 && (
-                <div className="mt-5 space-y-2">
-                  {/* Deduplicadas por nombre: el mismo "2x1" sobre General y
-                      sobre VIP es un solo cartel. Sobre qué entrada aplica se
-                      ve abajo, en cada entrada. */}
-                  {[...new Map(promos.map((p) => [p.name, p])).values()].map((p) => (
-                    <div
-                      key={p.name}
-                      className="border border-celeste bg-celeste/10 px-3 py-2"
-                    >
-                      <p className="text-sm font-bold uppercase tracking-wide text-celeste-deep">
-                        {p.name}
-                      </p>
-                      {p.description && (
-                        <p className="text-xs text-muted-foreground">{p.description}</p>
-                      )}
-                      {textoVencimiento(p.endsAt) && (
-                        <p className="text-xs font-semibold text-charrua">
-                          {textoVencimiento(p.endsAt)}
-                        </p>
-                      )}
-                    </div>
-                  ))}
+              ) : agotado ? (
+                <div className="border border-[var(--nv-linea)] p-5">
+                  <p className="nv-display text-3xl">Entradas agotadas</p>
+                  <p className="mt-2 text-sm text-[var(--nv-gris)]">
+                    Seguinos en Instagram para enterarte de las próximas fechas.
+                  </p>
                 </div>
-              )}
-
-              {/* ── La compra, sin modal de por medio ──────────────────── */}
-              <div className="clear-both mt-2 border-t border-border pt-2 sm:mt-4 sm:pt-4">
-                {cancelado ? (
-                  <div className="border border-charrua p-4 text-center">
-                    <p className="font-sport text-lg font-black uppercase tracking-wide text-charrua">
-                      Evento cancelado
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Si compraste una entrada, te vamos a escribir para devolverte el dinero.
-                    </p>
-                  </div>
-                ) : agotado ? (
-                  <div className="border border-border p-4 text-center">
-                    <p className="font-sport text-lg font-black uppercase tracking-wide">
-                      Entradas agotadas
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Seguinos en Instagram para enterarte de las próximas fechas.
-                    </p>
-                  </div>
-                ) : (
-                  <>
+              ) : (
+                <>
                   {/* Si esta fiesta tiene un sorteo abierto (v58), se avisa arriba de las entradas. */}
                   <SorteoDestacado eventoId={evento.id} />
                   <Suspense
-                    fallback={
-                      <p className="py-6 text-center text-sm text-muted-foreground">
-                        Cargando entradas...
-                      </p>
-                    }
+                    fallback={<p className="py-6 text-center text-sm text-[var(--nv-gris)]">Cargando entradas...</p>}
                   >
                     <CompraEntradas
                       modo="pagina"
@@ -484,35 +413,40 @@ const Evento = () => {
                       recuperado={leerCarrito(search, entradas)}
                     />
                   </Suspense>
-                  </>
-                )}
-              </div>
-
-              {/* ── La descripción, DESPUÉS de las entradas ────────────── */}
-              {/* Decisión del autor: primero el precio y el contador, después
-                  el texto. Quien ya decidió comprar no tiene que pasar por
-                  arriba de un párrafo; quien quiere leer, baja. */}
-              {evento.description && (
-                <p className="mt-6 whitespace-pre-line border-t border-border pt-6 text-sm leading-relaxed text-muted-foreground">
-                  {evento.description}
-                </p>
+                </>
               )}
             </div>
-          </div>
 
-          <p className="clear-both mt-4 text-center text-[10px] text-muted-foreground">
-            <Link to="/terminos" className="hover:text-foreground">
-              Términos de Uso
-            </Link>
-            {" · "}
-            <Link to="/privacidad" className="hover:text-foreground">
-              Política de Privacidad
-            </Link>
-          </p>
+            {/* ── La descripción, DESPUÉS de las entradas (decisión del autor):
+                quien ya decidió comprar no tiene que pasar por arriba de un
+                párrafo; quien quiere leer, baja. ──────────────────────────── */}
+            {evento.description && (
+              <div className="mt-10 border-t border-[var(--nv-linea)] pt-6">
+                <p className="nv-rotulo mb-3 text-[var(--nv-gris)]">Sobre la fecha</p>
+                <p className="whitespace-pre-line leading-relaxed text-[var(--nv-hueso)]/85">{evento.description}</p>
+              </div>
+            )}
+          </div>
         </div>
       </main>
+
+      <PieNueva rutas={RUTAS_HOME} />
     </div>
   );
+};
+
+const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+const DIAS = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
+
+/** Día, mes, año y día de la semana cortando el ISO: `new Date(iso)` lo pasa a UTC y corre el día. */
+const fechaPartida = (iso: string) => {
+  const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return {
+    dia: String(d).padStart(2, "0"),
+    mes: MESES[m - 1] ?? "",
+    anio: String(a),
+    semana: DIAS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()] ?? "",
+  };
 };
 
 export default Evento;
