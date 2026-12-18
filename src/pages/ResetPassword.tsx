@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Lock, Eye, EyeOff, Check } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
@@ -68,9 +67,7 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Header />
-      <main className="flex-1 pt-24 md:pt-32 pb-16">
+    <PaginaNueva>
         <div className="container-odisea max-w-md">
           <div className="text-center mb-8 md:mb-10">
             <p className="font-sport text-xs tracking-[0.4em] uppercase text-celeste-deep font-bold mb-3">
@@ -159,9 +156,7 @@ const ResetPassword = () => {
             </form>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      </PaginaNueva>
   );
 };
 

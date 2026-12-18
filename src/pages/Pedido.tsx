@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Check, Clock, Mail, RefreshCw } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { formatEventDate, useAuth } from "@/contexts/AuthContext";
 import PedirIngresoPedidos from "@/components/PedirIngresoPedidos";
@@ -80,9 +79,8 @@ const Pedido = () => {
   const devuelto = pedido?.estado === "devuelto";
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header />
-      <main className="flex-1 px-4 pb-16 pt-24 md:pt-32">
+    <PaginaNueva>
+      <div className="px-4">
         <div className="mx-auto max-w-lg">
           <p className="eyebrow mb-2">Seguimiento</p>
           <h1 className="title-sport mb-6 text-4xl text-tinta sm:text-5xl">
@@ -202,9 +200,8 @@ const Pedido = () => {
             </div>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </PaginaNueva>
   );
 };
 

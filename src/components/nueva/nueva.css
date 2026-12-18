@@ -813,6 +813,72 @@
   display: none;
 }
 
+/* ── Páginas de cuenta con el markup de siempre (PaginaNueva) ──
+   Recuperar y cambiar contraseña, confirmación del mail, perfil y pedidos usan
+   las clases del sitio; acá se traducen al diseño nuevo. Sólo bajo
+   `.nv-legado`: la home y la página del evento no cambian. */
+.nv-legado .title-sport {
+  font-family: var(--nv-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.9;
+}
+.nv-legado .font-display {
+  font-family: var(--nv-display);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.nv-legado .highlight-celeste {
+  color: var(--nv-naranja);
+}
+/* El tema de Navidad / Año Nuevo pinta de dorado la palabra resaltada en las
+   pantallas de entrada (data-surface="vidriera"); acá va el color del diseño. */
+.nv-legado .title-sport .highlight-celeste {
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  animation: none !important;
+}
+.nv-legado .btn-techno,
+.nv-legado .btn-celeste,
+.nv-legado .btn-techno-outline {
+  min-height: 48px;
+  border-radius: 0;
+  font-family: var(--nv-display);
+  font-weight: 900;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.nv-legado .btn-techno,
+.nv-legado .btn-celeste {
+  background: var(--nv-naranja);
+  color: var(--nv-noche);
+}
+.nv-legado .btn-techno:hover:not(:disabled),
+.nv-legado .btn-celeste:hover:not(:disabled) {
+  background: var(--nv-hueso);
+  color: var(--nv-noche);
+}
+.nv-legado .btn-techno-outline {
+  border-color: var(--nv-linea);
+  color: var(--nv-hueso);
+}
+.nv-legado .btn-techno-outline:hover {
+  border-color: var(--nv-hueso);
+  background: var(--nv-hueso);
+  color: var(--nv-noche);
+}
+.nv-legado .rounded-2xl,
+.nv-legado .rounded-xl {
+  border-radius: 0;
+}
+.nv-legado .input-techno {
+  min-height: 48px;
+  border-radius: 0;
+  background: rgba(241, 237, 228, 0.03);
+}
+
 /* ── Aparecer al hacer scroll ── */
 .nv-aparece {
   opacity: 0;

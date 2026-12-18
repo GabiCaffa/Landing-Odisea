@@ -289,7 +289,9 @@ export const PieNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
  * y el footer, con los links a las secciones de la home.
  */
 export const PaginaNueva = ({ children }: { children: React.ReactNode }) => (
-  <div className="nv flex flex-col">
+  // `nv-legado`: adapta las clases de siempre (title-sport, btn-techno,
+  // tarjetas redondeadas) al diseño nuevo, sólo en estas páginas.
+  <div className="nv nv-legado flex flex-col">
     <NavNueva rutas={RUTAS_HOME} />
     <main className="flex-1 pb-16 pt-28 md:pt-36">{children}</main>
     <PieNueva rutas={RUTAS_HOME} />
