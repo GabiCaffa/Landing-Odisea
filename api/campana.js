@@ -1,4 +1,5 @@
 import { armarMailCampana } from "./_campana.js";
+import { carritoParaUrl } from "./_recupero.js";
 
 /**
  * POST /api/campana  (v54)
@@ -125,6 +126,22 @@ export default async function handler(req, res) {
     const [ev] = await r.json();
     return ev ? { evento: ev.name, fecha: ev.date, slug: ev.slug } : null;
   };
+  /**
+   * Audiencia de carritos: el link de cada mail trae el carrito de su pedido
+   * (ver `linkDePedido`). Se lee con la sesión del staff. Si falla, los mails
+   * salen igual, con el link a la página del evento.
+   */
+  const conCarritos = async (lote) => {
+    const codigos = [...new Set(lote.map((d) => d.pedido).filter((c) => /^[A-HJKMNP-Z2-9]{6}$/.test(c ?? "")))];
+    if (codigos.length === 0) return lote;
+    const r = await supa(
+      `/rest/v1/ticket_deliveries?select=order_code,delivery_ticket_types(ticket_type_id,quantity)&order_code=in.(${codigos.join(",")})`
+    );
+    if (!r.ok) return lote;
+    const filas = await r.json().catch(() => []);
+    const mapa = new Map((Array.isArray(filas) ? filas : []).map((f) => [f.order_code, carritoParaUrl(f.delivery_ticket_types)]));
+    return lote.map((d) => (d.pedido && mapa.get(d.pedido) ? { ...d, carrito: mapa.get(d.pedido) } : d));
+  };
   // Lo del pedido (carritos) manda sobre lo del evento promocionado.
   const conEvento = (d, ev) => (ev && !d.evento ? { ...d, ...ev } : d);
 
@@ -185,7 +202,8 @@ export default async function handler(req, res) {
       return responder(res, 200, { enviados, total, restantes: false });
     }
 
-    const error = await mandar(lote.map((d) => armarMailCampana({ asunto: campana.asunto, html: campana.html, from, replyTo }, conEvento(d, ev))));
+    const conLinks = await conCarritos(lote);
+    const error = await mandar(conLinks.map((d) => armarMailCampana({ asunto: campana.asunto, html: campana.html, from, replyTo }, conEvento(d, ev))));
     if (error) return responder(res, 502, { enviados, total, restantes: true, error });
 
     const rAnotar = await rpc("anotar_envios_campana", { p_campana: campanaId, p_emails: lote.map((d) => d.email) });

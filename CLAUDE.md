@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -2767,6 +2767,42 @@ volver atrás.
   navegador con el panel logueado contra la base real, sólo mirando: botones "Abandonado"
   y ↶, la pestaña con su explicación y la opción nueva en Nueva campaña. **No se mandó
   ningún mail ni se movió ningún pedido real.**
+
+**v60 — El carrito abandonado vuelve con el link del mail, y la pestaña separada en tres.**
+Pedido del autor: al mandar el mail, "Seleccionar → Todas" tomaba también a los que ya lo
+habían recibido, y el que tocaba el link tenía que armar el pedido de nuevo.
+
+> **PENDIENTE (para Gabriel):** correr `v60_carrito_vuelve.sql` en Supabase. Sin correrla
+> el link igual trae el carrito; lo único que no pasa es que el pedido vuelva solo a Por
+> confirmar (queda en Carritos abandonados y se carga con Cargar ventas, como antes).
+
+- **Tres grupos en Carritos abandonados**: **Sin mail todavía**, **Ya les mandamos**
+  (`recovery_sent_at`) y **Volvieron a pedir** (`volvieronAPedir`). Arranca en "Sin mail
+  todavía". Como la selección sólo toma lo que está a la vista, "Todas" ya no agarra a los
+  que recibieron el mail. Los contadores respetan búsqueda y filtros.
+- **El link del mail trae el carrito**: `/evento/<slug>?pedido=K7Q2XM&carrito=<tipo>:2,<tipo>:1`
+  (`linkDePedido` y `carritoParaUrl` en `api/_recupero.js`). Vale para el mail de la pestaña
+  (`api/recuperar-carritos.js`) y para la campaña a carritos (`api/campana.js` lee las líneas de
+  cada pedido con el token del staff; si falla, el link es el de la página). **Sólo viajan
+  ids de tipo de entrada y cantidades, ningún dato de la persona**: nombre, mail y teléfono
+  se completan de nuevo (o salen del perfil si entra con su cuenta).
+- **La página del evento lo lee** (`src/lib/recuperarCarrito.ts` → prop `recuperado` de
+  `CompraEntradas`): arranca con esas cantidades, con un aviso "Retomamos tu pedido #…" y
+  **con el mismo número de pedido**. Lo que hoy no está a la venta (cambio de lote,
+  agotado) no se pone y el aviso lo dice.
+- **v60**: `crear_pedido_web` ahora también reemplaza un pedido `no_enviada` del mismo
+  teléfono y lo **vuelve a Por confirmar**: una sola fila, sin duplicado. Conserva el
+  "Mail enviado". Con otro teléfono, o ya confirmado, no toca nada (como antes).
+- El texto de la plantilla de fábrica dice que el pedido "ya está armado". **Si en el panel
+  se guardó una plantilla propia, ésa manda**: `{{link}}` igual lleva el carrito.
+- Probado: v60 en pglite (10 chequeos: dos corridas, vuelve a por confirmar, reemplaza
+  líneas y total, no duplica, conserva el mail, otro teléfono y confirmado no se tocan,
+  precio validado), `scripts/probar-recuperar-carrito.mjs` (17: armado y lectura del link,
+  sin datos personales, lote que ya no se vende, valores raros), `probar-recupero` y
+  `probar-campanas` al día, y en navegador la página real de Nacho fest con el link
+  (cantidades, aviso, total) y el envío con la red interceptada (sale con el mismo número),
+  más la pestaña con datos simulados (los tres grupos, "Todas" toma sólo los del grupo).
+  **No probado: un mail real ni la v60 contra la base real.**
 
 **v56 — La base de compradores por ciudad y el evento que promociona cada campaña.**
 Pedido del autor: mandarle a la gente de cada ciudad el mail de la fecha de esa ciudad,

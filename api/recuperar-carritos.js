@@ -1,4 +1,4 @@
-import { armarAsunto, rellenar, SITIO, valoresDe } from "./_recupero.js";
+import { armarAsunto, carritoParaUrl, rellenar, SITIO, valoresDe } from "./_recupero.js";
 
 /**
  * POST /api/recuperar-carritos  (v53)
@@ -107,7 +107,7 @@ export default async function handler(req, res) {
 
   // Los pedidos, con la sesión del staff: la RLS decide qué se ve.
   const rFilas = await supa(
-    `/rest/v1/ticket_deliveries?select=id,first_name,email,status,order_code,events(name,slug,date)&id=in.(${ids.join(",")})`
+    `/rest/v1/ticket_deliveries?select=id,first_name,email,status,order_code,events(name,slug,date),delivery_ticket_types(ticket_type_id,quantity)&id=in.(${ids.join(",")})`
   );
   if (!rFilas.ok) return responder(res, 502, { error: `Supabase contestó ${rFilas.status}.` });
   const filas = await rFilas.json();
@@ -118,7 +118,14 @@ export default async function handler(req, res) {
   const armar = (f, para) => {
     const ev = Array.isArray(f.events) ? f.events[0] : f.events;
     const valores = valoresDe(
-      { nombre: f.first_name, evento: ev?.name, fecha: ev?.date, slug: ev?.slug, pedido: f.order_code },
+      {
+        nombre: f.first_name,
+        evento: ev?.name,
+        fecha: ev?.date,
+        slug: ev?.slug,
+        pedido: f.order_code,
+        carrito: carritoParaUrl(f.delivery_ticket_types),
+      },
       SITIO
     );
     return {

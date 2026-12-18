@@ -21,7 +21,7 @@ console.log("Armado de la plantilla");
 const v = valoresDe({ nombre: "Juan Pérez", evento: "Halloween <Colonia>", fecha: "2026-10-31", slug: "halloween-colonia", pedido: "K7Q2XM" });
 ok(v.nombre === "Juan", "toma el primer nombre");
 ok(v.fecha === "31/10/2026", "fecha sin pasar por Date (sin corrimiento UTC)");
-ok(v.link === "https://www.odiseaoficial.com/evento/halloween-colonia", "link a la página del evento");
+ok(v.link === "https://www.odiseaoficial.com/evento/halloween-colonia?pedido=K7Q2XM", "link a la página del evento con el número de pedido (v60)");
 ok(rellenar("<b>{{evento}}</b>", v, true) === "<b>Halloween &lt;Colonia&gt;</b>", "escapa el HTML de los valores");
 ok(rellenar("{{ nombre }} {{noexiste}}", v, true) === "Juan {{noexiste}}", "acepta espacios y deja lo desconocido a la vista");
 ok(armarAsunto("Hola\n{{nombre}}", v) === "Hola Juan", "el asunto no lleva saltos de línea");
