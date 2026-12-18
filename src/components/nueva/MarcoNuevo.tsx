@@ -7,17 +7,25 @@ import "./nueva.css";
 import { isStaffRole, useAuth } from "@/contexts/AuthContext";
 import { useHayPedidos } from "@/lib/pedidosWeb";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
-import { INSTAGRAM, MAIL, RUTAS_MAQUETA, WHATSAPP, type RutasNueva } from "./rutasNueva";
+import { INSTAGRAM, MAIL, RUTAS_INICIO, WHATSAPP, type RutasNueva } from "./rutasNueva";
 
 /**
- * Header y footer del diseño nuevo (`.nv`), compartidos por la maqueta de la
- * home (/nueva) y la página del evento. La letra y los estilos se importan
+ * Header y footer del diseño nuevo (`.nv`), compartidos por la home y la página
+ * del evento. La letra y los estilos se importan
  * acá, así viajan sólo con las páginas que los usan (no con la landing).
  */
 
+/**
+ * Un link a una sección: `#x` en la misma página es un ancla común; `/#x`
+ * (desde otra página) navega dentro de la app, sin recargar el sitio, y
+ * ScrollToTop baja a la sección cuando aparece.
+ */
+const Ir = ({ href, ...resto }: { href: string } & React.AnchorHTMLAttributes<HTMLAnchorElement>) =>
+  href.startsWith("/") ? <Link to={href} {...resto} /> : <a href={href} {...resto} />;
+
 // ─── Header ──────────────────────────────────────────────────────────────────
 
-export const NavNueva = ({ rutas = RUTAS_MAQUETA }: { rutas?: RutasNueva }) => {
+export const NavNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
   const { currentUser, logout } = useAuth();
   const hayPedidos = useHayPedidos(Boolean(currentUser));
   const [abierto, setAbierto] = useState(false);
@@ -51,9 +59,9 @@ export const NavNueva = ({ rutas = RUTAS_MAQUETA }: { rutas?: RutasNueva }) => {
           </Link>
           <nav className="hidden items-center gap-7 md:flex">
             {links.map((l) => (
-              <a key={l.href} href={l.href} className="nv-rotulo py-3 hover:text-[var(--nv-naranja)]">
+              <Ir key={l.href} href={l.href} className="nv-rotulo py-3 hover:text-[var(--nv-naranja)]">
                 {l.texto}
-              </a>
+              </Ir>
             ))}
             {(currentUser || hayPedidos) && (
               <Link to="/pedidos" className="nv-rotulo py-3 hover:text-[var(--nv-naranja)]">
@@ -80,13 +88,13 @@ export const NavNueva = ({ rutas = RUTAS_MAQUETA }: { rutas?: RutasNueva }) => {
             )}
           </nav>
           <div className="flex items-center gap-2">
-            <a href={rutas.fechas} className="nv-boton !min-h-[40px] !px-3 !text-base">
+            <Ir href={rutas.fechas} className="nv-boton !min-h-[40px] !px-3 !text-base">
               Entradas
-            </a>
+            </Ir>
             <button
               type="button"
               onClick={() => setAbierto(true)}
-              className="flex h-11 w-11 items-center justify-center md:hidden"
+              className="flex h-11 w-11 items-center justify-center"
               aria-label="Abrir menú"
             >
               <Menu className="h-6 w-6" />
@@ -111,7 +119,7 @@ export const NavNueva = ({ rutas = RUTAS_MAQUETA }: { rutas?: RutasNueva }) => {
           </div>
           <nav className="nv-ancho mt-6 flex flex-col">
             {links.map((l, i) => (
-              <a
+              <Ir
                 key={l.href}
                 href={l.href}
                 onClick={() => setAbierto(false)}
@@ -119,7 +127,7 @@ export const NavNueva = ({ rutas = RUTAS_MAQUETA }: { rutas?: RutasNueva }) => {
                 style={{ animationDelay: `${i * 50}ms` }}
               >
                 {l.texto}
-              </a>
+              </Ir>
             ))}
             {(currentUser || hayPedidos) && (
               <Link to="/pedidos" className="nv-menu__link" style={{ animationDelay: "150ms" }}>
@@ -170,7 +178,7 @@ export const NavNueva = ({ rutas = RUTAS_MAQUETA }: { rutas?: RutasNueva }) => {
 
 // ─── Footer ──────────────────────────────────────────────────────────────────
 
-export const PieNueva = ({ rutas = RUTAS_MAQUETA }: { rutas?: RutasNueva }) => {
+export const PieNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
   const { currentUser } = useAuth();
   const columnas: { titulo: string; links: { texto: string; to?: string; href?: string }[] }[] = [
     {
@@ -210,9 +218,9 @@ export const PieNueva = ({ rutas = RUTAS_MAQUETA }: { rutas?: RutasNueva }) => {
         <h2 className="nv-display text-[clamp(3rem,9vw,7rem)]">
           ¿Nos vemos en <span className="text-[var(--nv-naranja)]">la próxima?</span>
         </h2>
-        <a href={rutas.fechas} className="nv-boton w-full md:w-auto md:min-w-[300px]">
+        <Ir href={rutas.fechas} className="nv-boton w-full md:w-auto md:min-w-[300px]">
           Ver fechas <ArrowRight className="nv-flecha h-6 w-6" strokeWidth={2.5} />
-        </a>
+        </Ir>
       </div>
 
       <div className="nv-ancho grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
@@ -244,9 +252,9 @@ export const PieNueva = ({ rutas = RUTAS_MAQUETA }: { rutas?: RutasNueva }) => {
                       {l.texto}
                     </Link>
                   ) : (
-                    <a href={l.href} className="nv-pie__link">
+                    <Ir href={l.href} className="nv-pie__link">
                       {l.texto}
-                    </a>
+                    </Ir>
                   )}
                 </li>
               ))}

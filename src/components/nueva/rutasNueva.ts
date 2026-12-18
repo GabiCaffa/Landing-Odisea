@@ -12,8 +12,8 @@ export interface RutasNueva {
   fotos: string;
 }
 
-/** En la maqueta, las secciones están en la misma página. */
-export const RUTAS_MAQUETA: RutasNueva = { inicio: "/nueva", fechas: "#fechas", promos: "#promos", fotos: "#fotos" };
+/** En la home, las secciones están en la misma página (mismos ids de siempre). */
+export const RUTAS_INICIO: RutasNueva = { inicio: "/", fechas: "#eventos", promos: "#promos", fotos: "#anteriores" };
 
 /** Desde otra página, a las secciones de la home de verdad. */
 export const RUTAS_HOME: RutasNueva = { inicio: "/", fechas: "/#eventos", promos: "/#promos", fotos: "/#anteriores" };

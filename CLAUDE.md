@@ -2042,7 +2042,7 @@ venta" y su cupo, **adentro de la tarjeta de su entrada**. No necesita migració
 - Probado en navegador con un catálogo de prueba: reutiliza un "2do lote" existente, crea el "3er
   lote", apaga los anteriores y los muestra adentro de "General". **No se probó contra la base real.**
 
-### Diseño nuevo: la página del evento (y la maqueta de la home en /nueva)
+### Diseño nuevo: la home y la página del evento
 
 Pedido del autor: que la web "no quede tan IA". **Sin librería nueva de componentes**: es
 dirección de arte propia, bajo la clase `.nv` (`src/components/nueva/nueva.css`). Negro
@@ -2066,15 +2066,28 @@ noche, hueso y el naranja de ODÍSEA; títulos en **Big Shoulders Display** (ya 
   scroll" de v25 ya no son las de esta página.
 - **El tema estacional ya no pinta la página del evento** (sí el fondo de `<html>` en el
   rebote del scroll y el telón de arranque).
-- **`/nueva` es la maqueta de la home** (`HomeNueva.tsx`), con lo mismo que la home de
-  hoy: banners del panel, avisos, catálogo de fechas en 4:5, promos con sus acciones, fotos
-  y footer. Está publicada pero sin links y con `noindex`. En el catálogo los flyers van en
-  un formato único 4:5: los 4:5 enteros, las historias (9:16) con un encuadre elegido a mano
-  (`ENCUADRE`, por slug) y los cuadrados completados con el color de su borde (canvas;
-  Supabase sirve con CORS). **Al pasarla a la home real, el encuadre tiene que salir del
-  panel** con una vista previa 4:5 (hoy ese control es para la tarjeta 4:3).
-- La letra y `nueva.css` viajan sólo con esas dos páginas (las dos van con `lazy`):
-  `manualChunks` saca `@fontsource/big-shoulders-display` de `vendor`. Verificado:
+- **La home (`/`) es `HomeNueva.tsx`** (antes `Index.tsx`, borrado; `/nueva`, donde
+  estuvo la maqueta, redirige a `/`). Tiene banners del panel (con un `<h1>` sólo para
+  buscadores), cinta de fechas, la cuenta regresiva de Año Nuevo, los avisos (votación,
+  ganadores, sorteo, promo destacada), el catálogo, las promos con sus acciones (compra
+  directa con el selector de siempre, cumpleaños, grupos), las fotos y el footer. **Los ids
+  de sección son los de siempre** (`#eventos`, `#promos`, `#anteriores`), porque otras
+  páginas linkean a `/#eventos`. Desde otra página los links del header y del footer
+  navegan dentro de la app (`Ir` en `MarcoNuevo.tsx`), sin recargar.
+- **El tema estacional ya no decora la home**: se dejaron de montar `ClimaTema`
+  (nieve, fuegos), `SpookyLayer`, `SoundToggle` y `MusicaTema`, y el header nuevo no
+  lleva la guirnalda. Los componentes siguen en el repo. El tema sí sigue en login,
+  registro, perfil, pedidos, etc.
+- **Catálogo en 4:5**: los flyers 4:5 enteros; las historias (9:16) se recortan con
+  `ENCUADRE` (por slug, elegido a mano mirando el arte) o, si no está, con el encuadre
+  vertical del panel (`imagePosition.y`: en % significa lo mismo en 4:3 que en 4:5; si
+  quedó en 50 se usa 40). Los cuadrados se completan con el color de su borde (canvas;
+  Supabase sirve con CORS). **Pendiente:** la vista previa del encuadre en el panel sigue
+  en 4:3.
+- **Header nuevo:** el botón de menú está también en escritorio (ahí está "Cerrar sesión").
+- Al pasar la home: el JS de la primera carga bajó de 145 a 113,5 KB (no se bajan los
+  efectos del tema) y el CSS subió 3 KB gzip (no bloquea, §6.6).
+- `manualChunks` saca `@fontsource/big-shoulders-display` de `vendor`. Verificado:
   `vendor` sigue en 137,19 KB con el mismo hash.
 - Probado en navegador (375 px y 1440×900): un evento a la venta, una compra entera con
   WhatsApp y `crear_pedido_web` interceptados (mensaje, total y pedido correctos), un

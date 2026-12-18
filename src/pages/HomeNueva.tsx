@@ -16,6 +16,7 @@ import { type GaleriaItem, useAlbumes, useGaleria } from "@/lib/galeria";
 import { type SiteBanner, fetchBannersActivos } from "@/lib/banners";
 import { useStockHoja, stockAMostrar } from "@/lib/stockHoja";
 import HeroBanners from "@/components/HeroBanners";
+import CuentaRegresiva from "@/components/CuentaRegresiva";
 import ContadorReveal from "@/components/ContadorReveal";
 import PromoDestacada from "@/components/PromoDestacada";
 import SorteoDestacado from "@/components/SorteoDestacado";
@@ -28,15 +29,13 @@ const CompraEntradas = lazy(() => import("@/components/CompraEntradas"));
 const BirthdayPromoModal = lazy(() => import("@/components/BirthdayPromoModal"));
 
 /**
- * MAQUETA de la home nueva, en /nueva. No reemplaza a la home: sirve para ver
- * la dirección de diseño con los datos reales antes de decidir. Los estilos
- * viven en `components/nueva/nueva.css`, bajo `.nv`.
+ * La home (`/`), con el diseño nuevo. Los estilos viven en
+ * `components/nueva/nueva.css`, bajo `.nv`, y no usa el tema estacional.
  *
- * Tiene lo mismo que la home de hoy: el carrusel de banners del panel, los
- * avisos de promo / sorteo / votación, el catálogo de fechas (con flyer
- * siempre a la vista), las promos que abren la compra directa y el cumpleaños,
- * y las fotos con álbumes y visor. La compra es la de siempre: cada fecha lleva
- * a su página (`/evento/<slug>`).
+ * Tiene el carrusel de banners del panel, los avisos de promo / sorteo /
+ * votación, el catálogo de fechas (flyer en 4:5), las promos que abren la
+ * compra directa y el cumpleaños, y las fotos con álbumes y visor. La compra es
+ * la de siempre: cada fecha lleva a su página (`/evento/<slug>`).
  */
 
 
@@ -102,6 +101,8 @@ const CarruselPrincipal = ({ principal }: { principal?: EntradaCarrusel }) => {
   if (banners.length > 0)
     return (
       <div className="nv-banners">
+        {/* Con banners no hay un título en texto: éste es para buscadores y lectores de pantalla. */}
+        <h1 className="sr-only">ODÍSEA · Fiestas y eventos en Uruguay</h1>
         <HeroBanners banners={banners} />
       </div>
     );
@@ -188,10 +189,7 @@ const FORMATO = 4 / 5;
  * Qué franja de cada flyer se ve en el 4:5, en % (`object-position` vertical),
  * elegida mirando el arte. Sólo hace falta para los que NO son 4:5: un flyer de
  * historia (9:16) en 4:5 muestra el 70 % de su alto, y hay que decidir qué 70 %.
- * Lo que no está acá va al 40 % (los títulos suelen ir arriba).
- *
- * MAQUETA: al pasar a la home real esto es el encuadre del panel, con la vista
- * previa en 4:5 (hoy ese control está pensado para la tarjeta 4:3).
+ * Lo que no está acá usa el encuadre del panel (y, si no se tocó, el 40 %).
  */
 const ENCUADRE: Record<string, number> = {
   "odisea-navidad-canelones": 57, // de "24.12" a los logos; quedan afuera las estrellas
@@ -227,11 +225,25 @@ const colorDeBorde = (img: HTMLImageElement): string | null => {
  * - más ancho (cuadrado, apaisado): entero, y las franjas que faltan arriba y
  *   abajo se pintan con el color de su propio borde, así no se nota el agregado.
  */
-const FlyerTarjeta = ({ imagen, slug, nombre }: { imagen: string; slug: string; nombre: string }) => {
+const FlyerTarjeta = ({
+  imagen,
+  slug,
+  nombre,
+  focoY,
+}: {
+  imagen: string;
+  slug: string;
+  nombre: string;
+  /** El encuadre vertical cargado en el panel (`imagePosition.y`). */
+  focoY?: number;
+}) => {
   const [relleno, setRelleno] = useState<string | null>(null);
   const src = imagenRedimensionada(imagen, 640);
   const srcSet = srcSetRedimensionado(imagen) || undefined;
-  const y = ENCUADRE[slug] ?? 40;
+  // `object-position` en % significa lo mismo en 4:3 que en 4:5 (0 = arriba,
+  // 100 = abajo), así que el encuadre del panel sirve. Si quedó en el centro
+  // por defecto, se sube un poco: los títulos suelen ir arriba.
+  const y = ENCUADRE[slug] ?? (focoY !== undefined && focoY !== 50 ? focoY : 40);
 
   const alCargar = (ev: React.SyntheticEvent<HTMLImageElement>) => {
     const img = ev.currentTarget;
@@ -284,7 +296,7 @@ const TarjetaFecha = ({
             // Teaser (v49): se pide a 48 px y se desenfoca, así no se baja el flyer real.
             <img src={imagenRedimensionada(imagen, 48)} alt="" className="nv-tarjeta__img nv-tarjeta__img--borrosa" />
           ) : (
-            <FlyerTarjeta imagen={imagen} slug={e.destino.slug} nombre={e.nombre} />
+            <FlyerTarjeta imagen={imagen} slug={e.destino.slug} nombre={e.nombre} focoY={e.destino.imagePosition?.y} />
           )
         ) : (
           <span className="nv-display flex h-full items-center justify-center p-4 text-center text-3xl text-[var(--nv-gris)]">
@@ -341,7 +353,7 @@ const TarjetaFecha = ({
 const Fechas = ({ fechas, ahora }: { fechas: EntradaCarrusel[]; ahora: number }) => {
   const stockHoja = useStockHoja();
   return (
-    <section id="fechas" className="nv-ancho scroll-mt-16 py-16 md:py-24">
+    <section id="eventos" className="nv-ancho scroll-mt-16 py-16 md:py-24">
       <div className="nv-aparece mb-8 flex items-end justify-between gap-6 md:mb-12">
         <h2 className="nv-display text-[clamp(3.6rem,13vw,9rem)]">
           Fechas<span className="text-[var(--nv-naranja)]">.</span>
@@ -494,7 +506,7 @@ const Fotos = () => {
   };
 
   return (
-    <section id="fotos" className="scroll-mt-16 py-16 md:py-24">
+    <section id="anteriores" className="scroll-mt-16 py-16 md:py-24">
       <div className="nv-ancho nv-aparece mb-8 flex items-end justify-between gap-6">
         <h2 className="nv-display text-[clamp(3.2rem,10vw,7.5rem)]">
           Lo que <span className="text-[var(--nv-naranja)]">pasó</span>
@@ -563,20 +575,7 @@ const HomeNueva = () => {
   const principal = fechas.find((e) => !e.agotado) ?? fechas[0];
   const raiz = useAparecer();
 
-  useEffect(() => {
-    const antes = document.title;
-    document.title = "ODÍSEA · Maqueta";
-    // Es una maqueta: que ningún buscador la indexe (Googlebot no lee el
-    // Disallow del grupo * en robots.txt, por eso también la meta).
-    const meta = document.createElement("meta");
-    meta.name = "robots";
-    meta.content = "noindex";
-    document.head.appendChild(meta);
-    return () => {
-      document.title = antes;
-      meta.remove();
-    };
-  }, []);
+  // El título de la home vive en index.html y en ningún otro lado (§6.8): no se toca acá.
 
   return (
     <div ref={raiz} className="nv">
@@ -584,6 +583,8 @@ const HomeNueva = () => {
       <main>
         <CarruselPrincipal principal={principal} />
         <Cinta fechas={fechas.filter((e) => !e.agotado)} />
+        {/* Sólo con el tema Año Nuevo: cuánto falta para el 2027. */}
+        <CuentaRegresiva />
         {/* Los avisos de siempre: votación, ganadores, sorteo y la promo que vence antes. */}
         <div className="nv-avisos nv-ancho">
           <VotacionDestacada />
