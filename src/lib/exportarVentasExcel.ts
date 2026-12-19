@@ -105,7 +105,8 @@ export async function armarExcelVentas(
   // Que Excel recalcule las fórmulas al abrir, por si se agregan filas a mano.
   wb.calcProperties.fullCalcOnLoad = true;
 
-  const confirmadas = ventas.filter((d) => d.status === "pending" || d.status === "sent");
+  // Las invitaciones (v61) no son ventas: la planilla es de lo que se vendió.
+  const confirmadas = ventas.filter((d) => (d.status === "pending" || d.status === "sent") && d.origin !== "invitacion");
   const porEvento = new Map<string, TicketDelivery[]>();
   for (const d of confirmadas) {
     const lista = porEvento.get(d.eventId) ?? [];

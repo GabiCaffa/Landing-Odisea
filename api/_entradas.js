@@ -44,7 +44,9 @@ export async function qrPngBase64(texto) {
 
 /**
  * @param {{ nombre: string, evento: string, fecha: string, lugar?: string|null,
+ *           invitacion?: boolean,
  *           entradas: { codigo: string, tipo: string, numero: number, de: number }[] }} p
+ *   `invitacion` (v61): QR sin compra; el mail dice "invitación" en vez de "entradas".
  * @returns {{ asunto: string, html: string, texto: string }}
  */
 /**
@@ -64,7 +66,10 @@ export function armarMailEntradas(p, sitio = SITIO) {
   const n = p.entradas.length;
   const cuando = fechaLarga(p.fecha);
   const donde = p.lugar ? ` en ${p.lugar}` : "";
-  const asunto = `Tus entradas para ${p.evento}`;
+  const inv = !!p.invitacion;
+  const asunto = inv
+    ? `${n === 1 ? "Tu invitación" : "Tus invitaciones"} para ${p.evento}`
+    : `Tus entradas para ${p.evento}`;
   const flyer = flyerParaMail(p.flyer);
 
   // Fecha y lugar para el bloque del evento: "Sábado 19/12/2026".
@@ -134,7 +139,7 @@ export function armarMailEntradas(p, sitio = SITIO) {
         }
         <tr>
           <td style="padding:26px 24px 6px 24px;">
-            <div style="font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#F25C26;">${n === 1 ? "Tu entrada" : `Tus ${n} entradas`}</div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#F25C26;">${inv ? (n === 1 ? "Tu invitación" : `Tus ${n} invitaciones`) : n === 1 ? "Tu entrada" : `Tus ${n} entradas`}</div>
             <h1 style="margin:8px 0 0 0;font-size:30px;line-height:1.1;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:#ffffff;">${escapar(p.evento)}</h1>
           </td>
         </tr>
@@ -191,7 +196,7 @@ export function armarMailEntradas(p, sitio = SITIO) {
 </table>`;
 
   const texto = [
-    `${nombre ? `Hola ${nombre}. ` : ""}Acá están tus entradas para ${p.evento}${cuando ? `, ${cuando}` : ""}${donde}.`,
+    `${nombre ? `Hola ${nombre}. ` : ""}${inv ? "Te invitamos a" : "Acá están tus entradas para"} ${p.evento}${cuando ? `, ${cuando}` : ""}${donde}.`,
     `Sacale captura a ${p.entradas.length === 1 ? "tu QR" : "tus QR"} antes de ir: en la puerta puede no haber señal.`,
     "Cada QR deja pasar a una persona y sirve una sola vez. Mostralo en la puerta desde el celular.",
     "",

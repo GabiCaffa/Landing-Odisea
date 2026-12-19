@@ -33,7 +33,8 @@ export const ESTADOS_QUE_CUENTAN: ReadonlySet<DeliveryStatus> = new Set<Delivery
   "sent",
 ]);
 
-const cuenta = (d: TicketDelivery) => ESTADOS_QUE_CUENTAN.has(d.status);
+// Una invitación (v61) no es un pedido: no se junta con las compras de esa persona.
+const cuenta = (d: TicketDelivery) => ESTADOS_QUE_CUENTAN.has(d.status) && d.origin !== "invitacion";
 
 /** Las claves con las que se junta a la misma persona dentro de un evento. */
 function clavesDe(d: TicketDelivery): string[] {

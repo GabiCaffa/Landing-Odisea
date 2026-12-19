@@ -128,6 +128,7 @@ const FiltrosEntregas = ({ filtros, onChange, eventos, tipos, precios, moneda = 
           <option value={TODOS}>Origen</option>
           <option value="web">De la web</option>
           <option value="manual">A mano</option>
+          <option value="invitacion">Invitaciones</option>
         </select>
         <select
           value={filtros.promo}

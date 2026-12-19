@@ -24,7 +24,7 @@ export interface FiltrosEntregas {
   /** `ticketTypeId`, `TODOS` o `SIN_DESGLOSE`. */
   tipo: string;
   comprobante: typeof TODOS | "con" | "sin";
-  origen: typeof TODOS | "web" | "manual";
+  origen: typeof TODOS | "web" | "manual" | "invitacion";
   /**
    * Precio unitario, como texto ("800"), o `TODOS`. Es el precio de LISTA de
    * la línea (lo que identifica el lote), no lo pagado después de una promo.
