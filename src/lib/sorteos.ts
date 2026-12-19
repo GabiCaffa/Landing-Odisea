@@ -262,7 +262,14 @@ export const useSorteoDestacado = (): Sorteo | null => {
   const reciente = todos.find(
     (s) => s.status === "drawn" && s.drawnAt && ahora - Date.parse(s.drawnAt) < 3 * 86400_000
   );
-  return reciente ?? null;
+  if (reciente) return reciente;
+  // Cerró la participación pero el staff todavía no sorteó: antes desaparecía
+  // de la home justo cuando la gente lo busca ("¿ya salieron?"). Se muestra
+  // como "estamos sorteando" hasta 7 días después del cierre.
+  const sorteando = todos.find(
+    (s) => s.status === "open" && ahora >= Date.parse(s.closesAt) && ahora - Date.parse(s.closesAt) < 7 * 86400_000
+  );
+  return sorteando ?? null;
 };
 
 // ─── Panel ──────────────────────────────────────────────────────────────────

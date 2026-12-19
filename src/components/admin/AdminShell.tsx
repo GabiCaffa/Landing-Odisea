@@ -29,8 +29,9 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { AdminTab } from "@/lib/adminPermisos";
 import type { PanelTema } from "@/lib/panelTema";
-import odiseaLogoNegro from "@/assets/odisea-logo-black.png";
-import odiseaLogoBlanco from "@/assets/odisea-logo-white.png";
+import "@fontsource/big-shoulders-display/latin-800.css";
+import "@fontsource/big-shoulders-display/latin-900.css";
+import LogoOdisea from "@/components/nueva/LogoOdisea";
 
 /**
  * Caparazón del panel: navegación, encabezado, sesión, buscador y tema.
@@ -312,9 +313,8 @@ const Sesion = ({
   </div>
 );
 
-const Logo = ({ tema, className }: { tema: PanelTema; className: string }) => (
-  <img src={tema === "oscuro" ? odiseaLogoBlanco : odiseaLogoNegro} alt="Odisea" className={`w-auto object-contain ${className}`} />
-);
+// El logo en vector, del color del texto: sirve igual en claro y en oscuro.
+const Logo = ({ className }: { className: string }) => <LogoOdisea className={`w-auto ${className}`} />;
 
 const AdminShell = ({
   tabs,
@@ -376,8 +376,7 @@ const AdminShell = ({
       {/* ── Barra lateral fija (md en adelante) ───────────────────────── */}
       <aside className="hidden w-64 flex-shrink-0 flex-col border-r border-border bg-nav text-nav-foreground md:sticky md:top-0 md:flex md:h-screen">
         <div className="flex-shrink-0 px-5 pb-3 pt-5">
-          {/* El PNG es cuadrado con aire alrededor de la palabra: se agranda y se recorta el aire con márgenes negativos. */}
-          <Logo tema={tema} className="-my-5 -ml-4 h-24" />
+          <Logo className="h-6" />
           <p className="mt-2 text-[11px] uppercase tracking-[0.25em] text-nav-muted">{rotulo}</p>
         </div>
         {onBuscar && (
@@ -401,7 +400,7 @@ const AdminShell = ({
       <header className="sticky top-0 z-30 flex items-center gap-1 border-b border-border bg-nav/95 px-3 py-1.5 text-nav-foreground backdrop-blur md:hidden">
         <div className="min-w-0 flex-1 pl-1">
           <p className="text-[10px] uppercase tracking-[0.2em] text-nav-muted">{meta.kicker}</p>
-          <p className="truncate text-base font-bold tracking-wide">{meta.title}</p>
+          <p className="title-sport truncate text-xl">{meta.title}</p>
         </div>
         {lupa}
         <BotonTema tema={tema} onTema={onTema} />
@@ -425,7 +424,7 @@ const AdminShell = ({
           className="flex max-h-[85dvh] flex-col rounded-t-2xl border-border bg-nav p-0 text-nav-foreground [&>button]:flex [&>button]:h-11 [&>button]:w-11 [&>button]:items-center [&>button]:justify-center"
         >
           <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-            <Logo tema={tema} className="-my-4 -ml-2 h-16" />
+            <Logo className="h-5" />
             <SheetTitle className="text-[11px] font-normal uppercase tracking-[0.25em] text-nav-muted">{rotulo}</SheetTitle>
           </div>
           <div className="flex-1 overflow-y-auto">
@@ -442,7 +441,7 @@ const AdminShell = ({
         <div className="mb-6 hidden items-end justify-between gap-4 md:mb-8 md:flex">
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">{meta.kicker}</p>
-            <h1 className="title-sport text-3xl font-black tracking-wide text-tinta md:text-4xl">{meta.title}</h1>
+            <h1 className="title-sport text-4xl text-tinta md:text-5xl">{meta.title}</h1>
           </div>
           <Link
             to="/"
