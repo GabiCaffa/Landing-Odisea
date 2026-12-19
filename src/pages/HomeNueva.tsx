@@ -60,24 +60,35 @@ const destinoDe = (e: EntradaCarrusel) => (esFiestaAparte(e.destino) ? RUTA_APAR
 const useAparecer = () => {
   const raiz = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const nodos = raiz.current?.querySelectorAll(".nv-aparece:not(.nv-visible)") ?? [];
+    const el = raiz.current;
+    if (!el) return;
+    const mostrar = (n: Element) => n.classList.add("nv-visible");
     if (!("IntersectionObserver" in window)) {
-      nodos.forEach((n) => n.classList.add("nv-visible"));
+      el.querySelectorAll(".nv-aparece").forEach(mostrar);
       return;
     }
     const io = new IntersectionObserver(
       (entradas) =>
         entradas.forEach((en) => {
           if (en.isIntersecting) {
-            en.target.classList.add("nv-visible");
+            mostrar(en.target);
             io.unobserve(en.target);
           }
         }),
       { threshold: 0.08 }
     );
-    nodos.forEach((n) => io.observe(n));
-    return () => io.disconnect();
-  });
+    const observar = () => el.querySelectorAll(".nv-aparece:not(.nv-visible)").forEach((n) => io.observe(n));
+    observar();
+    // Las secciones que llegan por red (fotos, álbumes, promos) aparecen DESPUÉS
+    // y las monta un componente hijo, sin que esta página se vuelva a dibujar:
+    // sin esto quedaban invisibles hasta que algo más la hiciera re-renderizar.
+    const mo = new MutationObserver(observar);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      io.disconnect();
+    };
+  }, []);
   return raiz;
 };
 
