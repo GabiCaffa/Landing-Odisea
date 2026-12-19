@@ -69,6 +69,10 @@
     
     <!-- Preconnect a Supabase: adelanta DNS+TLS para datos e imágenes de eventos -->
     <link rel="preconnect" href="https://ccdhjqqyriejeddbcpuu.supabase.co" crossorigin />
+    <!-- Barra del navegador en Android del color del sitio, y el logo del telón
+         pedido de entrada (es un background-image: si no, se descubre tarde). -->
+    <meta name="theme-color" content="#0B0B0C" />
+    <link rel="preload" as="image" href="/email-logo-white.png" />
     <!-- Pintado crítico del tema ───────────────────────────────────────────
          El script de abajo pone `data-theme` de inmediato, pero el CSS de la
          app NO está todavía: en desarrollo lo inyecta JavaScript y en
@@ -82,13 +86,11 @@
          los tokens. Si se cambia --papel o --tinta en index.css, cambiar
          también acá. Son los dos únicos valores duplicados. -->
     <style>
-      html { background: #FFFFFF; }
-      html[data-theme="halloween"],
-      html[data-theme="halloween"] body { background: #0B1D22; color: #E8EFEE; }
-      html[data-theme="navidad"],
-      html[data-theme="navidad"] body { background: #0C2018; color: #F3EEE2; }
-      html[data-theme="anio-nuevo"],
-      html[data-theme="anio-nuevo"] body { background: #0B0B10; color: #F6F1E6; }
+      /* La web pública es oscura (diseño nuevo, una sola paleta: los temas de
+         temporada se sacaron). Mismo negro que --nv-noche en nueva.css. */
+      html { background: #0B0B0C; }
+      html[data-admin="claro"],
+      html[data-admin="claro"] body { background: #FFFFFF; }
 
       /* ─── Pantalla de arranque ──────────────────────────────────────────
          Este sitio es una SPA: el HTML que llega trae `<div id="root">` VACÍO,
@@ -114,8 +116,8 @@
         position: fixed;
         inset: 0;
         z-index: 9999;
-        background-color: #FFFFFF;
-        background-image: url("/email-logo-black.png");
+        background-color: #0B0B0C;
+        background-image: url("/email-logo-white.png");
         background-repeat: no-repeat;
         background-position: center;
         background-size: min(160px, 42vw) auto;
@@ -125,18 +127,7 @@
       html[data-admin="oscuro"],
       html[data-admin="oscuro"] body { background: #101217; color: #E7E9EE; }
       html[data-admin="oscuro"] #arranque { background-color: #101217; background-image: url("/email-logo-white.png"); }
-      html[data-theme="halloween"] #arranque {
-        background-color: #0B1D22;
-        background-image: url("/email-logo-white.png");
-      }
-      html[data-theme="navidad"] #arranque {
-        background-color: #0C2018;
-        background-image: url("/email-logo-white.png");
-      }
-      html[data-theme="anio-nuevo"] #arranque {
-        background-color: #0B0B10;
-        background-image: url("/email-logo-white.png");
-      }
+      html[data-admin="claro"] #arranque { background-color: #FFFFFF; background-image: url("/email-logo-black.png"); }
       #arranque.arranque--listo { opacity: 0; pointer-events: none; }
 
       @keyframes arranque-latido { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
@@ -164,22 +155,9 @@
       #arranque.arranque--listo { animation: none; }
     </style>
 
-    <!-- Tema estacional: se aplica ANTES de que React monte.
-         El valor manda desde la DB (site_settings, v19) y viaja por red; si
-         esperáramos al bundle, cada carga mostraría un destello de la paleta
-         clara antes de saltar a la oscura.
-
-         Dos caminos, en este orden:
-          1) El último tema conocido, cacheado en localStorage por ThemeContext.
-             Instantáneo, y cubre a todo el que ya visitó el sitio.
-          2) Para el que entra por PRIMERA vez no hay cache, así que el pedido a
-             Supabase sale desde acá — antes de que el bundle exista. Con el
-             preconnect de arriba ya resuelto, suele llegar para el primer
-             pintado. Es lo más temprano que se puede sin renderizar en
-             servidor, cosa que este sitio (SPA estática en Vercel) no hace.
-
-         Sí, esto repite un poco de la lógica de ThemeContext. Es el precio de
-         cualquier script anti-parpadeo: tiene que correr antes que la app. -->
+    <!-- Antes de que React monte: el claro/oscuro del panel, y sacar cualquier
+         tema de temporada que haya quedado (se sacaron: la web pública tiene una
+         sola paleta). -->
     <script>
       (function () {
         var el = document.documentElement;
@@ -187,20 +165,6 @@
         function quitar() {
           delete el.dataset.theme;
           delete el.dataset.surface;
-        }
-
-        function apply(t) {
-          // 'base' es la AUSENCIA de tema. Tiene que poder quitar el atributo,
-          // no sólo poner: el build puede venir horneado con un tema que desde
-          // entonces se apagó en el panel.
-          if (t === 'base') return quitar();
-          if (!t || !/^[a-z-]{1,32}$/.test(t)) return;
-          el.dataset.theme = t;
-          // Tiene que coincidir con ENTRADA_PATHS de ThemeContext: si no,
-          // el título parpadea de Inter Tight a Creepster al montar React.
-          var ENTRADA = ['/', '/login', '/registro', '/recuperar', '/reset-password'];
-          if (ENTRADA.indexOf(location.pathname) !== -1) el.dataset.surface = 'vidriera';
-          else delete el.dataset.surface;
         }
 
         // El panel no se tematiza (ver isThemedPath en ThemeContext). Se QUITA
@@ -218,40 +182,9 @@
           } catch (e) {}
           return quitar();
         }
-        // La fiesta aparte tampoco (RUTA_APARTE en src/lib/fiestasAparte.ts).
-        if (location.pathname === '/expofiesta') return quitar();
-
-        // Si el HTML ya viene horneado (ver bakeTheme en vite.config.ts), esto
-        // reafirma el data-surface que el build no puede saber: index.html se
-        // sirve para todas las rutas.
-        if (el.dataset.theme) apply(el.dataset.theme);
-
-        // ?tema=... gana y no consulta nada: es la vista previa.
-        var preview = new URLSearchParams(location.search).get('tema');
-        if (preview) { apply(preview); return; }
-
-        try {
-          var guardado = localStorage.getItem('odisea:theme');
-          if (guardado) apply(guardado);
-        } catch (e) {}
-
-        // Valor real de la base, para el que no tiene cache y por si cambió
-        // desde el último deploy.
-        try {
-          var url = '%VITE_SUPABASE_URL%';
-          var key = '%VITE_SUPABASE_ANON_KEY%';
-          if (url.indexOf('http') !== 0) return; // sin env: se deja al bundle
-          fetch(url + '/rest/v1/site_settings?select=value&key=eq.theme', {
-            headers: { apikey: key, Authorization: 'Bearer ' + key },
-          })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (rows) {
-              if (!rows || !rows[0]) return;
-              apply(rows[0].value);
-              try { localStorage.setItem('odisea:theme', rows[0].value); } catch (e) {}
-            })
-            .catch(function () {}); // Sin red: el bundle lo resuelve igual.
-        } catch (e) {}
+        // La web pública no lleva tema de temporada (se sacaron): se quita el
+        // atributo por si quedó en el HTML de un build viejo.
+        quitar();
       })();
     </script>
   </head>

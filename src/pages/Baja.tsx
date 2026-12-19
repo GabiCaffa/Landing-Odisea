@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { supabase } from "@/lib/supabase";
 import { decodificarEmail } from "../../api/_campana.js";
 
@@ -30,9 +29,8 @@ const Baja = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header />
-      <main className="flex-1 px-4 pb-16 pt-24 md:pt-32">
+    <PaginaNueva>
+      <div className="px-4">
         <div className="mx-auto max-w-lg">
           <p className="eyebrow mb-2">Mails</p>
           <h1 className="title-sport mb-6 text-4xl text-tinta sm:text-5xl">
@@ -77,9 +75,8 @@ const Baja = () => {
             </div>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </PaginaNueva>
   );
 };
 

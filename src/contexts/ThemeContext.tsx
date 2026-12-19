@@ -213,11 +213,12 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  // Pinta el atributo. Depende del tema Y de la ruta (el panel queda afuera).
+  // Los temas de temporada se sacaron (pedido del autor): la web pública tiene
+  // una sola paleta, la del diseño nuevo. Se sigue limpiando el atributo por si
+  // quedó de una visita anterior o del HTML de un build viejo.
   useEffect(() => {
-    const conTema = isThemedPath(pathname) && !paginaSinTema;
-    applyTheme(conTema ? effective : DEFAULT_THEME, isShowcasePath(pathname));
-  }, [effective, pathname, paginaSinTema]);
+    applyTheme(DEFAULT_THEME, false);
+  }, [pathname]);
 
   const setCartel = useCallback(async (next: string) => {
     await saveCartel(next);
@@ -239,7 +240,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <ThemeContext.Provider value={{
-        theme: isThemedPath(pathname) && !paginaSinTema ? effective : DEFAULT_THEME,
+        theme: DEFAULT_THEME,
         siteTheme: theme,
         cartel,
         comisionTicketera,

@@ -1,10 +1,9 @@
 /*
- * MAQUETA de la home nueva (/nueva). Todo vive bajo `.nv`: no toca la home de
- * siempre ni los temas estacionales (los colores van escritos acá a propósito,
- * para que `data-theme` no los cambie mientras se evalúa el diseño).
+ * El diseño de la web pública. Todo vive bajo `.nv` (los colores van escritos
+ * acá; los temas de temporada se sacaron).
  *
- * Dirección: afiche de festival. Negro noche, hueso y el rosa de acento como
- * único acento. Tipografía condensada y enorme (Big Shoulders Display) para los
+ * Dirección: afiche de festival. Negro noche, hueso y un degradé "atardecer"
+ * (ámbar → naranja → rojo) como acento. Tipografía condensada y enorme (Big Shoulders Display) para los
  * títulos, Inter Tight para leer. Sin tarjetas redondeadas ni sombras suaves:
  * líneas finas, bloques llenos y la foto grande.
  */
@@ -15,11 +14,15 @@
   --nv-hueso: #f1ede4;
   --nv-gris: #8d8a84;
   --nv-linea: rgba(241, 237, 228, 0.14);
-  /* El acento: rosa (pedido del autor, antes era el naranja de ODISEA). Un
-     poco oscuro para que el texto oscuro de los botones se lea; brilla y
-     cambia de tono solo (ver "Rosa camaleón" más abajo). */
-  --nv-acento: #e62a8b;
-  --nv-brillo: 0 0 22px rgba(230, 42, 139, 0.45), 0 0 2px rgba(255, 90, 168, 0.6);
+  /* El acento: el naranja de ODISEA llevado a un atardecer (pedido del autor:
+     "la mejor mezcla de colores", después de probar un rosa que brillaba).
+     El color sólido va en detalles chicos (fechas, bordes, íconos); el degradé,
+     en los botones y las palabras resaltadas de los títulos. */
+  --nv-acento: #ff6b3d;
+  --nv-grad-1: #ffb547;
+  --nv-grad-2: #ff6b3d;
+  --nv-grad-3: #ec3d4e;
+  --nv-degrade: linear-gradient(100deg, var(--nv-grad-1) 0%, var(--nv-grad-2) 52%, var(--nv-grad-3) 100%);
   --nv-display: "Big Shoulders Display", "Inter Tight", system-ui, sans-serif;
   --nv-texto: "Inter Tight", system-ui, sans-serif;
   background: var(--nv-noche);
@@ -41,9 +44,9 @@
   color-scheme: dark;
   --papel: 240 4% 5%;
   --tinta: 41 32% 92%;
-  --celeste: 329 78% 53%;
-  --celeste-deep: 329 90% 64%;
-  --celeste-soft: 329 40% 12%;
+  --celeste: 14 100% 62%;
+  --celeste-deep: 24 100% 66%;
+  --celeste-soft: 14 40% 12%;
   --sol: 240 5% 9%;
   --sol-deep: 40 4% 55%;
   --charrua: 6 100% 66%;
@@ -632,13 +635,9 @@
   border-color: var(--nv-acento);
   color: var(--nv-acento);
 }
+/* El logo gigante del pie, de borde a borde. */
 .nv-pie__marca {
-  font-size: clamp(5rem, 36vw, 30rem);
-  line-height: 0.78;
-  letter-spacing: -0.02em;
-  color: var(--nv-acento);
-  padding-inline: 0.5rem;
-  margin-bottom: -0.08em;
+  padding: 1rem clamp(1rem, 4vw, 3rem) clamp(1.5rem, 4vw, 3rem);
 }
 
 /* ── Página del evento ── */
@@ -836,13 +835,7 @@
 .nv-legado .highlight-celeste {
   color: var(--nv-acento);
 }
-/* El tema de Navidad / Año Nuevo pinta de dorado la palabra resaltada en las
-   pantallas de entrada (data-surface="vidriera"); acá va el color del diseño. */
-.nv-legado .title-sport .highlight-celeste {
-  background: none !important;
-  -webkit-text-fill-color: currentColor !important;
-  animation: none !important;
-}
+
 .nv-legado .btn-techno,
 .nv-legado .btn-celeste,
 .nv-legado .btn-techno-outline {
@@ -894,70 +887,36 @@
   transform: none;
 }
 
-/* ── Rosa camaleón ──
-   El acento brilla (halo de luz) y cambia de tono despacio entre rosa y
-   magenta-violeta. Va con `filter: hue-rotate` (un solo color de base) en vez
-   de animar cada color o degradé por separado. Con `prefers-reduced-motion`
-   queda quieto en el rosa. */
-@keyframes nv-camaleon {
-  0% {
-    filter: hue-rotate(0deg);
-  }
-  50% {
-    filter: hue-rotate(-22deg) saturate(1.1);
-  }
-  100% {
-    filter: hue-rotate(-38deg) saturate(1.15);
-  }
-}
+/* ── Atardecer ──
+   Botones y cinta con el degradé; texto oscuro encima (contraste > 7:1 en las
+   tres paradas). Al pasar el mouse el botón se pone hueso, como siempre. */
 .nv-boton,
 .nv-tarjeta__cta:not(.nv-tarjeta__cta--apagado),
 .nv-dia--activo,
 .nv-cinta,
 .nv-legado .btn-techno,
 .nv-legado .btn-celeste {
-  /* Un reflejo arriba a la izquierda: el botón "brilla" aunque esté quieto. */
-  background-image: linear-gradient(120deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 45%);
-  box-shadow: var(--nv-brillo);
-  animation: nv-camaleon 7s ease-in-out infinite alternate;
+  background-image: var(--nv-degrade);
 }
-.nv-cinta {
-  box-shadow: 0 0 28px rgba(230, 42, 139, 0.35);
-}
-/* Al pasar el mouse el botón se pone hueso: sin halo ni cambio de tono. */
 .nv-boton:hover,
 .nv-tarjeta:hover .nv-tarjeta__cta:not(.nv-tarjeta__cta--apagado),
 .nv-legado .btn-techno:hover:not(:disabled),
 .nv-legado .btn-celeste:hover:not(:disabled) {
   background-image: none;
-  box-shadow: none;
-  animation: none;
 }
-/* Las palabras y detalles en el acento: con brillo y el mismo cambio de tono. */
-.nv [class*="text-[var(--nv-acento)]"],
-.nv-legado .highlight-celeste {
-  text-shadow: 0 0 18px rgba(230, 42, 139, 0.55);
-  animation: nv-camaleon 7s ease-in-out infinite alternate;
-}
-/* La marca gigante del pie, igual. */
-.nv-pie__marca {
-  text-shadow: 0 0 40px rgba(230, 42, 139, 0.35);
-  animation: nv-camaleon 9s ease-in-out infinite alternate;
+/* La palabra resaltada de cada título, con el degradé recortado a las letras.
+   Sólo en títulos: en texto chico (fechas, rótulos) un degradé no se lee y va
+   el color sólido. */
+.nv :is(h1, h2, .nv-display) [class*="text-[var(--nv-acento)]"],
+.nv-legado .title-sport .highlight-celeste {
+  background-image: var(--nv-degrade);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nv-cinta__pista {
-    animation: none;
-  }
-  .nv-boton,
-  .nv-tarjeta__cta,
-  .nv-dia--activo,
-  .nv-cinta,
-  .nv-legado .btn-techno,
-  .nv-legado .btn-celeste,
-  .nv [class*="text-[var(--nv-acento)]"],
-  .nv-legado .highlight-celeste,
-  .nv-pie__marca {
     animation: none;
   }
   .nv-aparece {

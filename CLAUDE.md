@@ -2046,10 +2046,11 @@ venta" y su cupo, **adentro de la tarjeta de su entrada**. No necesita migració
 
 Pedido del autor: que la web "no quede tan IA". **Sin librería nueva de componentes**: es
 dirección de arte propia, bajo la clase `.nv` (`src/components/nueva/nueva.css`). Negro
-noche, hueso y un **rosa camaleón** de acento (`--nv-acento`, `#e62a8b`; antes era el naranja
-de ODÍSEA, se cambió a pedido del autor): los botones y las palabras resaltadas brillan
-(halo) y cambian de tono despacio entre rosa y magenta-violeta (`nv-camaleon`, 7 s, con
-`hue-rotate`); quieto con `prefers-reduced-motion`. Los tokens del sitio dentro de `.nv`
+noche, hueso y un degradé **atardecer** de acento (`--nv-degrade`: ámbar `#ffb547` →
+naranja `#ff6b3d` → rojo `#ec3d4e`; sólido `--nv-acento` `#ff6b3d` para detalles chicos).
+Pedido del autor después de probar un rosa que brillaba y cambiaba de tono ("rosa camaleón",
+se sacó). El degradé va en los botones, la cinta y la palabra resaltada de los títulos
+(recortado a las letras); sin brillo ni animación. Los tokens del sitio dentro de `.nv`
 (`--celeste`) también son rosa, así que la compra y los avisos lo toman solos; títulos en **Big Shoulders Display** (ya estaba en
 `package.json`), texto en Inter Tight; sin tarjetas redondeadas.
 
@@ -2089,6 +2090,18 @@ de ODÍSEA, se cambió a pedido del autor): los botones y las palabras resaltada
   Supabase sirve con CORS). **Pendiente:** la vista previa del encuadre en el panel sigue
   en 4:3.
 - **Header nuevo:** el botón de menú está también en escritorio (ahí está "Cerrar sesión").
+- **El logo es el de verdad, en vector** (`LogoOdisea`, `components/nueva/LogoOdisea.tsx`): header,
+  menú, footer y el gigante del pie (ése con el degradé y el ®). El trazado sale del PNG
+  (`src/assets/odisea-logo-black.png`, fondo ya transparente) con `scripts/logo-a-svg.mjs`
+  → `logoTrazado.ts`: lo agranda 8×, desenfoca, corta y simplifica los bordes. Se pinta con
+  `currentColor` (blanco sobre oscuro). Si cambia el logo, se reemplaza el PNG y se corre el
+  script.
+- **No hay más temas de temporada** (pedido del autor, 19/12/2026: "dejar la web estándar";
+  el verde que se veía era Navidad pintando el fondo). `ThemeContext` ya no pone `data-theme`
+  (lo quita si quedó), el script de `index.html` tampoco, se borró `bakeTheme` del build y la
+  pestaña Apariencia del panel quedó sólo con el cartel y la comisión. El fondo de arranque es
+  el negro del diseño. El CSS de los temas (§6.3 y "Temas Navidad y Año Nuevo") sigue en
+  `index.css` pero nada lo activa; el valor `theme` de `site_settings` nadie lo lee.
 - **Login, registro y las páginas de cuenta** (recuperar y cambiar contraseña, la
   confirmación del mail, perfil, Mis pedidos y Mi pedido) van con el diseño nuevo:
   `PaginaNueva` (header + contenido + footer) en `MarcoNuevo.tsx`. Login y registro se
@@ -2097,8 +2110,9 @@ de ODÍSEA, se cambió a pedido del autor): los botones y las palabras resaltada
   `highlight-celeste` (sin el dorado que Navidad le pone en `data-surface="vidriera"`),
   `btn-techno` / `btn-celeste` / `btn-techno-outline` cuadrados y en la letra nueva, y
   `rounded-2xl`/`rounded-xl` a 0. La lógica de ninguna se tocó. Términos y Privacidad también (`TituloPagina` + el
-  texto de siempre). **Siguen con el diseño viejo (y el tema estacional):** Fotos, Votación,
-  Sorteo, la entrada con QR (`/entrada`) y la baja de mails (`/baja`).
+  texto de siempre), y Fotos, Votación, Sorteo, la entrada con QR (`/entrada`, el QR sigue
+  sobre blanco) y la baja de mails (`/baja`) con `PaginaNueva` + `.nv-legado`. **Toda la web
+  pública** usa ya el diseño nuevo; sólo el panel tiene el suyo.
 - Al pasar la home: el JS de la primera carga bajó de 145 a 113,5 KB (no se bajan los
   efectos del tema) y el CSS subió 3 KB gzip (no bloquea, §6.6).
 - `manualChunks` saca `@fontsource/big-shoulders-display` de `vendor`. Verificado:

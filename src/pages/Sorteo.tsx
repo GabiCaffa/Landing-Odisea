@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CheckCircle2, Clock, Gift, Loader2, Ticket, Trophy, Users } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { useAuth } from "@/contexts/AuthContext";
 import { urlDeEvento } from "@/lib/rutas";
 import {
@@ -149,9 +148,7 @@ const Sorteo = () => {
     "flex min-h-[60px] w-full items-center justify-center gap-2 rounded-full bg-celeste px-5 font-sport text-2xl font-black uppercase tracking-wide text-accent-foreground shadow-lg transition-transform active:scale-[0.99] disabled:opacity-60";
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="pb-16 pt-24 md:pt-32">
+    <PaginaNueva>
         <div className="container-odisea">
           {sorteo === undefined ? (
             <p className="py-20 text-center text-muted-foreground">Cargando…</p>
@@ -414,9 +411,8 @@ const Sorteo = () => {
             </div>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      
+    </PaginaNueva>
   );
 };
 

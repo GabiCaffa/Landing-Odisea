@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, Loader2, Trophy } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { Visor } from "@/components/GaleriaAnteriores";
 import { useConfirm } from "@/components/ConfirmDialog";
 import {
@@ -306,9 +305,7 @@ const Votacion = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="pb-16 pt-28 md:pt-36">
+    <PaginaNueva>
         <div className="container-odisea">
           {concurso === undefined ? (
             <p className="py-20 text-center text-muted-foreground">Cargando…</p>
@@ -444,8 +441,7 @@ const Votacion = () => {
             </>
           )}
         </div>
-      </main>
-      <Footer />
+      
 
       <AlertDialog open={pideCuenta} onOpenChange={setPideCuenta}>
         <AlertDialogContent>
@@ -491,7 +487,7 @@ const Votacion = () => {
           onCerrar={() => setVisor(null)}
         />
       )}
-    </div>
+    </PaginaNueva>
   );
 };
 

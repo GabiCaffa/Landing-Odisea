@@ -8,6 +8,7 @@ import { isStaffRole, useAuth } from "@/contexts/AuthContext";
 import { useHayPedidos } from "@/lib/pedidosWeb";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { INSTAGRAM, MAIL, RUTAS_HOME, RUTAS_INICIO, WHATSAPP, type RutasNueva } from "./rutasNueva";
+import LogoOdisea from "./LogoOdisea";
 
 /**
  * Header y footer del diseño nuevo (`.nv`), compartidos por la home y la página
@@ -54,8 +55,8 @@ export const NavNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
     <>
       <header className="fixed inset-x-0 top-0 z-50 border-b border-[var(--nv-linea)] bg-[rgba(11,11,12,0.78)] backdrop-blur-md">
         <div className="nv-ancho flex h-16 items-center justify-between gap-3">
-          <Link to={rutas.inicio} className="nv-display text-[2rem] leading-none tracking-tight">
-            ODISEA
+          <Link to={rutas.inicio} className="flex items-center py-2" aria-label="ODISEA, ir al inicio">
+            <LogoOdisea className="h-[22px] w-auto md:h-6" titulo="" />
           </Link>
           <nav className="hidden items-center gap-7 md:flex">
             {links.map((l) => (
@@ -107,7 +108,7 @@ export const NavNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
       {abierto && (
         <div className="nv-menu" role="dialog" aria-modal="true" aria-label="Menú">
           <div className="nv-ancho flex h-16 items-center justify-between">
-            <span className="nv-display text-[2rem]">ODISEA</span>
+            <LogoOdisea className="h-[22px] w-auto" />
             <button
               type="button"
               onClick={() => setAbierto(false)}
@@ -225,7 +226,7 @@ export const PieNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
 
       <div className="nv-ancho grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 space-y-4 lg:col-span-1">
-          <p className="nv-display text-4xl">ODISEA</p>
+          <LogoOdisea className="h-9 w-auto" />
           <p className="max-w-xs text-sm leading-relaxed text-[var(--nv-gris)]">
             Productora de fiestas de música electrónica en Uruguay. Colonia del Sacramento.
           </p>
@@ -276,9 +277,9 @@ export const PieNueva = ({ rutas = RUTAS_INICIO }: { rutas?: RutasNueva }) => {
         </button>
       </div>
 
-      <p aria-hidden="true" className="nv-display nv-pie__marca select-none whitespace-nowrap">
-        ODISEA
-      </p>
+      <div aria-hidden="true" className="nv-pie__marca select-none">
+        <LogoOdisea registrada degrade titulo="" className="h-auto w-full" />
+      </div>
     </footer>
   );
 };
