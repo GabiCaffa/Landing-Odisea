@@ -2096,9 +2096,9 @@ de ODÍSEA, se cambió a pedido del autor): los botones y las palabras resaltada
   `.nv-legado` (sólo en `PaginaNueva`) traduce las clases de siempre: `title-sport`,
   `highlight-celeste` (sin el dorado que Navidad le pone en `data-surface="vidriera"`),
   `btn-techno` / `btn-celeste` / `btn-techno-outline` cuadrados y en la letra nueva, y
-  `rounded-2xl`/`rounded-xl` a 0. La lógica de ninguna se tocó. **Siguen con el diseño viejo
-  (y el tema estacional):** Términos, Privacidad, Fotos, Votación, Sorteo, la entrada con QR
-  (`/entrada`) y la baja de mails (`/baja`).
+  `rounded-2xl`/`rounded-xl` a 0. La lógica de ninguna se tocó. Términos y Privacidad también (`TituloPagina` + el
+  texto de siempre). **Siguen con el diseño viejo (y el tema estacional):** Fotos, Votación,
+  Sorteo, la entrada con QR (`/entrada`) y la baja de mails (`/baja`).
 - Al pasar la home: el JS de la primera carga bajó de 145 a 113,5 KB (no se bajan los
   efectos del tema) y el CSS subió 3 KB gzip (no bloquea, §6.6).
 - `manualChunks` saca `@fontsource/big-shoulders-display` de `vendor`. Verificado:

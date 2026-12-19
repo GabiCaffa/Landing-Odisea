@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva, TituloPagina } from "@/components/nueva/MarcoNuevo";
 
 // Compartido por Terms.tsx y Privacy.tsx
 export const LEGAL_LAST_UPDATED = "11 de diciembre de 2026";
@@ -27,16 +26,11 @@ export const LegalSection = ({
 
 const Privacy = () => {
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Header />
-      <main className="flex-1 pt-24 md:pt-32 pb-16">
+    <PaginaNueva>
         <div className="container-odisea max-w-3xl">
           <div className="mb-10">
-            <p className="eyebrow mb-4">Legal</p>
-            <h1 className="title-sport text-4xl md:text-6xl text-tinta mb-3">
-              POLÍTICA DE <span className="highlight-celeste">PRIVACIDAD</span>
-            </h1>
-            <p className="text-sm text-muted-foreground">
+            <TituloPagina antes="Legal" titulo="Política de" resaltado="privacidad" />
+            <p className="-mt-4 text-sm text-muted-foreground md:-mt-6">
               Última actualización: {LEGAL_LAST_UPDATED}
             </p>
           </div>
@@ -165,12 +159,10 @@ const Privacy = () => {
           </div>
 
           <div className="mt-12">
-            <Link to="/" className="btn-techno-outline">← Volver al inicio</Link>
+            <Link to="/" className="nv-boton-linea">← Volver al inicio</Link>
           </div>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </PaginaNueva>
   );
 };
 
