@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Play } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { Miniatura, Visor } from "@/components/GaleriaAnteriores";
 import { useAlbumes, useGaleria } from "@/lib/galeria";
 
@@ -35,9 +34,7 @@ const Fotos = () => {
   const mostradas = fotos.slice(0, visibles);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="pb-16 pt-28 md:pt-36">
+    <PaginaNueva>
         <div className="container-odisea">
           {cargando ? (
             <p className="py-20 text-center text-muted-foreground">Cargando…</p>
@@ -107,9 +104,8 @@ const Fotos = () => {
             </>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      
+    </PaginaNueva>
   );
 };
 

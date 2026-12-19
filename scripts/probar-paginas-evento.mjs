@@ -91,7 +91,7 @@ check("y no lista las otras fechas", !ns.includes("Próximas fechas"));
 
 console.log("\n── Y, sobre todo, NO rompió la página ─────────────────────");
 for (const [titulo, trozo] of [
-  ["el tema horneado en el <html>", /<html[^>]*data-theme=/],
+  ["el color de la barra del navegador", /<meta name="theme-color" content="#0B0B0C"/],
   ["el <style> crítico", /<style>/],
   ["el telón de arranque", /id="arranque"/],
   ["el contenedor de React", /<div id="root"><\/div>/],
@@ -100,6 +100,8 @@ for (const [titulo, trozo] of [
 ]) {
   check(`sigue ${titulo}`, trozo.test(html));
 }
+// Los temas de temporada se sacaron: ninguna página puede traer uno horneado.
+check("no trae un tema de temporada en el <html>", !/<html[^>]*data-theme=/.test(html));
 check("el HTML no cambió de tamaño de forma absurda", Math.abs(html.length - base.length) < base.length * 0.5,
   `base ${base.length} → evento ${html.length}`);
 

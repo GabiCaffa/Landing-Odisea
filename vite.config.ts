@@ -8,90 +8,6 @@ import { fmtPrecio, monedaDe } from "./src/lib/moneda";
 import { componentTagger } from "lovable-tagger";
 
 /**
- * Escribe el tema activo directamente en el <html> del build.
- *
- * El problema que resuelve: el tema vive en la base (site_settings, v19) y por
- * lo tanto viaja por red. El script de index.html lo aplica apenas puede, pero
- * para quien entra **por primera vez** no hay nada cacheado y el valor tarda
- * ~600ms en llegar: ese tiempo la persona ve la paleta clara y después salta a
- * la oscura. Ningún truco del lado del cliente lo evita, porque el dato todavía
- * no está.
- *
- * Con esto el valor ya viene en el HTML que sirve Vercel: el primer cuadro sale
- * correcto sin depender de ninguna red. En tiempo de ejecución, localStorage y
- * la consulta a Supabase lo siguen pisando, así que si el tema se cambia desde
- * el panel **sin** volver a deployar, todo sigue funcionando — lo único que
- * pierde ese caso es el arranque perfecto del visitante nuevo, hasta el próximo
- * deploy.
- *
- * Falla en silencio a propósito: si Supabase no contesta durante el build, no
- * se inyecta nada y el sitio se comporta como antes. Un deploy no se cae porque
- * no se pudo averiguar un color.
- */
-function bakeTheme(url?: string, key?: string): Plugin {
-  return {
-    name: "odisea-bake-theme",
-    apply: "build",
-    async transformIndexHtml(html) {
-      if (!url || !key) return html;
-      try {
-        const res = await fetch(
-          `${url}/rest/v1/site_settings?select=value&key=eq.theme`,
-          {
-            headers: { apikey: key, Authorization: `Bearer ${key}` },
-            signal: AbortSignal.timeout(8000),
-          }
-        );
-        if (!res.ok) return html;
-        const rows = (await res.json()) as Array<{ value?: unknown }>;
-        const theme = rows?.[0]?.value;
-        // 'base' es la ausencia del atributo: no hay nada que escribir.
-        if (typeof theme !== "string" || theme === "base" || !/^[a-z-]{1,32}$/.test(theme)) {
-          console.log(`[tema] queda en 'base', sin atributo en el HTML`);
-          return html;
-        }
-        console.log(`[tema] '${theme}' escrito en el <html> del build`);
-
-        /**
-         * Ya que el build sabe qué tema va, aprovecha para dos cosas más que
-         * atacan el "blanco al principio":
-         *
-         * 1. `theme-color`. En Android, Chrome pinta su propia barra con este
-         *    valor. Sin él queda clara aunque el sitio sea oscuro, y eso es
-         *    parte de lo que se lee como "aparece blanco primero".
-         * 2. `preload` del logo del telón. Es un `background-image` del CSS
-         *    crítico, así que el navegador recién lo descubre cuando calcula
-         *    estilos — medido: el pedido salía a los 240 ms, después del CSS.
-         *    Con el preload arranca junto con todo lo demás.
-         *
-         * Los dos dependen del tema, y el tema sólo se conoce acá.
-         */
-        const fondos: Record<string, string> = {
-          halloween: "#0B1D22",
-          navidad: "#0C2018",
-          "anio-nuevo": "#0B0B10",
-        };
-        const fondo = fondos[theme];
-        const oscuro = Boolean(fondo);
-        const extras =
-          `<meta name="theme-color" content="${fondo ?? "#FFFFFF"}">\n    ` +
-          `<link rel="preload" as="image" href="/email-logo-${oscuro ? "white" : "black"}.png">\n    `;
-
-        return html
-          .replace("<html lang=\"es\">", `<html lang="es" data-theme="${theme}">`)
-          .replace("<meta charset=\"UTF-8\" />", `<meta charset="UTF-8" />\n    ${extras}`);
-      } catch (err) {
-        console.warn(
-          `[tema] no se pudo leer el tema para el build (${(err as Error).message}). ` +
-            `El sitio lo va a resolver por red, como antes.`
-        );
-        return html;
-      }
-    },
-  };
-}
-
-/**
  * La hoja de estilos de la app deja de bloquear el primer pintado.
  *
  * **El problema que resuelve, medido.** Un `<link rel="stylesheet">` en el
@@ -180,10 +96,10 @@ interface EventoDb {
  *
  * Se hornea en el build y no se inyecta desde React por eso mismo: para que el
  * dato esté en el HTML que llega, sin depender de que alguien ejecute nada.
- * Se usa el mismo molde que `bakeTheme` —consultar Supabase en tiempo de
- * build— porque ya estaba resuelto y probado.
+ * Se consulta Supabase en tiempo de
+ * build.
  *
- * **Falla en silencio**, igual que `bakeTheme`: si Supabase no contesta durante
+ * **Falla en silencio**: si Supabase no contesta durante
  * el build, no se inyecta nada y el sitio queda como estaba. Un deploy no se
  * cae porque no se pudo listar una fiesta.
  *
@@ -431,7 +347,6 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       mode === "development" && componentTagger(),
-      bakeTheme(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY),
       bakeEventos(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY),
       cssNoBloqueante(),
       // Último de los que tocan el HTML: limpia lo armado por los anteriores.

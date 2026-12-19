@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { formatEventDate } from "@/contexts/AuthContext";
 import { urlDeEvento } from "@/lib/rutas";
 import { verEntrada, type EntradaPublica } from "@/lib/ticketera";
@@ -159,9 +158,8 @@ const Entrada = () => {
           : null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header />
-      <main className="flex-1 px-4 pb-16 pt-24 md:pt-32">
+    <PaginaNueva>
+      <div className="px-4">
         <div className="mx-auto max-w-md text-center">
           <p className="eyebrow mb-2">Tu entrada</p>
 
@@ -226,9 +224,8 @@ const Entrada = () => {
             </>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </PaginaNueva>
   );
 };
 
