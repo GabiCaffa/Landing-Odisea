@@ -844,53 +844,97 @@
    El panel no lleva el tema de temporada; tiene su claro/oscuro, que elige
    cada uno. Van en <html> (data-admin) y no en un contenedor porque modales y
    toasts salen por portal. "--nav" es la barra lateral y la de abajo. */
+/* El panel con la paleta del diseño nuevo (nueva.css): negro noche y hueso,
+   el naranja atardecer de acento, Big Shoulders en los títulos y esquinas más
+   cerradas. Claro y oscuro siguen siendo elección de cada uno. */
+:root[data-admin] {
+  --celeste: 14 100% 62%;
+  --accent-foreground: 240 4% 5%;
+  --destructive-foreground: 0 0% 100%;
+  --radius: 0.375rem;
+  --font-sport: "Big Shoulders Display", "Inter Tight", system-ui, sans-serif;
+  --font-scream: "Big Shoulders Display", "Inter Tight", system-ui, sans-serif;
+}
 :root[data-admin="claro"] {
-  --papel: 220 20% 97%;
-  --tinta: 222 24% 12%;
-  --background: 220 20% 97%;
+  --papel: 40 24% 96%;
+  --tinta: 240 4% 7%;
+  --background: 40 24% 96%;
   --card: 0 0% 100%;
   --popover: 0 0% 100%;
-  --secondary: 220 16% 94%;
-  --muted: 220 16% 94%;
-  --muted-foreground: 220 9% 44%;
-  --border: 220 14% 88%;
-  --input: 220 14% 84%;
+  --secondary: 40 14% 92%;
+  --muted: 40 14% 92%;
+  --muted-foreground: 30 5% 40%;
+  --border: 35 12% 85%;
+  --input: 35 10% 80%;
+  /* El naranja como TEXTO sobre claro necesita ser más oscuro para leerse. */
+  --celeste-deep: 14 85% 44%;
+  --celeste-soft: 18 90% 93%;
   --nav: 0 0% 100%;
-  --nav-foreground: 222 24% 12%;
-  --nav-muted: 220 9% 44%;
-  --nav-hover: 220 16% 95%;
+  --nav-foreground: 240 4% 7%;
+  --nav-muted: 30 5% 42%;
+  --nav-hover: 40 14% 94%;
   --nav-activo: var(--celeste-soft);
   --nav-activo-foreground: var(--celeste-deep);
-  --shadow-sm: 0 1px 2px hsl(222 24% 12% / 0.05), 0 1px 3px hsl(222 24% 12% / 0.07);
-  --shadow-md: 0 4px 14px hsl(222 24% 12% / 0.08);
+  --shadow-sm: 0 1px 2px hsl(240 4% 7% / 0.05), 0 1px 3px hsl(240 4% 7% / 0.07);
+  --shadow-md: 0 4px 14px hsl(240 4% 7% / 0.08);
   color-scheme: light;
 }
 :root[data-admin="oscuro"] {
-  --papel: 225 14% 7%;
-  --tinta: 220 14% 92%;
-  --background: 225 14% 7%;
-  --card: 225 12% 11%;
+  --papel: 240 4% 5%;
+  --tinta: 41 32% 92%;
+  --background: 240 4% 5%;
+  --card: 240 5% 9%;
   --card-foreground: var(--tinta);
-  --popover: 225 12% 12%;
+  --popover: 240 5% 10%;
   --popover-foreground: var(--tinta);
-  --secondary: 225 10% 16%;
-  --muted: 225 10% 16%;
-  --muted-foreground: 220 9% 64%;
-  --border: 225 9% 21%;
-  --input: 225 9% 26%;
-  --celeste-soft: 16 60% 14%;
-  --celeste-deep: 18 95% 64%;
+  --secondary: 240 4% 13%;
+  --muted: 240 4% 13%;
+  --muted-foreground: 40 6% 62%;
+  --border: 30 4% 18%;
+  --input: 30 4% 24%;
+  --celeste-soft: 14 45% 13%;
+  --celeste-deep: 24 100% 66%;
   --charrua: 4 85% 64%;
-  --nav: 225 14% 9%;
-  --nav-foreground: 220 14% 92%;
-  --nav-muted: 220 9% 60%;
-  --nav-hover: 225 10% 15%;
-  --nav-activo: 16 60% 16%;
-  --nav-activo-foreground: 18 95% 66%;
+  --nav: 240 5% 7%;
+  --nav-foreground: 41 32% 92%;
+  --nav-muted: 40 6% 60%;
+  --nav-hover: 240 4% 13%;
+  --nav-activo: 14 45% 15%;
+  --nav-activo-foreground: 24 100% 68%;
   --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.4);
   --shadow-md: 0 4px 14px hsl(0 0% 0% / 0.45);
   --shadow-lg: 0 14px 36px hsl(0 0% 0% / 0.5);
   color-scheme: dark;
+}
+/* Títulos en la letra del diseño nuevo: condensada, gruesa y en mayúsculas. */
+:root[data-admin] .title-sport,
+:root[data-admin] .font-sport {
+  font-family: var(--font-sport);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+:root[data-admin] .title-sport {
+  line-height: 0.95;
+}
+/* Esquinas más cerradas, como el sitio (las píldoras quedan redondas). */
+:root[data-admin] .rounded-2xl,
+:root[data-admin] .rounded-xl {
+  border-radius: 0.5rem;
+}
+/* Botones con esquina, como en el sitio (no píldoras). */
+:root[data-admin] .btn-celeste,
+:root[data-admin] .btn-techno,
+:root[data-admin] .btn-techno-outline {
+  border-radius: var(--radius);
+}
+/* El botón principal con el degradé atardecer del sitio. */
+:root[data-admin] .btn-celeste {
+  background-image: linear-gradient(100deg, #ffb547 0%, #ff6b3d 52%, #ec3d4e 100%);
+  color: #0b0b0c;
+}
+:root[data-admin] .btn-celeste:hover:not(:disabled) {
+  background-image: none;
 }
 :root[data-admin] body { background: hsl(var(--background)); color: hsl(var(--foreground)); }
 /* La lista de un <select> la dibuja el navegador: en Chrome para Windows no

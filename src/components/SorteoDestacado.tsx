@@ -8,7 +8,7 @@ import { playThud } from "@/lib/spookySound";
  * Sorteo entre compradores (v58) en la primera pantalla: mientras se puede
  * participar invita a anotarse (con cuántos ya participan, el número al cargar:
  * el vivo es sólo de /sorteo); ya sorteado (hasta 3 días) lleva a los
- * ganadores. Negro con borde de acento, como la votación: no es una promo de
+ * ganadores (y entre el cierre y el sorteo dice "estamos sorteando"). Negro con borde de acento, como la votación: no es una promo de
  * precio. Sin sorteo, no se renderiza nada.
  *
  * `eventoId`: en la página de un evento, sólo se muestra si el sorteo es de
@@ -22,6 +22,7 @@ const SorteoDestacado = ({ eventoId }: { eventoId?: string }) => {
   if (eventoId && sorteo.eventId !== eventoId) return null;
 
   const abierto = participacionAbierta(sorteo);
+  const sorteado = sorteo.status === "drawn";
   const evento = events.find((e) => e.id === sorteo.eventId);
   const premio = `${sorteo.winnersCount} ${sorteo.winnersCount === 1 ? "ganador" : "ganadores"}${
     sorteo.prize ? ` de ${sorteo.prize}` : ""
@@ -58,12 +59,14 @@ const SorteoDestacado = ({ eventoId }: { eventoId?: string }) => {
           Sorteo{evento ? ` · ${evento.name.trim()}` : ""}
         </span>
         <span className="line-clamp-2 font-sport text-xl font-black uppercase leading-[1.05] tracking-wide">
-          {abierto ? premio : "Ya salieron los ganadores"}
+          {abierto ? premio : sorteado ? "Ya salieron los ganadores" : "Cerró la participación"}
         </span>
         <span className="block text-xs font-bold">
           {abierto
             ? `${anotados ? `${anotados.toLocaleString("es-UY")} ya participan · ` : ""}Tocá y participá hasta el ${fmtCierre(sorteo.closesAt)}`
-            : "Mirá si ganaste"}
+            : sorteado
+              ? "Mirá si ganaste"
+              : `${premio}. Estamos sorteando: los ganadores salen acá`}
         </span>
       </span>
       <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-celeste text-accent-foreground">

@@ -2112,7 +2112,16 @@ se sacó). El degradé va en los botones, la cinta y la palabra resaltada de los
   `rounded-2xl`/`rounded-xl` a 0. La lógica de ninguna se tocó. Términos y Privacidad también (`TituloPagina` + el
   texto de siempre), y Fotos, Votación, Sorteo, la entrada con QR (`/entrada`, el QR sigue
   sobre blanco) y la baja de mails (`/baja`) con `PaginaNueva` + `.nv-legado`. **Toda la web
-  pública** usa ya el diseño nuevo; sólo el panel tiene el suyo.
+  pública** usa ya el diseño nuevo.
+- **El panel también** (19/12/2026): mismo negro y hueso, el naranja atardecer de acento
+  (degradé en `.btn-celeste`), Big Shoulders en `title-sport`/`font-sport`, esquinas más
+  cerradas y el logo en vector (`LogoOdisea` en `AdminShell`). Todo por tokens en
+  `:root[data-admin…]` de `index.css`: las pantallas internas no se tocaron. Claro y oscuro
+  siguen siendo elección de cada uno. Probado montando `AdminShell` suelto (claro, oscuro,
+  375 px y escritorio); **no con el panel logueado**: alguna pantalla con colores escritos a
+  mano puede quedar desentonada.
+- **El aviso del sorteo en la home** también se muestra entre el cierre y el sorteo ("Cerró
+  la participación · estamos sorteando", hasta 7 días): antes desaparecía justo ahí.
 - Al pasar la home: el JS de la primera carga bajó de 145 a 113,5 KB (no se bajan los
   efectos del tema) y el CSS subió 3 KB gzip (no bloquea, §6.6).
 - `manualChunks` saca `@fontsource/big-shoulders-display` de `vendor`. Verificado:
