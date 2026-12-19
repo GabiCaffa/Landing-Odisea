@@ -45,6 +45,17 @@ export const ESTADO_LABEL: Record<DeliveryStatus, string> = {
 export const esConfirmada = (d: { status: DeliveryStatus }) =>
   d.status === "pending" || d.status === "sent";
 
+/** Origen de una fila de ventas: la cargó el staff, la registró la web o es una invitación (v61). */
+export type OrigenVenta = "manual" | "web" | "invitacion";
+
+/**
+ * Una VENTA de verdad: confirmada y que no sea una invitación (v61). Lo que
+ * cuenta compras o entradas vendidas (Excel, Historia, "ya compró") usa esto;
+ * una invitación tiene QR pero nadie la pagó.
+ */
+export const esVenta = (d: { status: DeliveryStatus; origin: OrigenVenta }) =>
+  esConfirmada(d) && d.origin !== "invitacion";
+
 /**
  * Una línea del desglose: qué tipo de entrada compró y a qué precio (v18).
  * `unitPrice` es lo que se cobró en su momento, no el precio de hoy.
@@ -90,8 +101,8 @@ export interface TicketDelivery {
   receiptHash?: string;
   /** Número de pedido de la web ("K7Q2XM", v40). */
   orderCode?: string;
-  /** `web` = lo registró el sitio; `manual` = lo cargó el staff (v40). */
-  origin: "manual" | "web";
+  /** `web` = lo registró el sitio; `manual` = lo cargó el staff (v40); `invitacion` = QR sin compra (v61). */
+  origin: OrigenVenta;
   createdAt: string;
   /** Devolución (v50): cuándo, cuánto, cómo y de qué estado venía. */
   refundedAt?: string;
@@ -130,6 +141,8 @@ export interface DeliveryInput {
    */
   receiptPath?: string | null;
   receiptHash?: string | null;
+  /** Sólo al crear: `invitacion` para un QR sin compra (v61). Sin esto, la base pone `manual`. */
+  origin?: OrigenVenta;
 }
 
 /** Fila de delivery_ticket_types con el catálogo embebido (`ticket_types(name)`). */
@@ -170,7 +183,7 @@ function fromDb(row: any): TicketDelivery {
     receiptHash: row.receipt_hash ?? undefined,
     orderCode: row.order_code ?? undefined,
     // Sin v40 la columna no existe: todo lo cargado hasta ahí es manual.
-    origin: row.origin === "web" ? "web" : "manual",
+    origin: row.origin === "web" || row.origin === "invitacion" ? row.origin : "manual",
     createdAt: row.created_at,
     refundedAt: row.refunded_at ?? undefined,
     refundAmount: row.refund_amount != null ? Number(row.refund_amount) : undefined,
@@ -201,11 +214,15 @@ function toDb(input: Partial<DeliveryInput>): Record<string, any> {
   if (input.notes !== undefined) out.notes = input.notes || null;
   if (input.receiptPath !== undefined) out.receipt_path = input.receiptPath || null;
   if (input.receiptHash !== undefined) out.receipt_hash = input.receiptHash || null;
+  if (input.origin !== undefined) out.origin = input.origin;
   return out;
 }
 
 /** Sin la migración v39, la base no conoce las columnas del comprobante. */
 function traducirError(message: string): string {
+  if (/origin_check/i.test(message)) {
+    return "Falta correr la migración v61 para mandar invitaciones.";
+  }
   if (/receipt_(path|hash)/i.test(message)) {
     return "Falta correr la migración v39 para guardar el comprobante.";
   }

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { formatEventDate, useAuth } from "@/contexts/AuthContext";
 import { useConfirm } from "@/components/ConfirmDialog";
 import ModalAdmin from "@/components/admin/ModalAdmin";
-import { TicketDelivery, esConfirmada, fetchDeliveries } from "@/lib/deliveries";
+import { TicketDelivery, esVenta, fetchDeliveries } from "@/lib/deliveries";
 import { BirthdaySignup, fetchBirthdays } from "@/lib/birthdays";
 import {
   AVISO_V47,
@@ -67,7 +67,7 @@ const HistoriaAdmin = () => {
     try {
       const [h, v, c] = await Promise.all([fetchHistoria(), fetchDeliveries(), fetchBirthdays()]);
       setHistoria(h);
-      setVentas(v.filter(esConfirmada));
+      setVentas(v.filter(esVenta));
       setCumples(c.filter((b) => b.status === "aprobado"));
       setCompradores(h ? await fetchCompradoresHistoria() : []);
       setError(null);

@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -3071,6 +3071,40 @@ a Enviadas. En los demás eventos todo sigue igual.
   no válida, deshacer) y la página de la entrada con datos simulados. **No probado:** la cámara
   (el navegador de pruebas no tiene; hay que probarla en un celular antes de la fiesta, en
   https), el mail real de Resend en Gmail/Outlook, y el panel logueado contra la base real.
+
+### Invitaciones: QR por mail sin compra (v61)
+
+Pedido del autor: mandarle entradas con QR a gente que no compró (invitados, prensa, DJs,
+sponsors). Botón **"Invitar"** en Entregas (aparece si algún evento tiene Ticketera),
+`InvitacionesModal` en `components/admin/`.
+
+- **Se elige el evento** (sólo los próximos con Ticketera, ni pasados ni cancelados), los
+  **QR por persona** (1 a 10) y se **pega la lista**: un mail por renglón, con nombre y
+  cantidad si se quiere (`juan@gmail.com, Juan Pérez, 2`, `Ana <ana@x.com> 3`, o dos
+  columnas de un Excel). El lector (`src/lib/invitaciones.ts`, probado con
+  `scripts/probar-invitaciones.mjs`, 13 chequeos) avisa los renglones sin mail y los
+  repetidos, y marca a quien **ya tiene una invitación** para ese evento (no bloquea).
+  Nota interna opcional, que va a las notas de cada una.
+- **Cada invitado es una fila de ventas** con `origin = 'invitacion'`, `value = 0` y
+  `status = 'pending'`; sale el mismo mail de la ticketera (`api/entradas.js`) y pasa a
+  Enviadas. Así reusa todo: un QR por entrada, mismos códigos al reenviar, la Puerta, la
+  búsqueda por nombre y anular. **El mail dice "Tus invitaciones para…" / "Te invitamos a…"**
+  y cada QR sale con el tipo **"Invitación"** (`emitir_entradas`, v61), que es lo que ve
+  la Puerta.
+- **No es una venta**: no suma a la recaudación ($0), no gasta lote (no tiene desglose), no
+  entra a los sorteos (exigen `value > 0`), y el panel la saca del Excel, la Historia, "ya
+  compró" de Usuarios y los pedidos repetidos (`esVenta` en `deliveries.ts`). **Sí** entra
+  en la audiencia "Compradores de la web" de las campañas (v57 mira el estado, no el origen).
+- **Se mandan de a uno.** Si una falla, sigue con las demás y la lista muestra cuál no salió.
+  Reintentar **no crea otra**: vuelve a mandar el mail de la que ya se creó (y desde la
+  lista, "Mandar QR" como cualquier venta). Una vez que se mandó algo, la lista queda fija.
+- En la lista de Entregas llevan el rótulo **Invitación** y hay filtro "Origen → Invitaciones".
+- **Sin v61 corrida**, crear la primera da "Falta correr la migración v61" y corta ahí.
+- Probado: v61 en pglite (7 chequeos: dos corridas, sin v61 rechaza, sale "Invitación",
+  mismos códigos, una venta común no cambia, sigue exigiendo pago confirmado y ticketera),
+  el lector, `probar-entradas.mjs` y el modal en navegador con la base y el mail simulados
+  (375 px: lista con errores, confirmación, una que falla y el reintento sin duplicar).
+  **No probado: un mail real ni el panel logueado.**
 
 ### Pedidos repetidos: que no se confirme dos veces la misma compra (sin migración)
 

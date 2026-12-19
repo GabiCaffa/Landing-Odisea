@@ -24,7 +24,7 @@ import {
   type UserRole,
 } from "@/contexts/AuthContext";
 import { usePuede } from "@/lib/adminPermisos";
-import { esConfirmada, fetchDeliveries, type TicketDelivery } from "@/lib/deliveries";
+import { esVenta, fetchDeliveries, type TicketDelivery } from "@/lib/deliveries";
 import { fetchBirthdays, type BirthdaySignup } from "@/lib/birthdays";
 import { getCountry } from "@/lib/locations";
 import { formatPhoneDisplay } from "@/lib/validators";
@@ -269,7 +269,7 @@ const UsersAdmin = ({ irA }: { irA?: IrA | null }) => {
     let vivo = true;
     fetchDeliveries()
       // Un pedido de la web sin confirmar no es una compra (v40).
-      .then((d) => vivo && setDeliveries(d.filter(esConfirmada)))
+      .then((d) => vivo && setDeliveries(d.filter(esVenta)))
       .catch(() => {});
     fetchBirthdays()
       .then((b) => vivo && setBirthdays(b))

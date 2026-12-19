@@ -92,7 +92,7 @@ export default async function handler(req, res) {
 
   // La venta (RLS: sólo staff la ve).
   const rVenta = await supa(
-    `/rest/v1/ticket_deliveries?select=id,email,first_name,entradas_mail_at,entradas_mail_count,events(name,date,location,image_url)&id=eq.${id}`,
+    `/rest/v1/ticket_deliveries?select=id,email,first_name,origin,entradas_mail_at,entradas_mail_count,events(name,date,location,image_url)&id=eq.${id}`,
   );
   if (!rVenta.ok) {
     const msg = await mensajeDe(rVenta);
@@ -126,6 +126,7 @@ export default async function handler(req, res) {
     fecha: ev.date ?? "",
     lugar: ev.location ?? null,
     flyer: ev.image_url ?? null,
+    invitacion: venta.origin === "invitacion",
     entradas,
   });
 

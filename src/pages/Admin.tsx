@@ -77,6 +77,7 @@ import {
 } from "@/lib/validators";
 import { DEFAULT_COUNTRY_CODE } from "@/lib/locations";
 import { CountryCode } from "libphonenumber-js";
+import InvitacionesModal from "@/components/admin/InvitacionesModal";
 import CargarVentasModal, {
   type DeliveryPrefill,
   type VentaRevisada,
@@ -2562,6 +2563,15 @@ const DeliveryActions = ({
  * los borre.
  */
 const PedidoInfo = ({ d }: { d: TicketDelivery }) => {
+  if (d.origin === "invitacion") {
+    return (
+      <p>
+        <span className="rounded bg-celeste-soft px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-celeste-deep">
+          Invitación
+        </span>
+      </p>
+    );
+  }
   if (d.origin !== "web" && !d.orderCode) return null;
   const horas = Math.max(0, (Date.now() - new Date(d.createdAt).getTime()) / 3_600_000);
   const espera =
@@ -2618,6 +2628,8 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   const [editing, setEditing] = useState<TicketDelivery | null>(null);
   // Cargar ventas pegando los mensajes de WhatsApp (CargarVentasModal).
   const [pasteOpen, setPasteOpen] = useState(false);
+  // Invitaciones (v61): QR por mail sin compra.
+  const [invitarOpen, setInvitarOpen] = useState(false);
   const [prefill, setPrefill] = useState<DeliveryPrefill | null>(null);
   // La cola de ventas abrió el formulario para una de ellas: cuál, y qué pasó.
   const [revisandoIndex, setRevisandoIndex] = useState<number | null>(null);
@@ -3278,6 +3290,15 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             <ClipboardPaste className="w-4 h-4" />{" "}
             <span className="hidden sm:inline">Cargar ventas</span>
           </button>
+          {events.some((e) => e.ticketera) && (
+            <button
+              onClick={() => setInvitarOpen(true)}
+              className="btn-techno-outline whitespace-nowrap inline-flex items-center gap-2 px-4 sm:px-7"
+              title="Mandar entradas con QR por mail a gente que no compró"
+            >
+              <Ticket className="w-4 h-4" /> <span className="hidden sm:inline">Invitar</span>
+            </button>
+          )}
           <button
             onClick={exportarExcel}
             disabled={exportando}
@@ -3570,6 +3591,15 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             </div>
           </div>
         ))
+      )}
+
+      {invitarOpen && (
+        <InvitacionesModal
+          events={events}
+          existing={deliveries}
+          onClose={() => setInvitarOpen(false)}
+          onListo={() => void reload()}
+        />
       )}
 
       {pasteOpen && (
