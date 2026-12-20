@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql` → `v64_busqueda_puerta.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql` → `v64_busqueda_puerta.sql` → `v65_mis_entradas.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -3135,6 +3135,30 @@ deshacer un ingreso y "Entraron X de Y". Se asigna desde Usuarios con la cuenta 
   navegador; v64 en pglite (14: nombre sin tildes, cédula sin puntos y sólo del evento,
   teléfono 099, pedido, menos de 3 nada, tope de 15, sin email, otros roles no). **No probado
   con una cuenta puerta logueada.**
+
+### Tus entradas con QR en "Mis pedidos" (v65)
+
+Pedido del autor: el que tiene cuenta ve en la web los MISMOS QR que le llegaron por mail
+(mismo código); sin cuenta, sólo por mail.
+
+- **`mis_entradas()`** (sólo con sesión, `security definer`): las entradas de las ventas
+  propias con la regla de "Mis pedidos" (`es_pedido_propio`, v44: hechas con la sesión
+  iniciada aunque con otro mail, o con el mismo mail confirmado de la cuenta), con el pago
+  confirmado (`pending`/`sent`) y no anuladas. Incluye invitaciones y ventas cargadas a mano
+  a ese mail. Devuelve código, pedido, evento, tipo, "N de M" y si se usó; nada del comprador.
+- Aparecen cuando se emiten, o sea al mandar los QR por mail ("Mandar QR").
+- **`/pedidos`**: sección "Tus entradas" arriba, sólo de eventos que no pasaron.
+  **`/pedido/:codigo`**: los QR de ese pedido debajo de los pasos. `MisEntradasQr` agrupa
+  por evento y pedido (o "Invitación"); cada QR lleva la URL de `/entrada/<código>`, igual que
+  el del mail, y "Abrir esta entrada" lleva a su página (con "Descargar QR"). La usada dice
+  "Ya se usó (hora)" sin QR; un evento cancelado lo dice en vez de los QR.
+- Un pedido hecho **sin sesión y con otro mail** no aparece: no hay forma segura de saber que
+  es tuyo.
+- Si `mis_entradas` falla (sin v65), las páginas se ven como antes.
+- Probado: v65 en pglite (9 chequeos: mismo mail sin cuenta, con sesión y otro mail,
+  invitación, no las sin confirmar ni de otro ni anuladas, mail sin confirmar nada, sin
+  sesión no) y `MisEntradasQr` en navegador con datos de prueba (375 px). **No probado con
+  una cuenta real.**
 
 ### Ubicación del evento por mail a los que tienen entrada (v62)
 
