@@ -6,6 +6,8 @@ import { PaginaNueva } from "@/components/nueva/MarcoNuevo";
 import { formatEventDate, useAuth } from "@/contexts/AuthContext";
 import { EstadoPedido, fetchMisPedidos } from "@/lib/pedidosWeb";
 import { fmtSimple } from "@/lib/moneda";
+import MisEntradasQr from "@/components/MisEntradasQr";
+import { hoyLocal, useMisEntradas } from "@/lib/misEntradas";
 
 /**
  * "Mis pedidos" (v44): la lista, a la que lleva el botón del menú.
@@ -15,6 +17,9 @@ import { fmtSimple } from "@/lib/moneda";
  * muestra nada**: pide entrar (v44). Cada uno lleva a `/pedido/:codigo`.
  *
  * Abajo, un buscador por número, que también responde sólo con los propios.
+ *
+ * Arriba, **tus entradas con QR** de los eventos que no pasaron (v65): las
+ * mismas del mail de la ticketera.
  */
 
 const ESTADO: Record<EstadoPedido["estado"], { texto: string; clase: string }> = {
@@ -34,6 +39,9 @@ const MisPedidos = () => {
   const [pedidos, setPedidos] = useState<EstadoPedido[] | null>(null);
   const [error, setError] = useState(false);
   const [numero, setNumero] = useState("");
+  // Las de eventos que todavía no pasaron (las viejas no sirven para entrar).
+  const hoy = hoyLocal();
+  const entradas = useMisEntradas(!loading && !!currentUser).filter((e) => e.fecha >= hoy);
 
   useEffect(() => {
     // Sin sesión no se pide nada: los pedidos se ven sólo con la cuenta (v44).
@@ -68,6 +76,13 @@ const MisPedidos = () => {
           </h1>
 
           {!loading && !currentUser && <PedirIngresoPedidos />}
+
+          {currentUser && entradas.length > 0 && (
+            <div className="mb-8">
+              <h2 className="title-sport mb-3 text-2xl text-tinta">Tus entradas</h2>
+              <MisEntradasQr entradas={entradas} />
+            </div>
+          )}
 
           {currentUser && pedidos === null && !error && (
             <p className="text-sm text-muted-foreground" role="status">
