@@ -8,6 +8,8 @@ import PedirIngresoPedidos from "@/components/PedirIngresoPedidos";
 import { EstadoPedido, fetchEstadoPedido } from "@/lib/pedidosWeb";
 import { urlDeEvento } from "@/lib/rutas";
 import { fmtSimple } from "@/lib/moneda";
+import MisEntradasQr from "@/components/MisEntradasQr";
+import { useMisEntradas } from "@/lib/misEntradas";
 
 /**
  * "Mi pedido": el cliente ve en qué está su compra (v43).
@@ -46,6 +48,8 @@ const Pedido = () => {
   const numero = codigo.toUpperCase();
   const [pedido, setPedido] = useState<EstadoPedido | null>(null);
   const [estado, setEstado] = useState<"cargando" | "listo" | "no-existe" | "error">("cargando");
+  // Los QR de este pedido (v65): los mismos del mail.
+  const entradas = useMisEntradas(!loading && !!currentUser).filter((e) => e.pedido === numero);
 
   const cargar = async () => {
     setEstado("cargando");
@@ -186,7 +190,17 @@ const Pedido = () => {
               )}
 
               {!devuelto && !cancelado && (
-                <p className="rounded-2xl border border-celeste/30 bg-celeste/10 p-4 text-sm">{MENSAJES[paso]}</p>
+                <p className="rounded-2xl border border-celeste/30 bg-celeste/10 p-4 text-sm">
+                  {MENSAJES[paso]}
+                  {entradas.length > 0 && " También las tenés acá abajo."}
+                </p>
+              )}
+
+              {!devuelto && entradas.length > 0 && (
+                <div>
+                  <h2 className="title-sport mb-3 text-2xl text-tinta">Tus entradas</h2>
+                  <MisEntradasQr entradas={entradas} />
+                </div>
               )}
 
               <div className="flex flex-wrap gap-2">
