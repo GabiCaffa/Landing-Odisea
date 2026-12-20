@@ -167,6 +167,7 @@ const ROLES: Array<{ v: Filtros["rol"]; label: string }> = [
   { v: "operador", label: "Operador" },
   { v: "moderador", label: "Moderador" },
   { v: "cumples", label: "Encargado de cumples" },
+  { v: "puerta", label: "Puerta" },
   { v: "admin", label: "Admin" },
 ];
 
@@ -906,6 +907,7 @@ const UsersAdmin = ({ irA }: { irA?: IrA | null }) => {
                               <option value="operador">operador</option>
                               <option value="moderador">moderador</option>
                               <option value="cumples">cumples</option>
+                              <option value="puerta">puerta</option>
                             </select>
                           ) : (
                             <span className="text-xs uppercase tracking-wider text-muted-foreground">
@@ -1152,6 +1154,7 @@ const FichaModal = ({
               <option value="operador">operador · todo, menos cambiar roles y dar de baja</option>
               <option value="moderador">moderador · eventos y contenido, sin ventas ni plata</option>
               <option value="cumples">cumples · sólo la pestaña Cumpleaños</option>
+              <option value="puerta">puerta · sólo escanear los QR en la entrada</option>
             </select>
           </section>
         )}

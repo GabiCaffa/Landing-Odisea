@@ -114,6 +114,11 @@ export type Permiso =
    * quien compró, así que es staff (`is_staff()`), como Entregas.
    */
   | "puerta"
+  /**
+   * En la Puerta, buscar al comprador por cédula, nombre o teléfono: lee las
+   * ventas (`is_staff()`). El rol `puerta` (v63) no lo tiene: sólo escanea.
+   */
+  | "puerta:buscar"
   /** Promo de cumpleaños. */
   | "cumples";
 
@@ -138,6 +143,7 @@ const TODOS: readonly Permiso[] = [
   "caja",
   "mails",
   "puerta",
+  "puerta:buscar",
   "cumples",
 ];
 
@@ -172,6 +178,13 @@ const PERMISOS: Record<UserRole, readonly Permiso[]> = {
 
   /** Sólo la promo de cumpleaños. Sin dashboard: no ve ventas ni montos. */
   cumples: ["cumples"],
+
+  /**
+   * La gente de la entrada (v63): SÓLO la pestaña Puerta, sin buscar
+   * compradores. Escanea, valida un código a mano, deshace un ingreso y ve
+   * "entraron X de Y". La base lo enforza con `is_puerta()`.
+   */
+  puerta: ["puerta"],
 
   user: [],
 };
@@ -251,6 +264,7 @@ export const tabsDe = (role: UserRole | undefined | null): AdminTab[] =>
  */
 export const rotuloDePanel = (role: UserRole | undefined | null): string => {
   if (role === "cumples") return "Panel Cumpleaños";
+  if (role === "puerta") return "Panel Puerta";
   if (role === "operador") return "Panel Operador";
   if (role === "moderador") return "Panel Moderador";
   return "Panel Admin";
