@@ -6,6 +6,10 @@ import { usePuede } from "@/lib/adminPermisos";
 import {
   codigoDeQr,
   deshacerIngreso,
+  FALTA_V66,
+  historialPuerta,
+  type MovimientoPuerta,
+  type OrigenLectura,
   buscarEntradasPuerta,
   entradasDelEvento,
   horaUy,
@@ -35,9 +39,15 @@ import { hoyUruguay } from "../../../api/_campana.js";
  *   #pedido (`puertaBuscar.ts`) y se deja pasar desde la lista. Cada entrada
  *   pasa una sola vez, sea por QR o desde acá. El campo también acepta el link
  *   o el código de la entrada, como antes.
+ * - **Historial guardado (v66)**: cada lectura y cada "Deshacer" de cualquier
+ *   celular queda en la base, con quién lo hizo. Se ve abajo, con buscador, y
+ *   no se pierde al recargar. Sin v66, queda el de la sesión como antes.
  */
 
 const MOSTRAR_MS = 2600;
+const HIST_TANDA = 50;
+
+const ORIGEN: Record<OrigenLectura, string> = { qr: "QR", codigo: "código", lista: "lista" };
 const MISMO_CODIGO_MS = 5000;
 
 const ESTILO: Record<ResultadoPuerta, { fondo: string; titulo: string }> = {
@@ -110,6 +120,15 @@ const PuertaAdmin = () => {
   const [cargandoEntradas, setCargandoEntradas] = useState(false);
   const [errorEntradas, setErrorEntradas] = useState<string | null>(null);
   const [pasando, setPasando] = useState<string | null>(null);
+  // Historial guardado (v66). null = todavía no llegó; sinV66 = se usa el de la sesión.
+  const [movs, setMovs] = useState<MovimientoPuerta[] | null>(null);
+  const [sinV66, setSinV66] = useState(false);
+  const [buscaHist, setBuscaHist] = useState("");
+  const [limiteHist, setLimiteHist] = useState(HIST_TANDA);
+  const buscaHistRef = useRef(buscaHist);
+  buscaHistRef.current = buscaHist;
+  const limiteHistRef = useRef(limiteHist);
+  limiteHistRef.current = limiteHist;
 
   const video = useRef<HTMLVideoElement>(null);
   const escaner = useRef<Escaner | null>(null);
@@ -149,18 +168,35 @@ const PuertaAdmin = () => {
     }
   }, []);
 
+  const recargarHistorial = useCallback(async () => {
+    const id = eventoRef.current;
+    if (!id) return;
+    const texto = buscaHistRef.current.trim();
+    try {
+      const lista = await historialPuerta(id, texto, limiteHistRef.current);
+      if (eventoRef.current === id && buscaHistRef.current.trim() === texto) {
+        setMovs(lista);
+        setSinV66(false);
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message === FALTA_V66) setSinV66(true);
+    }
+  }, []);
+
   const refrescar = useCallback(() => {
     if (!eventoRef.current) return;
+    void recargarHistorial();
     resumenPuerta(eventoRef.current)
       .then(setResumen)
       .catch(() => setResumen(null));
     // Otros celulares van marcando entradas: la lista de la búsqueda se pone al día.
     if (entradasCargadas.current) void recargarEntradas();
-  }, [recargarEntradas]);
+  }, [recargarEntradas, recargarHistorial]);
 
   // El contador: al cambiar de evento y cada 20 s (hay otros celulares escaneando).
   useEffect(() => {
     setResumen(null);
+    setMovs(null);
     setEntradas(null);
     setErrorEntradas(null);
     entradasCargadas.current = false;
@@ -170,7 +206,7 @@ const PuertaAdmin = () => {
   }, [eventoId, refrescar]);
 
   const procesar = useCallback(
-    async (texto: string) => {
+    async (texto: string, origen: OrigenLectura = "qr") => {
       if (ocupado.current) return;
       const codigo = codigoDeQr(texto);
       const ahora = Date.now();
@@ -180,13 +216,14 @@ const PuertaAdmin = () => {
       ocupado.current = true;
       try {
         const v: Validacion = codigo
-          ? await validarEntrada(codigo, eventoRef.current || null)
+          ? await validarEntrada(codigo, eventoRef.current || null, origen)
           : { resultado: "no_existe", evento: null, fecha: null, titular: null, tipo: null, numero: null, de: null, usadaAt: null };
         const lectura: Lectura = { ...v, codigo: codigo ?? "", hora: new Date().toISOString() };
         setActual(lectura);
         setHistorial((h) => [lectura, ...h].slice(0, 15));
         navigator.vibrate?.(v.resultado === "valida" ? 120 : [250, 120, 250]);
-        if (v.resultado === "valida") refrescar();
+        // Siempre: el contador si entró, y el historial con cualquier resultado.
+        refrescar();
       } catch (e) {
         toast.error(e instanceof Error ? e.message : String(e));
       } finally {
@@ -259,6 +296,11 @@ const PuertaAdmin = () => {
 
   // La puerta: cada vez que cambia lo escrito, se busca en la base (con una pausa
   // corta, para no consultar con cada letra).
+  // Buscar en el historial o pedir más: se vuelve a pedir a la base.
+  useEffect(() => {
+    const t = setTimeout(() => void recargarHistorial(), 300);
+    return () => clearTimeout(t);
+  }, [buscaHist, limiteHist, recargarHistorial]);
   useEffect(() => {
     if (puedeBuscar) return;
     const t = setTimeout(() => void recargarEntradas(), 300);
@@ -270,7 +312,7 @@ const PuertaAdmin = () => {
   const validarPegado = async () => {
     if (!codigoPegado) return;
     ultimo.current = null;
-    await procesar(busqueda);
+    await procesar(busqueda, "codigo");
     setBusqueda("");
   };
 
@@ -291,7 +333,7 @@ const PuertaAdmin = () => {
     const otras: string[] = [];
     try {
       for (const codigo of codigos) {
-        const v = await validarEntrada(codigo, eventoRef.current || null);
+        const v = await validarEntrada(codigo, eventoRef.current || null, "lista");
         const lectura: Lectura = { ...v, codigo, hora: new Date().toISOString() };
         setHistorial((h) => [lectura, ...h].slice(0, 15));
         if (v.resultado === "valida") entraron++;
@@ -523,36 +565,158 @@ const PuertaAdmin = () => {
         )}
       </section>
 
-      {historial.length > 0 && (
-        <section>
-          <h3 className="mb-1 text-xs font-bold uppercase tracking-wider">Últimas lecturas</h3>
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {historial.map((l, i) => (
-              <li key={`${l.hora}-${i}`} className="flex items-center gap-3 px-3 py-2 text-sm">
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${ESTILO[l.resultado].fondo}`} aria-hidden="true" />
-                <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{horaUy(l.hora)}</span>
-                <span className="min-w-0 flex-1 truncate">
-                  <b>{ESTILO[l.resultado].titulo}</b>
-                  {l.titular ? ` · ${l.titular}` : ""}
-                  {l.numero ? ` · ${l.numero}/${l.de}` : ""}
-                </span>
-                {l.resultado === "valida" && l.codigo && (
-                  <button
-                    type="button"
-                    onClick={() => void deshacer(l)}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border px-2.5 text-xs font-semibold hover:bg-secondary"
-                    title="Se escaneó pero no entró: vuelve a quedar sin usar"
-                  >
-                    <Undo2 className="h-3.5 w-3.5" /> Deshacer
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {sinV66 ? (
+        historial.length > 0 && (
+          <section>
+            <h3 className="mb-1 text-xs font-bold uppercase tracking-wider">Últimas lecturas</h3>
+            <p className="mb-1 text-xs text-muted-foreground">Sólo las de este celular. {FALTA_V66}</p>
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {historial.map((l, i) => (
+                <li key={`${l.hora}-${i}`} className="flex items-center gap-3 px-3 py-2 text-sm">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${ESTILO[l.resultado].fondo}`} aria-hidden="true" />
+                  <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{horaUy(l.hora)}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    <b>{ESTILO[l.resultado].titulo}</b>
+                    {l.titular ? ` · ${l.titular}` : ""}
+                    {l.numero ? ` · ${l.numero}/${l.de}` : ""}
+                  </span>
+                  {l.resultado === "valida" && l.codigo && (
+                    <button
+                      type="button"
+                      onClick={() => void deshacer(l)}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border px-2.5 text-xs font-semibold hover:bg-secondary"
+                      title="Se escaneó pero no entró: vuelve a quedar sin usar"
+                    >
+                      <Undo2 className="h-3.5 w-3.5" /> Deshacer
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      ) : (
+        <HistorialPuerta
+          movs={movs}
+          busca={buscaHist}
+          onBusca={(t) => {
+            setBuscaHist(t);
+            setLimiteHist(HIST_TANDA);
+          }}
+          hayMas={!!movs && movs.length >= limiteHist && limiteHist < 500}
+          onMas={() => setLimiteHist((n) => Math.min(n + HIST_TANDA, 500))}
+          onDeshacer={(codigo) => void deshacerDeLista(codigo)}
+        />
       )}
     </div>
   );
 };
 
 export default PuertaAdmin;
+
+const ESTILO_MOV: Record<MovimientoPuerta["resultado"], { fondo: string; titulo: string }> = {
+  ...ESTILO,
+  deshecho: { fondo: "bg-slate-400", titulo: "DESHECHO" },
+};
+
+/**
+ * El historial guardado de la puerta (v66): todos los movimientos de todos los
+ * celulares, el más nuevo arriba, con buscador. "Deshacer" sólo en la última
+ * vez que entró cada entrada, si después no se deshizo.
+ */
+export function HistorialPuerta({
+  movs,
+  busca,
+  onBusca,
+  hayMas,
+  onMas,
+  onDeshacer,
+}: {
+  movs: MovimientoPuerta[] | null;
+  busca: string;
+  onBusca: (t: string) => void;
+  hayMas: boolean;
+  onMas: () => void;
+  onDeshacer: (codigo: string) => void;
+}) {
+  // La entrada más reciente de cada código, si después no se deshizo (la lista
+  // viene del más nuevo al más viejo; un "ya usada" posterior no la cambia).
+  const ultimoDe = new Set<number>();
+  const cerrados = new Set<string>();
+  for (const m of movs ?? []) {
+    if (!m.codigo || cerrados.has(m.codigo)) continue;
+    if (m.resultado === "deshecho") cerrados.add(m.codigo);
+    else if (m.resultado === "valida") {
+      ultimoDe.add(m.id);
+      cerrados.add(m.codigo);
+    }
+  }
+
+  return (
+    <section>
+      <h3 className="mb-2 text-xs font-bold uppercase tracking-wider">Historial de la puerta</h3>
+      <div className="relative mb-2">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <input
+          type="search"
+          value={busca}
+          onChange={(e) => onBusca(e.target.value)}
+          placeholder="Buscar por nombre, quién la pasó o código"
+          aria-label="Buscar en el historial"
+          className="input-techno w-full pl-9"
+        />
+      </div>
+      {movs === null ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          Cargando el historial…
+        </p>
+      ) : movs.length === 0 ? (
+        <p className="rounded-lg border border-border p-3 text-sm text-muted-foreground">
+          {busca.trim() ? "No hay movimientos que coincidan." : "Todavía no hubo movimientos en esta puerta."}
+        </p>
+      ) : (
+        <>
+          <ul className="divide-y divide-border rounded-lg border border-border">
+            {movs.map((m) => {
+              const est = ESTILO_MOV[m.resultado] ?? ESTILO_MOV.no_existe;
+              return (
+                <li key={m.id} className="flex items-start gap-3 px-3 py-2 text-sm">
+                  <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${est.fondo}`} aria-hidden="true" />
+                  <span className="w-12 shrink-0 pt-0.5 tabular-nums text-muted-foreground">{horaUy(m.creado)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">
+                      <b>{est.titulo}</b>
+                      {m.titular ? ` · ${m.titular}` : ""}
+                      {m.numero ? ` · ${m.numero}/${m.de}` : ""}
+                      {m.tipo ? ` · ${m.tipo}` : ""}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {m.resultado === "otro_evento" && m.eventoEntrada ? `Es de ${m.eventoEntrada} · ` : ""}
+                      {m.accion === "deshacer" ? "Deshecho" : `Por ${ORIGEN[m.origen] ?? m.origen}`}
+                      {m.porNombre ? ` · ${m.porNombre}` : ""}
+                    </span>
+                  </span>
+                  {m.resultado === "valida" && m.codigo && ultimoDe.has(m.id) && (
+                    <button
+                      type="button"
+                      onClick={() => onDeshacer(m.codigo as string)}
+                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border border-border px-2.5 text-xs font-semibold hover:bg-secondary"
+                      title="Se escaneó pero no entró: vuelve a quedar sin usar"
+                    >
+                      <Undo2 className="h-3.5 w-3.5" /> Deshacer
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {hayMas && (
+            <button type="button" onClick={onMas} className="btn-techno-outline mt-2 w-full">
+              Ver más
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
