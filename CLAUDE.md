@@ -3119,9 +3119,14 @@ quien ya tiene entrada.
   admin, operador y moderador (`is_manager()`); MANDARLA necesita los mails de los
   compradores, o sea `is_staff()`. Un CHECK exige que el link empiece con `https://`.
 - **Se manda desde Ventas → "Ubicación"** (aparece con un evento elegido; `UbicacionModal`):
-  la ubicación, cuántos tienen entrada / ya la recibieron / faltan, la vista previa del mail
-  (el mismo `api/_ubicacion.js` que usa el servidor), **"Mandarme una prueba"**, **"Mandar a
-  N"** (los que faltan) y **"Reenviar a todos"** (si cambió la ubicación).
+  la ubicación, **"Mandarme una prueba"**, la vista previa del mail (plegada; el mismo
+  `api/_ubicacion.js` que usa el servidor) y **la lista de personas con casillas**, en tres
+  grupos: **Faltan** (tienen entrada y nunca la recibieron; vienen tildados), **Ya la
+  recibieron** (con "Recibió hace X"; se tildan sólo para reenviar) y **Por confirmar** (sin
+  casilla: al confirmar el pago pasan a Faltan). Buscador con más de 5, "Todos / Ninguno" sobre
+  lo visible, y "Mandar a N" manda sólo a los tildados (avisa cuántos ya la tenían). El
+  servidor recibe los mails tildados (`emails` + `desde`) y vuelve a filtrar contra la base: un
+  tildado sin entrada no recibe nada.
 - **A quién**: ventas `pending`/`sent` del evento (pagos confirmados e invitaciones de v61),
   un mail por email sin mayúsculas. Los por confirmar y los carritos no: se suman al
   confirmar el pago y les llega con el mismo botón (sólo a los que faltan). Una persona "ya la
@@ -3138,7 +3143,7 @@ quien ya tiene entrada.
   importarlas: ése importa `qrcode`, que entraría al chunk del panel por la vista previa.
 - Probado: v62 en pglite (12 chequeos: dos corridas, moderador carga, usuario común y anon no
   ven ni cambian, link no https rechazado, moderador no marca envíos, cuenta, borrar el evento
-  borra la ubicación), `scripts/probar-ubicacion.mjs` (30: armado, a quién, prueba, tandas
+  borra la ubicación), `scripts/probar-ubicacion.mjs` (35: armado, a quién, tildados, prueba, tandas
   de 100, no repite, reenviar, Resend caído no marca, sin v62) y en navegador el modal y los
   campos con la base y `/api` simulados (375 px). **No probado: un mail real ni el panel
   logueado.**

@@ -12,6 +12,8 @@ import { armarMailUbicacion, destinatariosUbicacion } from "./_ubicacion.js";
  *   { eventId }                          a los que todavía no la recibieron
  *   { eventId, reenviar: true, desde }   a todos los que no la recibieron desde `desde`
  *                                        (ISO: la hora en que se tocó "Reenviar")
+ *   { eventId, emails, desde }           sólo a esos (los tildados en el panel), también
+ *                                        si ya la habían recibido antes de `desde`
  *
  *   → { enviados, pendientes, restantes: boolean, error? }
  *
@@ -84,7 +86,12 @@ export default async function handler(req, res) {
   }
   const eventId = String(cuerpo.eventId ?? "");
   if (!ES_UUID.test(eventId)) return responder(res, 400, { error: "Falta el evento." });
-  const reenviar = cuerpo.reenviar === true;
+  // Los tildados en el panel: se le manda sólo a esos (y entre ellos, sólo a los que tienen entrada).
+  const elegidos = Array.isArray(cuerpo.emails)
+    ? new Set(cuerpo.emails.map((e) => String(e ?? "").trim().toLowerCase()).filter(Boolean))
+    : null;
+  if (elegidos && (elegidos.size === 0 || elegidos.size > 5000)) return responder(res, 400, { error: "No hay a quién mandar." });
+  const reenviar = cuerpo.reenviar === true || !!elegidos;
   const desde = reenviar ? String(cuerpo.desde ?? "") : null;
   if (reenviar && !Number.isFinite(Date.parse(desde))) return responder(res, 400, { error: "Falta desde cuándo reenviar." });
 
@@ -178,7 +185,9 @@ export default async function handler(req, res) {
   for (;;) {
     let pendientes;
     try {
-      pendientes = destinatariosUbicacion(await leerVentas(), { desde }).filter((d) => !d.recibida);
+      pendientes = destinatariosUbicacion(await leerVentas(), { desde }).filter(
+        (d) => !d.recibida && (!elegidos || elegidos.has(d.email)),
+      );
     } catch (e) {
       return responder(res, 502, { enviados, restantes: true, error: e.message });
     }
