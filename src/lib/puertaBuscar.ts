@@ -82,9 +82,19 @@ function coincide(e: EntradaPuerta, texto: string): boolean {
  */
 export function buscarCompras(entradas: EntradaPuerta[], texto: string, tope = 20): CompraPuerta[] {
   if (texto.trim().length === 0) return [];
+  return agruparCompras(
+    entradas.filter((e) => coincide(e, texto)),
+    tope,
+  );
+}
+
+/**
+ * Junta las entradas por compra, sin filtrar. Lo usa el rol `puerta` (v64), que
+ * recibe de la base las entradas ya buscadas (`buscar_entradas_puerta`).
+ */
+export function agruparCompras(entradas: EntradaPuerta[], tope = 20): CompraPuerta[] {
   const porVenta = new Map<string, CompraPuerta>();
   for (const e of entradas) {
-    if (!coincide(e, texto)) continue;
     let c = porVenta.get(e.deliveryId);
     if (!c) {
       c = {
