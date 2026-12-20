@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql` → `v64_busqueda_puerta.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -3119,14 +3119,22 @@ deshacer un ingreso y "Entraron X de Y". Se asigna desde Usuarios con la cuenta 
   pasan a pedir `is_puerta()`; el resto de la ticketera sigue en `is_staff()`.
 - Ve lo que ya devolvía `validar_entrada`: evento, tipo, "N de M" y el nombre del titular.
   No ve email, teléfono ni documento.
-- **Sin "Buscá al comprador"** (cédula, nombre, teléfono): esa búsqueda baja las entradas y
-  las ventas del evento, que siguen siendo de staff. Permiso nuevo `puerta:buscar` (admin y
-  operador); sin él, el campo sólo valida links o códigos y, si se escribe otra cosa, dice que
-  llame a alguien del staff.
+- **"Buscá al comprador", limitado (v64).** Admin y operador (`puerta:buscar`) bajan todas
+  las entradas del evento y buscan en memoria, como siempre. El rol `puerta` busca en la
+  base con `buscar_entradas_puerta(evento, texto)` (`security definer`, `is_puerta()`): por
+  nombre (palabras en cualquier orden, sin tildes), cédula, teléfono ("099…") o #pedido, con
+  al menos 3 caracteres y **hasta 15 compras de ese evento** (no sirve para listar a todos).
+  Devuelve las entradas con nombre, cédula (para mirarla contra la que muestran) y sólo los
+  últimos 3 números del teléfono ("Tel. ··· 456"); nunca el email. La pantalla es la misma:
+  `agruparCompras` (en `puertaBuscar.ts`) arma las compras con lo que vuelve, y se busca
+  300 ms después de la última tecla. Las reglas de búsqueda son las de `puertaBuscar.ts`
+  pasadas a SQL: si se cambia una, cambiar la otra.
 - Probado: v63 en pglite (14 chequeos: dos corridas, rol aceptado y uno inventado rechazado,
   puerta valida / ya usada / resumen / deshacer, no lee `entradas` ni `ticket_deliveries`,
   no es staff, user, moderador y anon no validan, el operador sigue) y los permisos en el
-  navegador. **No probado con una cuenta puerta logueada.**
+  navegador; v64 en pglite (14: nombre sin tildes, cédula sin puntos y sólo del evento,
+  teléfono 099, pedido, menos de 3 nada, tope de 15, sin email, otros roles no). **No probado
+  con una cuenta puerta logueada.**
 
 ### Ubicación del evento por mail a los que tienen entrada (v62)
 
