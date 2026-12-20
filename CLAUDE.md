@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql` → `v64_busqueda_puerta.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql` → `v64_busqueda_puerta.sql` → `v66_historial_puerta.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -3135,6 +3135,33 @@ deshacer un ingreso y "Entraron X de Y". Se asigna desde Usuarios con la cuenta 
   navegador; v64 en pglite (14: nombre sin tildes, cédula sin puntos y sólo del evento,
   teléfono 099, pedido, menos de 3 nada, tope de 15, sin email, otros roles no). **No probado
   con una cuenta puerta logueada.**
+
+### Historial de la puerta guardado, con buscador (v66)
+
+Pedido del autor: el historial de lecturas de la Puerta tiene que quedar fijo, con buscador,
+y con todos los movimientos. Antes eran las 15 "últimas lecturas" de cada celular, que se
+perdían al recargar.
+
+- **Tabla `puerta_movimientos`**: cada lectura (resultado: entra, ya usada, anulada, otro
+  evento, cancelado, no existe) y cada "Deshacer", con el titular, "N de M", el tipo, **de
+  dónde vino** (`origen`: QR, código pegado o "Dejar pasar" desde la lista), **quién lo hizo**
+  (`por`, `por_nombre`) y la hora. La escriben `validar_entrada` y `deshacer_ingreso`
+  (recreadas de v63 con el insert); **nadie escribe ni borra la tabla directo**. Lectura
+  `is_puerta()`.
+- `validar_entrada` suma `p_origen` (opcional). El front lo manda y, si la base todavía no
+  tiene v66, reintenta sin él: escanear nunca se rompe por la migración.
+- **`historial_puerta(evento, texto, límite)`** (`is_puerta()`): el más nuevo primero, buscando
+  por titular, quién lo hizo (sin tildes, palabras en cualquier orden) o el principio del código.
+  Hasta 500.
+- **Panel → Puerta**: "Historial de la puerta" abajo, de **todos los celulares**, con buscador
+  (300 ms), "Ver más" de a 50 y refresco con el contador (cada 20 s) y después de cada lectura.
+  "Deshacer" sólo en la última vez que entró cada entrada, si después no se deshizo. Un
+  movimiento de otro evento dice de cuál es. Sin v66, queda la lista de la sesión con el aviso.
+- Probado: v66 en pglite (17 chequeos: dos corridas, sigue andando con dos parámetros, cada
+  resultado y el deshacer quedan con origen y quién, búsquedas por titular sin tildes / quién /
+  código, límite, nadie escribe ni borra directo, usuario común y anon no) y el historial en
+  navegador con datos de prueba (375 px, Deshacer en la fila correcta). **No probado con el
+  panel logueado.**
 
 ### Ubicación del evento por mail a los que tienen entrada (v62)
 

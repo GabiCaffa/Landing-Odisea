@@ -73,8 +73,23 @@ export function codigoDeQr(texto: string): string | null {
 }
 
 /** Valida y marca como usada (una sola vez). `eventoId` = el evento de esta puerta. */
-export async function validarEntrada(codigo: string, eventoId: string | null): Promise<Validacion> {
-  const { data, error } = await supabase.rpc("validar_entrada", { p_codigo: codigo, p_evento: eventoId });
+/** De dónde vino la lectura, para el historial (v66). */
+export type OrigenLectura = "qr" | "codigo" | "lista";
+
+export async function validarEntrada(
+  codigo: string,
+  eventoId: string | null,
+  origen: OrigenLectura = "qr",
+): Promise<Validacion> {
+  let { data, error } = await supabase.rpc("validar_entrada", {
+    p_codigo: codigo,
+    p_evento: eventoId,
+    p_origen: origen,
+  });
+  // Sin v66 la función no tiene el tercer parámetro: se valida igual, sin anotarlo.
+  if (error && /p_origen|Could not find the function/i.test(error.message)) {
+    ({ data, error } = await supabase.rpc("validar_entrada", { p_codigo: codigo, p_evento: eventoId }));
+  }
   if (error) throw new Error(faltaV58(error.message));
   const f = (Array.isArray(data) ? data[0] : data) ?? {};
   return {
@@ -260,4 +275,66 @@ export async function mandarEntradasConAviso(deliveryId: string, email: string, 
     );
     return false;
   }
+}
+
+/** Un movimiento de la puerta (v66): una lectura o un "Deshacer". */
+export interface MovimientoPuerta {
+  id: number;
+  creado: string;
+  accion: "lectura" | "deshacer";
+  origen: OrigenLectura;
+  resultado: ResultadoPuerta | "deshecho";
+  codigo: string | null;
+  eventoEntrada: string | null;
+  titular: string | null;
+  tipo: string | null;
+  numero: number | null;
+  de: number | null;
+  porNombre: string | null;
+}
+
+/** Sin la migración v66 el historial no existe: la pantalla usa el de la sesión. */
+export const FALTA_V66 = "Falta correr la migración v66 en Supabase.";
+
+/**
+ * El historial guardado de la puerta de un evento, el más nuevo primero. Busca
+ * por titular, quién lo hizo o el código. Lo ven admin, operador y puerta.
+ */
+export async function historialPuerta(eventoId: string, texto = "", limite = 50): Promise<MovimientoPuerta[]> {
+  const { data, error } = await supabase.rpc("historial_puerta", {
+    p_evento: eventoId,
+    p_texto: texto,
+    p_limite: limite,
+  });
+  if (error) {
+    throw new Error(/historial_puerta|schema cache|does not exist|Could not find/i.test(error.message) ? FALTA_V66 : error.message);
+  }
+  type Fila = {
+    id: number;
+    creado: string;
+    accion: MovimientoPuerta["accion"];
+    origen: OrigenLectura;
+    resultado: MovimientoPuerta["resultado"];
+    codigo: string | null;
+    evento_entrada: string | null;
+    titular: string | null;
+    tipo: string | null;
+    numero: number | null;
+    de: number | null;
+    por_nombre: string | null;
+  };
+  return ((data ?? []) as Fila[]).map((f) => ({
+    id: Number(f.id),
+    creado: f.creado,
+    accion: f.accion,
+    origen: f.origen,
+    resultado: f.resultado,
+    codigo: f.codigo,
+    eventoEntrada: f.evento_entrada,
+    titular: f.titular,
+    tipo: f.tipo,
+    numero: f.numero,
+    de: f.de,
+    porNombre: f.por_nombre,
+  }));
 }
