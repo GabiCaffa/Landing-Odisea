@@ -79,6 +79,8 @@ export async function pedirEnvioUbicacion(body: {
   eventId: string;
   prueba?: boolean;
   reenviar?: boolean;
+  /** Sólo a estos (los tildados). */
+  emails?: string[];
   desde?: string;
 }): Promise<ResultadoEnvio> {
   const { data } = await supabase.auth.getSession();

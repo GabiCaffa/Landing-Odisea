@@ -119,6 +119,19 @@ ok(x.cuerpo.enviados === 3 && st.mails.length === 6, "reenviar: a todos otra vez
 x = await llamar({ eventId: EV, reenviar: true, desde: new Date(Date.now() - 60_000).toISOString() });
 ok(x.cuerpo.enviados === 0, "reenviar con el mismo `desde`: no repite lo ya reenviado");
 
+st = simular({ filas: [...filasDe(4), { id: "w", email: "w@b.com", status: "por_confirmar" }] });
+const d0 = new Date(Date.now() - 1000).toISOString();
+x = await llamar({ eventId: EV, emails: ["P1@b.com", "p3@b.com", "w@b.com", "nadie@b.com"], desde: d0 });
+ok(x.cuerpo.enviados === 2 && st.mails.map((mm) => mm.to[0]).sort().join() === "p1@b.com,p3@b.com", "sólo a los tildados con entrada (no al por confirmar ni a desconocidos)");
+x = await llamar({ eventId: EV, emails: ["p1@b.com"], desde: d0 });
+ok(x.cuerpo.enviados === 0, "tildados con el mismo `desde`: no repite");
+x = await llamar({ eventId: EV, emails: ["p1@b.com"], desde: new Date(Date.now() + 1000).toISOString() });
+ok(x.cuerpo.enviados === 1 && st.mails.length === 3, "tildar a uno que ya la recibió: se la reenvía");
+x = await llamar({ eventId: EV, emails: [] });
+ok(x.status === 400, "lista vacía: 400");
+x = await llamar({ eventId: EV, emails: ["p1@b.com"] });
+ok(x.status === 400, "tildados sin `desde`: 400");
+
 st = simular({ filas: filasDe(250) });
 x = await llamar({ eventId: EV });
 ok(x.cuerpo.enviados === 250 && st.mails.length === 250 && new Set(st.mails.map((mm) => mm.to[0])).size === 250, "250 en tandas de 100, sin repetir");
