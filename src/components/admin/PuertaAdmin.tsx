@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Camera, CameraOff, Search, Undo2, UserCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePuede } from "@/lib/adminPermisos";
 import {
   codigoDeQr,
   deshacerIngreso,
@@ -74,6 +75,11 @@ type Escaner = { start: () => Promise<void>; stop: () => void; destroy: () => vo
 
 const PuertaAdmin = () => {
   const { events } = useAuth();
+  /**
+   * Buscar al comprador (cédula, nombre, teléfono) lee las ventas: es de staff.
+   * El rol `puerta` (v63) sólo escanea y valida códigos.
+   */
+  const puedeBuscar = usePuede("puerta:buscar");
 
   // Los eventos con ticketera, el de hoy (o el próximo) primero.
   const conTicketera = useMemo(() => {
@@ -226,7 +232,9 @@ const PuertaAdmin = () => {
         /permission|denied|notallowed/i.test(msg)
           ? "El navegador no dejó usar la cámara. Tocá el candado de la barra de direcciones y permití la cámara."
           : /not found|no camera|notfound/i.test(msg)
-            ? "No se encontró ninguna cámara en este dispositivo. Buscá al comprador abajo, por cédula o nombre."
+            ? puedeBuscar
+              ? "No se encontró ninguna cámara en este dispositivo. Buscá al comprador abajo, por cédula o nombre."
+              : "No se encontró ninguna cámara en este dispositivo. Pegá abajo el link o el código de la entrada."
             : `No se pudo abrir la cámara: ${msg}`,
       );
     }
@@ -235,8 +243,8 @@ const PuertaAdmin = () => {
   // Empezó a buscar: se bajan las entradas del evento (una vez; después se
   // ponen al día con el contador).
   useEffect(() => {
-    if (busqueda.trim() && !entradasCargadas.current && !cargandoEntradas) void recargarEntradas();
-  }, [busqueda, cargandoEntradas, recargarEntradas, eventoId]);
+    if (puedeBuscar && busqueda.trim() && !entradasCargadas.current && !cargandoEntradas) void recargarEntradas();
+  }, [puedeBuscar, busqueda, cargandoEntradas, recargarEntradas, eventoId]);
 
   // Si pegaron el link o el código de una entrada, se valida como si se escaneara.
   const codigoPegado = codigoDeQr(busqueda);
@@ -382,21 +390,33 @@ const PuertaAdmin = () => {
       )}
 
       <section className="space-y-2">
-        <h3 className="text-xs font-bold uppercase tracking-wider">¿No lee el QR? Buscá al comprador</h3>
+        <h3 className="text-xs font-bold uppercase tracking-wider">
+          {puedeBuscar ? "¿No lee el QR? Buscá al comprador" : "¿No lee el QR? Pegá el link o el código"}
+        </h3>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && codigoPegado && void validarPegado()}
-            placeholder="Cédula, nombre, teléfono o #pedido"
+            placeholder={puedeBuscar ? "Cédula, nombre, teléfono o #pedido" : "Link o código de la entrada"}
             className="input-techno w-full pl-9"
-            aria-label="Buscar al comprador: cédula, nombre, teléfono o número de pedido"
+            aria-label={
+              puedeBuscar
+                ? "Buscar al comprador: cédula, nombre, teléfono o número de pedido"
+                : "Link o código de la entrada"
+            }
             autoComplete="off"
             spellCheck={false}
           />
         </div>
-        {busqueda.trim() && !codigoPegado && (
+        {!puedeBuscar && busqueda.trim() && !codigoPegado && (
+          <p className="text-xs text-muted-foreground">
+            Eso no es un código de entrada. Es el link que dice "Abrir esta entrada" en el mail (o las 32 letras y
+            números del final). Para buscar por cédula o nombre, llamá a alguien del staff.
+          </p>
+        )}
+        {puedeBuscar && busqueda.trim() && !codigoPegado && (
           <p className="text-xs text-muted-foreground">
             Pedí la cédula y mirala: es la de <b>quien compró</b>. Con ella entra su grupo, hasta las entradas que
             tenga sin usar.
@@ -409,7 +429,7 @@ const PuertaAdmin = () => {
           </button>
         )}
 
-        {busqueda.trim() && !codigoPegado && (
+        {puedeBuscar && busqueda.trim() && !codigoPegado && (
           <div className="space-y-2">
             {cargandoEntradas && !entradas && <p className="text-sm text-muted-foreground">Buscando…</p>}
             {errorEntradas && !entradas && (

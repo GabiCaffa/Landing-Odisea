@@ -12,7 +12,7 @@ import {
 
 export type { EventTicket };
 
-export type UserRole = "admin" | "operador" | "moderador" | "cumples" | "user";
+export type UserRole = "admin" | "operador" | "moderador" | "cumples" | "puerta" | "user";
 
 /**
  * Staff = puede entrar al panel. Qué ve adentro lo decide `adminPermisos.ts`,
@@ -22,6 +22,7 @@ export type UserRole = "admin" | "operador" | "moderador" | "cumples" | "user";
  *   operador   → todo menos cambiar roles y dar de baja usuarios   (v52)
  *   moderador  → el contenido del sitio, sin nada de plata         (v52)
  *   cumples    → SÓLO Cumpleaños                                   (v20)
+ *   puerta     → SÓLO la Puerta: escanear los QR                   (v63)
  *
  * Esto es sólo el guard de la ruta. La separación de verdad está en la base:
  * `is_staff()` protege la plata (ventas, historia, caja) y NO incluye al
@@ -29,7 +30,11 @@ export type UserRole = "admin" | "operador" | "moderador" | "cumples" | "user";
  * con una consulta a Supabase para saltearlo.
  */
 export const isStaffRole = (role?: UserRole | null) =>
-  role === "admin" || role === "operador" || role === "moderador" || role === "cumples";
+  role === "admin" ||
+  role === "operador" ||
+  role === "moderador" ||
+  role === "cumples" ||
+  role === "puerta";
 
 /** Única cuenta autorizada como admin. Inmutable: enforzado también en la DB. */
 export const OFFICIAL_ADMIN_EMAIL = "lisoftuy@gmail.com";

@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -3105,6 +3105,28 @@ sponsors). Botón **"Invitar"** en Entregas (aparece si algún evento tiene Tick
   el lector, `probar-entradas.mjs` y el modal en navegador con la base y el mail simulados
   (375 px: lista con errores, confirmación, una que falla y el reintento sin duplicar).
   **No probado: un mail real ni el panel logueado.**
+
+### Rol `puerta`: sólo escanear los QR (v63)
+
+Para la gente de la entrada de una fiesta con ticketera. Entra al panel ("Panel Puerta") y
+ve **únicamente la pestaña Puerta**: escanear, pegar el link o el código de una entrada,
+deshacer un ingreso y "Entraron X de Y". Se asigna desde Usuarios con la cuenta admin.
+
+    is_puerta()  → admin, operador, puerta   (v63)
+
+- **No es `is_staff()`**, que abre las ventas, la plata y los datos de los compradores.
+  `validar_entrada`, `deshacer_ingreso` y `resumen_puerta` (v59, `security definer`)
+  pasan a pedir `is_puerta()`; el resto de la ticketera sigue en `is_staff()`.
+- Ve lo que ya devolvía `validar_entrada`: evento, tipo, "N de M" y el nombre del titular.
+  No ve email, teléfono ni documento.
+- **Sin "Buscá al comprador"** (cédula, nombre, teléfono): esa búsqueda baja las entradas y
+  las ventas del evento, que siguen siendo de staff. Permiso nuevo `puerta:buscar` (admin y
+  operador); sin él, el campo sólo valida links o códigos y, si se escribe otra cosa, dice que
+  llame a alguien del staff.
+- Probado: v63 en pglite (14 chequeos: dos corridas, rol aceptado y uno inventado rechazado,
+  puerta valida / ya usada / resumen / deshacer, no lee `entradas` ni `ticket_deliveries`,
+  no es staff, user, moderador y anon no validan, el operador sigue) y los permisos en el
+  navegador. **No probado con una cuenta puerta logueada.**
 
 ### Ubicación del evento por mail a los que tienen entrada (v62)
 
