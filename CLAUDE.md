@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -3105,6 +3105,43 @@ sponsors). Botón **"Invitar"** en Entregas (aparece si algún evento tiene Tick
   el lector, `probar-entradas.mjs` y el modal en navegador con la base y el mail simulados
   (375 px: lista con errores, confirmación, una que falla y el reintento sin duplicar).
   **No probado: un mail real ni el panel logueado.**
+
+### Ubicación del evento por mail a los que tienen entrada (v62)
+
+Pedido del autor para **Nacho fest**: el lugar exacto no se publica, se le manda por mail a
+quien ya tiene entrada.
+
+- **Se carga en el formulario del evento** ("Ubicación para los que tienen entrada"): lugar o
+  dirección, link de Google Maps (opcional; sin link, el botón del mail busca la dirección) e
+  indicaciones (hora de apertura, estacionamiento…). Se guarda con el evento, sólo si cambió.
+- **Tabla aparte, `event_ubicaciones`, y no columnas en `events`**: `events` es de lectura
+  pública, así que una dirección guardada ahí la ve cualquiera que mire la API. La cargan
+  admin, operador y moderador (`is_manager()`); MANDARLA necesita los mails de los
+  compradores, o sea `is_staff()`. Un CHECK exige que el link empiece con `https://`.
+- **Se manda desde Ventas → "Ubicación"** (aparece con un evento elegido; `UbicacionModal`):
+  la ubicación, cuántos tienen entrada / ya la recibieron / faltan, la vista previa del mail
+  (el mismo `api/_ubicacion.js` que usa el servidor), **"Mandarme una prueba"**, **"Mandar a
+  N"** (los que faltan) y **"Reenviar a todos"** (si cambió la ubicación).
+- **A quién**: ventas `pending`/`sent` del evento (pagos confirmados e invitaciones de v61),
+  un mail por email sin mayúsculas. Los por confirmar y los carritos no: se suman al
+  confirmar el pago y les llega con el mismo botón (sólo a los que faltan). Una persona "ya la
+  recibió" si alguna de sus ventas tiene `ubicacion_mail_at`; al mandarle se marcan todas.
+- **`api/ubicacion.js`**: con el token del staff (sin service role), tandas de 100 por la API
+  batch de Resend durante ~40 s y `restantes: true` si quedó gente (el panel vuelve a llamar).
+  Cada tanda se marca con `marcar_ubicacion_enviada(ids)` apenas Resend la acepta, así nunca
+  se repite; al reenviar, el panel manda `desde` (la hora del click) y el servidor toma a los
+  que no la recibieron desde ahí. Remitente: el de las entradas (`MAIL_ENTRADAS_FROM` o
+  `MAIL_RECUPERO_FROM`).
+- **Es un mail de servicio**, no publicidad: no lleva link de baja ni respeta las bajas de
+  las campañas (v54). Pide no compartir la ubicación y llevar los QR con captura.
+- `_ubicacion.js` copia `fechaLarga` y `flyerParaMail` de `_entradas.js` en vez de
+  importarlas: ése importa `qrcode`, que entraría al chunk del panel por la vista previa.
+- Probado: v62 en pglite (12 chequeos: dos corridas, moderador carga, usuario común y anon no
+  ven ni cambian, link no https rechazado, moderador no marca envíos, cuenta, borrar el evento
+  borra la ubicación), `scripts/probar-ubicacion.mjs` (30: armado, a quién, prueba, tandas
+  de 100, no repite, reenviar, Resend caído no marca, sin v62) y en navegador el modal y los
+  campos con la base y `/api` simulados (375 px). **No probado: un mail real ni el panel
+  logueado.**
 
 ### Pedidos repetidos: que no se confirme dos veces la misma compra (sin migración)
 

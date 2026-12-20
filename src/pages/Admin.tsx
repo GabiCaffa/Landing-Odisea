@@ -78,6 +78,16 @@ import {
 import { DEFAULT_COUNTRY_CODE } from "@/lib/locations";
 import { CountryCode } from "libphonenumber-js";
 import InvitacionesModal from "@/components/admin/InvitacionesModal";
+import UbicacionCampos from "@/components/admin/UbicacionCampos";
+import UbicacionModal from "@/components/admin/UbicacionModal";
+import {
+  UBICACION_VACIA,
+  fetchUbicacion,
+  guardarUbicacion,
+  mismaUbicacion,
+  problemaUbicacion,
+  type UbicacionEvento,
+} from "@/lib/ubicaciones";
 import CargarVentasModal, {
   type DeliveryPrefill,
   type VentaRevisada,
@@ -569,7 +579,11 @@ const EventsAdmin = ({ irA }: { irA?: IrA | null }) => {
     [events, search]
   );
 
-  const handleSave = async (data: NewEventInput, promos: EventPromoSelection[]) => {
+  const handleSave = async (
+    data: NewEventInput,
+    promos: EventPromoSelection[],
+    ubicacion: UbicacionEvento | null = null
+  ) => {
     let eventId: string | undefined;
     if (editing) {
       const result = await updateEvent(editing.id, data);
@@ -608,6 +622,16 @@ const EventsAdmin = ({ irA }: { irA?: IrA | null }) => {
           `Evento guardado, pero las promos no: ${promosResult.error ?? "error desconocido"}`
         );
         return;
+      }
+
+      // La ubicación privada (v62) va en su tabla y sólo si se tocó: un evento
+      // sin ubicación se guarda aunque la migración no esté corrida.
+      if (ubicacion) {
+        const ubicResult = await guardarUbicacion(eventId, ubicacion);
+        if (!ubicResult.ok) {
+          toast.error(`Evento guardado, pero la ubicación no: ${ubicResult.error ?? "error desconocido"}`);
+          return;
+        }
       }
 
       /**
@@ -1615,9 +1639,37 @@ const EventFormModal = ({
   /** Catálogo de tipos de entrada, para elegir cuáles vende este evento. */
   ticketTypes: TicketType[];
   onClose: () => void;
-  onSave: (data: NewEventInput, promos: EventPromoSelection[]) => void | Promise<void>;
+  onSave: (
+    data: NewEventInput,
+    promos: EventPromoSelection[],
+    ubicacion: UbicacionEvento | null
+  ) => void | Promise<void>;
 }) => {
   const { uploadEventImage, events } = useAuth();
+  /**
+   * Ubicación privada (v62), aparte de `form`: vive en su tabla (sólo staff) y
+   * se guarda después del evento. Se manda a guardar sólo si cambió.
+   */
+  const [ubic, setUbic] = useState<UbicacionEvento>(UBICACION_VACIA);
+  const [ubicInicial, setUbicInicial] = useState<UbicacionEvento>(UBICACION_VACIA);
+  const [ubicEstado, setUbicEstado] = useState<string>(initial ? "cargando" : "lista");
+  useEffect(() => {
+    if (!initial?.id) return;
+    let vivo = true;
+    fetchUbicacion(initial.id)
+      .then((u) => {
+        if (!vivo) return;
+        setUbic(u ?? UBICACION_VACIA);
+        setUbicInicial(u ?? UBICACION_VACIA);
+        setUbicEstado("lista");
+      })
+      .catch((e: Error) => {
+        if (vivo) setUbicEstado(`No se pudo leer la ubicación: ${e.message}`);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [initial?.id]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -1785,6 +1837,11 @@ const EventFormModal = ({
       toast.error(problemaPromo);
       return;
     }
+    const problemaUbic = ubicEstado === "lista" ? problemaUbicacion(ubic) : null;
+    if (problemaUbic) {
+      toast.error(problemaUbic);
+      return;
+    }
     setSaving(true);
     try {
       // La etiqueta (v34) sólo viaja si hay algo que guardar o borrar. Si no, se
@@ -1807,7 +1864,7 @@ const EventFormModal = ({
           : {}),
         // datetime-local (hora local) → ISO UTC; vacío → "" (se guarda null)
         saleEndsAt: form.saleEndsAt ? new Date(form.saleEndsAt).toISOString() : "",
-      }, promosSel);
+      }, promosSel, ubicEstado === "lista" && !mismaUbicacion(ubic, ubicInicial) ? ubic : null);
     } finally {
       setSaving(false);
     }
@@ -2059,6 +2116,8 @@ const EventFormModal = ({
                 </span>
               </label>
             </FormField>
+
+            <UbicacionCampos valor={ubic} onChange={setUbic} estado={ubicEstado} />
 
             <FormField label="Instagram (opcional)">
               <input
@@ -2630,6 +2689,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   const [pasteOpen, setPasteOpen] = useState(false);
   // Invitaciones (v61): QR por mail sin compra.
   const [invitarOpen, setInvitarOpen] = useState(false);
+  const [ubicacionOpen, setUbicacionOpen] = useState(false);
   const [prefill, setPrefill] = useState<DeliveryPrefill | null>(null);
   // La cola de ventas abrió el formulario para una de ellas: cuál, y qué pasó.
   const [revisandoIndex, setRevisandoIndex] = useState<number | null>(null);
@@ -3299,6 +3359,15 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
               <Ticket className="w-4 h-4" /> <span className="hidden sm:inline">Invitar</span>
             </button>
           )}
+          {filtros.evento !== TODOS && (
+            <button
+              onClick={() => setUbicacionOpen(true)}
+              className="btn-techno-outline whitespace-nowrap inline-flex items-center gap-2 px-4 sm:px-7"
+              title="Mandar por mail la ubicación del evento a los que tienen entrada"
+            >
+              <MapPin className="w-4 h-4" /> <span className="hidden sm:inline">Ubicación</span>
+            </button>
+          )}
           <button
             onClick={exportarExcel}
             disabled={exportando}
@@ -3591,6 +3660,15 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
             </div>
           </div>
         ))
+      )}
+
+      {ubicacionOpen && filtros.evento !== TODOS && events.find((e) => e.id === filtros.evento) && (
+        <UbicacionModal
+          evento={events.find((e) => e.id === filtros.evento)!}
+          ventas={deliveries.filter((d) => d.eventId === filtros.evento)}
+          onClose={() => setUbicacionOpen(false)}
+          onListo={() => void reload()}
+        />
       )}
 
       {invitarOpen && (

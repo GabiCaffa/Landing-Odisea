@@ -117,6 +117,8 @@ export interface TicketDelivery {
   /** Ticketera (v59): cuándo salió el último mail con los QR y cuántos van. */
   entradasMailAt?: string;
   entradasMailCount: number;
+  /** Cuándo se le mandó la ubicación del evento por mail (v62). */
+  ubicacionMailAt?: string;
 }
 
 /** Campos editables al crear/actualizar una entrega. */
@@ -194,6 +196,7 @@ function fromDb(row: any): TicketDelivery {
     recoveryCount: Number(row.recovery_count ?? 0),
     entradasMailAt: row.entradas_mail_at ?? undefined,
     entradasMailCount: Number(row.entradas_mail_count ?? 0),
+    ubicacionMailAt: row.ubicacion_mail_at ?? undefined,
   };
 }
 
