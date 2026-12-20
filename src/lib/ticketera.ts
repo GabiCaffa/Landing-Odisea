@@ -162,6 +162,47 @@ export async function entradasDelEvento(eventoId: string): Promise<EntradaPuerta
   });
 }
 
+/**
+ * La búsqueda del rol `puerta` (v64): la hace la base y devuelve hasta 15
+ * compras de ese evento, sin email y con sólo los últimos 3 números del
+ * teléfono ("··· 456"). Con menos de 3 caracteres no devuelve nada.
+ */
+export async function buscarEntradasPuerta(eventoId: string, texto: string): Promise<EntradaPuerta[]> {
+  type Fila = {
+    codigo: string;
+    delivery_id: string;
+    tipo: string;
+    numero: number;
+    anulada: boolean;
+    usada_at: string | null;
+    nombre: string;
+    documento: string;
+    telefono: string;
+    pedido: string;
+    cantidad: number;
+  };
+  const { data, error } = await supabase.rpc("buscar_entradas_puerta", { p_evento: eventoId, p_texto: texto });
+  if (error) {
+    throw new Error(
+      /buscar_entradas_puerta|schema cache/.test(error.message) ? "Falta correr la migración v64 en Supabase." : error.message,
+    );
+  }
+  return ((data ?? []) as Fila[]).map((f) => ({
+    codigo: f.codigo,
+    deliveryId: f.delivery_id,
+    tipo: f.tipo,
+    numero: f.numero,
+    anulada: f.anulada,
+    usadaAt: f.usada_at,
+    nombre: f.nombre ?? "",
+    documento: f.documento ?? "",
+    telefono: f.telefono ?? "",
+    email: "",
+    pedido: f.pedido ?? "",
+    cantidad: f.cantidad ?? 0,
+  }));
+}
+
 export type EstadoEntrada = "valida" | "usada" | "anulada" | "evento_cancelado";
 
 export interface EntradaPublica {

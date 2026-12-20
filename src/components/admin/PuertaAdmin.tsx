@@ -6,6 +6,7 @@ import { usePuede } from "@/lib/adminPermisos";
 import {
   codigoDeQr,
   deshacerIngreso,
+  buscarEntradasPuerta,
   entradasDelEvento,
   horaUy,
   resumenPuerta,
@@ -13,7 +14,7 @@ import {
   type ResultadoPuerta,
   type Validacion,
 } from "@/lib/ticketera";
-import { buscarCompras, type CompraPuerta, type EntradaPuerta } from "@/lib/puertaBuscar";
+import { agruparCompras, buscarCompras, type CompraPuerta, type EntradaPuerta } from "@/lib/puertaBuscar";
 import { formatPhoneDisplay } from "@/lib/validators";
 import { hoyUruguay } from "../../../api/_campana.js";
 
@@ -76,10 +77,13 @@ type Escaner = { start: () => Promise<void>; stop: () => void; destroy: () => vo
 const PuertaAdmin = () => {
   const { events } = useAuth();
   /**
-   * Buscar al comprador (cédula, nombre, teléfono) lee las ventas: es de staff.
-   * El rol `puerta` (v63) sólo escanea y valida códigos.
+   * Admin y operador bajan todas las entradas del evento y buscan en memoria
+   * (`puerta:buscar`). El rol `puerta` busca en la base (v64): hasta 15
+   * compras, sin email y con sólo el final del teléfono.
    */
   const puedeBuscar = usePuede("puerta:buscar");
+  const puedeBuscarRef = useRef(puedeBuscar);
+  puedeBuscarRef.current = puedeBuscar;
 
   // Los eventos con ticketera, el de hoy (o el próximo) primero.
   const conTicketera = useMemo(() => {
@@ -113,16 +117,25 @@ const PuertaAdmin = () => {
   const ultimo = useRef<{ codigo: string; en: number } | null>(null);
   const eventoRef = useRef(eventoId);
   eventoRef.current = eventoId;
+  const busquedaRef = useRef(busqueda);
+  busquedaRef.current = busqueda;
 
   const entradasCargadas = useRef(false);
   const recargarEntradas = useCallback(async () => {
     const id = eventoRef.current;
     if (!id) return;
+    const todas = puedeBuscarRef.current;
+    const texto = busquedaRef.current.trim();
+    // La puerta busca en la base con lo escrito: con menos de 3 letras o un link, nada.
+    if (!todas && (texto.length < 3 || codigoDeQr(texto))) {
+      setEntradas(null);
+      return;
+    }
     setCargandoEntradas(true);
     try {
-      const lista = await entradasDelEvento(id);
-      // Si mientras tanto se cambió de evento, esta lista ya no sirve.
-      if (eventoRef.current === id) {
+      const lista = todas ? await entradasDelEvento(id) : await buscarEntradasPuerta(id, texto);
+      // Si mientras tanto se cambió de evento (o lo buscado), esta lista ya no sirve.
+      if (eventoRef.current === id && (todas || busquedaRef.current.trim() === texto)) {
         setEntradas(lista);
         setErrorEntradas(null);
       }
@@ -232,9 +245,7 @@ const PuertaAdmin = () => {
         /permission|denied|notallowed/i.test(msg)
           ? "El navegador no dejó usar la cámara. Tocá el candado de la barra de direcciones y permití la cámara."
           : /not found|no camera|notfound/i.test(msg)
-            ? puedeBuscar
-              ? "No se encontró ninguna cámara en este dispositivo. Buscá al comprador abajo, por cédula o nombre."
-              : "No se encontró ninguna cámara en este dispositivo. Pegá abajo el link o el código de la entrada."
+            ? "No se encontró ninguna cámara en este dispositivo. Buscá al comprador abajo, por cédula o nombre."
             : `No se pudo abrir la cámara: ${msg}`,
       );
     }
@@ -246,6 +257,14 @@ const PuertaAdmin = () => {
     if (puedeBuscar && busqueda.trim() && !entradasCargadas.current && !cargandoEntradas) void recargarEntradas();
   }, [puedeBuscar, busqueda, cargandoEntradas, recargarEntradas, eventoId]);
 
+  // La puerta: cada vez que cambia lo escrito, se busca en la base (con una pausa
+  // corta, para no consultar con cada letra).
+  useEffect(() => {
+    if (puedeBuscar) return;
+    const t = setTimeout(() => void recargarEntradas(), 300);
+    return () => clearTimeout(t);
+  }, [puedeBuscar, busqueda, recargarEntradas, eventoId]);
+
   // Si pegaron el link o el código de una entrada, se valida como si se escaneara.
   const codigoPegado = codigoDeQr(busqueda);
   const validarPegado = async () => {
@@ -256,8 +275,9 @@ const PuertaAdmin = () => {
   };
 
   const compras: CompraPuerta[] = useMemo(
-    () => (codigoPegado || !entradas ? [] : buscarCompras(entradas, busqueda)),
-    [entradas, busqueda, codigoPegado],
+    () =>
+      codigoPegado || !entradas ? [] : puedeBuscar ? buscarCompras(entradas, busqueda) : agruparCompras(entradas, 15),
+    [entradas, busqueda, codigoPegado, puedeBuscar],
   );
 
   /**
@@ -390,33 +410,21 @@ const PuertaAdmin = () => {
       )}
 
       <section className="space-y-2">
-        <h3 className="text-xs font-bold uppercase tracking-wider">
-          {puedeBuscar ? "¿No lee el QR? Buscá al comprador" : "¿No lee el QR? Pegá el link o el código"}
-        </h3>
+        <h3 className="text-xs font-bold uppercase tracking-wider">¿No lee el QR? Buscá al comprador</h3>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && codigoPegado && void validarPegado()}
-            placeholder={puedeBuscar ? "Cédula, nombre, teléfono o #pedido" : "Link o código de la entrada"}
+            placeholder="Cédula, nombre, teléfono o #pedido"
             className="input-techno w-full pl-9"
-            aria-label={
-              puedeBuscar
-                ? "Buscar al comprador: cédula, nombre, teléfono o número de pedido"
-                : "Link o código de la entrada"
-            }
+            aria-label="Buscar al comprador: cédula, nombre, teléfono o número de pedido"
             autoComplete="off"
             spellCheck={false}
           />
         </div>
-        {!puedeBuscar && busqueda.trim() && !codigoPegado && (
-          <p className="text-xs text-muted-foreground">
-            Eso no es un código de entrada. Es el link que dice "Abrir esta entrada" en el mail (o las 32 letras y
-            números del final). Para buscar por cédula o nombre, llamá a alguien del staff.
-          </p>
-        )}
-        {puedeBuscar && busqueda.trim() && !codigoPegado && (
+        {busqueda.trim() && !codigoPegado && (
           <p className="text-xs text-muted-foreground">
             Pedí la cédula y mirala: es la de <b>quien compró</b>. Con ella entra su grupo, hasta las entradas que
             tenga sin usar.
@@ -429,9 +437,12 @@ const PuertaAdmin = () => {
           </button>
         )}
 
-        {puedeBuscar && busqueda.trim() && !codigoPegado && (
+        {busqueda.trim() && !codigoPegado && (
           <div className="space-y-2">
             {cargandoEntradas && !entradas && <p className="text-sm text-muted-foreground">Buscando…</p>}
+            {!puedeBuscar && busqueda.trim().length < 3 && (
+              <p className="text-sm text-muted-foreground">Escribí al menos 3 letras o números.</p>
+            )}
             {errorEntradas && !entradas && (
               <p className="text-sm text-red-600">No se pudo buscar: {errorEntradas} Se reintenta solo.</p>
             )}
@@ -449,7 +460,7 @@ const PuertaAdmin = () => {
                     <div className="min-w-0">
                       <p className="font-semibold">{c.nombre || "Sin nombre"}</p>
                       <p className="text-xs text-muted-foreground">
-                        {[c.documento && `CI ${c.documento}`, c.telefono && formatPhoneDisplay(c.telefono), c.pedido && `#${c.pedido}`].filter(Boolean).join(" · ")}
+                        {[c.documento && `CI ${c.documento}`, c.telefono && (c.telefono.startsWith("···") ? `Tel. ${c.telefono}` : formatPhoneDisplay(c.telefono)), c.pedido && `#${c.pedido}`].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                     <span

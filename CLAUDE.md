@@ -3119,14 +3119,22 @@ deshacer un ingreso y "Entraron X de Y". Se asigna desde Usuarios con la cuenta 
   pasan a pedir `is_puerta()`; el resto de la ticketera sigue en `is_staff()`.
 - Ve lo que ya devolvía `validar_entrada`: evento, tipo, "N de M" y el nombre del titular.
   No ve email, teléfono ni documento.
-- **Sin "Buscá al comprador"** (cédula, nombre, teléfono): esa búsqueda baja las entradas y
-  las ventas del evento, que siguen siendo de staff. Permiso nuevo `puerta:buscar` (admin y
-  operador); sin él, el campo sólo valida links o códigos y, si se escribe otra cosa, dice que
-  llame a alguien del staff.
+- **"Buscá al comprador", limitado (v64).** Admin y operador (`puerta:buscar`) bajan todas
+  las entradas del evento y buscan en memoria, como siempre. El rol `puerta` busca en la
+  base con `buscar_entradas_puerta(evento, texto)` (`security definer`, `is_puerta()`): por
+  nombre (palabras en cualquier orden, sin tildes), cédula, teléfono ("099…") o #pedido, con
+  al menos 3 caracteres y **hasta 15 compras de ese evento** (no sirve para listar a todos).
+  Devuelve las entradas con nombre, cédula (para mirarla contra la que muestran) y sólo los
+  últimos 3 números del teléfono ("Tel. ··· 456"); nunca el email. La pantalla es la misma:
+  `agruparCompras` (en `puertaBuscar.ts`) arma las compras con lo que vuelve, y se busca
+  300 ms después de la última tecla. Las reglas de búsqueda son las de `puertaBuscar.ts`
+  pasadas a SQL: si se cambia una, cambiar la otra.
 - Probado: v63 en pglite (14 chequeos: dos corridas, rol aceptado y uno inventado rechazado,
   puerta valida / ya usada / resumen / deshacer, no lee `entradas` ni `ticket_deliveries`,
   no es staff, user, moderador y anon no validan, el operador sigue) y los permisos en el
-  navegador. **No probado con una cuenta puerta logueada.**
+  navegador; v64 en pglite (14: nombre sin tildes, cédula sin puntos y sólo del evento,
+  teléfono 099, pedido, menos de 3 nada, tope de 15, sin email, otros roles no). **No probado
+  con una cuenta puerta logueada.**
 
 ### Tus entradas con QR en "Mis pedidos" (v65)
 
