@@ -119,6 +119,10 @@ export interface TicketDelivery {
   entradasMailCount: number;
   /** Cuándo se le mandó la ubicación del evento por mail (v62). */
   ubicacionMailAt?: string;
+  /** Foto de la cédula (v67), en el bucket privado `comprobantes`. */
+  idPhotoPath?: string;
+  /** Cuándo se comprobó la edad con la cédula (v67). */
+  idCheckedAt?: string;
 }
 
 /** Campos editables al crear/actualizar una entrega. */
@@ -197,6 +201,8 @@ function fromDb(row: any): TicketDelivery {
     entradasMailAt: row.entradas_mail_at ?? undefined,
     entradasMailCount: Number(row.entradas_mail_count ?? 0),
     ubicacionMailAt: row.ubicacion_mail_at ?? undefined,
+    idPhotoPath: row.id_photo_path ?? undefined,
+    idCheckedAt: row.id_checked_at ?? undefined,
   };
 }
 
@@ -257,6 +263,42 @@ export async function marcarDevuelta(
   if (comprobante !== undefined) cambios.refund_receipt_path = comprobante;
   const { error } = await supabase.from("ticket_deliveries").update(cambios).eq("id", id);
   return error ? { ok: false, error: traducirError(error.message) } : { ok: true };
+}
+
+/**
+ * Guarda la foto de la cédula y si la edad se comprobó (v67) en varias ventas
+ * de una vez (las de la misma persona). `foto` sólo viaja si cambió.
+ */
+export async function guardarCedula(
+  ids: string[],
+  { foto, comprobada }: { foto?: string | null; comprobada: boolean }
+): Promise<{ ok: boolean; error?: string }> {
+  if (!ids.length) return { ok: true };
+  const cambios: Record<string, unknown> = {};
+  if (foto !== undefined) cambios.id_photo_path = foto;
+  // Sólo se toca la hora si cambia el estado: así se conserva cuándo se comprobó.
+  const { data, error: errLeer } = await supabase
+    .from("ticket_deliveries")
+    .select("id, id_checked_at")
+    .in("id", ids);
+  if (errLeer) return { ok: false, error: traducirCedula(errLeer.message) };
+  const ahora = new Date().toISOString();
+  for (const id of ids) {
+    const fila = ((data ?? []) as { id: string; id_checked_at: string | null }[]).find((r) => r.id === id);
+    const c: Record<string, unknown> = { ...cambios };
+    if (comprobada && !fila?.id_checked_at) c.id_checked_at = ahora;
+    if (!comprobada && fila?.id_checked_at) c.id_checked_at = null;
+    if (!Object.keys(c).length) continue;
+    const { error } = await supabase.from("ticket_deliveries").update(c).eq("id", id);
+    if (error) return { ok: false, error: traducirCedula(error.message) };
+  }
+  return { ok: true };
+}
+
+function traducirCedula(message: string): string {
+  return /id_(photo_path|checked_at)/i.test(message)
+    ? "Falta correr la migración v67 para guardar la cédula."
+    : message;
 }
 
 /** Deshace una devolución: vuelve al estado que tenía (o a Por enviar). */

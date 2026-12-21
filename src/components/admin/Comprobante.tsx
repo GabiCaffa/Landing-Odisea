@@ -38,7 +38,16 @@ export function CampoComprobante({
   onVer,
   etiqueta = "Comprobante",
   ayuda = "En WhatsApp Web: click derecho en la imagen → Copiar imagen. También podés arrastrarlo o tocar acá para elegirlo.",
+  pegar = "Pegá el comprobante con Ctrl+V",
+  adjunto = "Comprobante adjunto",
+  carpeta,
 }: {
+  /** Texto grande del recuadro vacío. */
+  pegar?: string;
+  /** Lo que dice cuando ya hay una imagen. */
+  adjunto?: string;
+  /** Carpeta del bucket (ej. "cedulas"). */
+  carpeta?: string;
   /** Título del campo. */
   etiqueta?: string;
   /** Texto chico del recuadro vacío. */
@@ -61,7 +70,7 @@ export function CampoComprobante({
       // El hash va sobre el ORIGINAL (ver hashArchivo). Si el navegador no lo
       // puede calcular, se sube igual: sin hash sólo se pierde el aviso.
       const hash = await hashArchivo(file).catch(() => undefined);
-      const subida = await uploadComprobante(file);
+      const subida = await uploadComprobante(file, carpeta);
       if (!subida.ok || !subida.path) {
         toast.error(subida.error ?? "No se pudo subir el comprobante");
         return;
@@ -116,7 +125,7 @@ export function CampoComprobante({
             </div>
           )}
           <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold">{pdf ? "PDF adjunto" : "Comprobante adjunto"}</p>
+            <p className="font-semibold">{pdf ? "PDF adjunto" : adjunto}</p>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
               {valor.previewUrl ? (
                 <a
@@ -174,7 +183,7 @@ export function CampoComprobante({
         >
           <Upload className="h-5 w-5 text-muted-foreground" />
           <span className="font-semibold">
-            {subiendo ? "Subiendo…" : "Pegá el comprobante con Ctrl+V"}
+            {subiendo ? "Subiendo…" : pegar}
           </span>
           <span className="text-xs text-muted-foreground">{ayuda}</span>
         </button>

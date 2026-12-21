@@ -1,6 +1,7 @@
-import { Check, Copy, Search } from "lucide-react";
+import { Check, Copy, IdCard, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import CedulaVentaModal from "@/components/admin/CedulaVentaModal";
 import ModalAdmin from "@/components/admin/ModalAdmin";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { AdminEvent, formatEventDate } from "@/contexts/AuthContext";
@@ -12,9 +13,12 @@ import {
   destinatarios,
   filtrarDestinatarios,
   linkWhatsapp,
+  pasaCedula,
   textoEntradas,
   tiposDe,
+  type Destinatario,
   type EstadosWa,
+  type FiltroCedula,
 } from "@/lib/whatsappVarios";
 
 /**
@@ -38,6 +42,13 @@ const ESTADOS: { id: EstadosWa; texto: string }[] = [
 
 const CLAVE_MENSAJE = "wa-varios-mensaje";
 
+const FILTROS_CEDULA: { id: FiltroCedula; texto: string }[] = [
+  { id: "todas", texto: "Todas" },
+  { id: "sin_foto", texto: "Sin foto" },
+  { id: "sin_comprobar", texto: "Sin comprobar" },
+  { id: "comprobadas", texto: "Comprobadas" },
+];
+
 /** Un número corto del texto, para guardar el avance de ESE mensaje. */
 function huella(texto: string): string {
   let h = 5381;
@@ -58,11 +69,16 @@ const WhatsappVariosModal = ({
   evento,
   ventas,
   onClose,
+  onListo,
 }: {
   evento: AdminEvent;
   ventas: TicketDelivery[];
   onClose: () => void;
+  /** Después de guardar una cédula: recargar las ventas. */
+  onListo: () => void | Promise<void>;
 }) => {
+  const [cedulaDe, setCedulaDe] = useState<Destinatario | null>(null);
+  const [filtroCedula, setFiltroCedula] = useState<FiltroCedula>("todas");
   const [estados, setEstados] = useState<EstadosWa>("confirmadas");
   const [tipos, setTipos] = useState<Set<string>>(new Set());
   const [mensaje, setMensaje] = useState(
@@ -89,7 +105,14 @@ const WhatsappVariosModal = ({
     () => new Set([...tipos].filter((t) => listaTipos.some((x) => x.id === t))),
     [tipos, listaTipos],
   );
-  const lista = useMemo(() => destinatarios(ventas, tiposVigentes, estados), [ventas, tiposVigentes, estados]);
+  const todos = useMemo(() => destinatarios(ventas, tiposVigentes, estados), [ventas, tiposVigentes, estados]);
+  const lista = useMemo(() => todos.filter((d) => pasaCedula(d, filtroCedula)), [todos, filtroCedula]);
+  // "VIP +30" → 30, para el texto de "Edad comprobada".
+  const edadMinima = useMemo(() => {
+    const nombres = listaTipos.filter((t) => tiposVigentes.has(t.id)).map((t) => t.name);
+    const m = nombres.join(" ").match(/\+\s?(\d{2})/);
+    return m ? Number(m[1]) : null;
+  }, [listaTipos, tiposVigentes]);
   const visibles = useMemo(() => filtrarDestinatarios(lista, busqueda), [lista, busqueda]);
   const conTel = lista.filter((d) => d.telefono);
   const yaAbiertos = conTel.filter((d) => abiertos.has(d.clave)).length;
@@ -159,7 +182,7 @@ const WhatsappVariosModal = ({
     <ModalAdmin
       titulo="Mensaje por WhatsApp"
       subtitulo={`${evento.name} · ${formatEventDate(evento.date)}`}
-      onClose={onClose}
+      onClose={() => (cedulaDe ? undefined : onClose())}
       ancho="2xl"
       pie={pie}
     >
@@ -262,7 +285,7 @@ const WhatsappVariosModal = ({
         <section className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider">
-              Personas ({lista.length})
+              Personas ({todos.length})
             </h3>
             {conTel.length > 0 && (
               <button
@@ -274,6 +297,26 @@ const WhatsappVariosModal = ({
                 <Copy className="h-3.5 w-3.5" /> Copiar teléfonos
               </button>
             )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs" role="radiogroup" aria-label="Cédula">
+            <span className="text-muted-foreground">Cédula:</span>
+            {FILTROS_CEDULA.map((c) => {
+              const n = todos.filter((d) => pasaCedula(d, c.id)).length;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={filtroCedula === c.id}
+                  onClick={() => setFiltroCedula(c.id)}
+                  className={`min-h-[32px] border px-2.5 ${
+                    filtroCedula === c.id ? "border-celeste bg-celeste/15 font-semibold" : "border-border"
+                  }`}
+                >
+                  {c.texto} ({n})
+                </button>
+              );
+            })}
           </div>
           <p className="text-xs text-muted-foreground">
             Cada botón abre el chat con el mensaje escrito: lo mandás desde tu WhatsApp. Queda marcado a quién ya se
@@ -294,7 +337,7 @@ const WhatsappVariosModal = ({
           )}
           {lista.length === 0 ? (
             <p className="border border-border p-3 text-sm text-muted-foreground">
-              No hay compradores con ese tipo de entrada.
+              {todos.length ? "Nadie en este grupo." : "No hay compradores con ese tipo de entrada."}
             </p>
           ) : (
             <ul className="divide-y divide-border border border-border">
@@ -311,6 +354,22 @@ const WhatsappVariosModal = ({
                         {d.telefono ? ` · +${d.telefono}` : ` · Sin teléfono · ${d.email}`}
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setCedulaDe(d)}
+                      className={`inline-flex min-h-[40px] shrink-0 items-center gap-1 border px-2 text-xs font-semibold ${
+                        d.comprobada
+                          ? "border-green-600 text-green-600"
+                          : d.cedula
+                            ? "border-amber-500 text-amber-600"
+                            : "border-border text-muted-foreground"
+                      }`}
+                      title={d.comprobada ? "Edad comprobada" : d.cedula ? "Tiene foto, falta comprobar" : "Cargar la foto de la cédula"}
+                      aria-label={`Cédula de ${d.nombre}`}
+                    >
+                      {d.comprobada ? <Check className="h-4 w-4" /> : <IdCard className="h-4 w-4" />}
+                      <span className="hidden sm:inline">{d.comprobada ? "OK" : d.cedula ? "Foto" : "Cédula"}</span>
+                    </button>
                     {abierto && (
                       <button
                         type="button"
@@ -344,6 +403,14 @@ const WhatsappVariosModal = ({
           )}
         </section>
       </div>
+      {cedulaDe && (
+        <CedulaVentaModal
+          persona={cedulaDe}
+          edadMinima={edadMinima}
+          onClose={() => setCedulaDe(null)}
+          onGuardado={onListo}
+        />
+      )}
     </ModalAdmin>
   );
 };

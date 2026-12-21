@@ -61,6 +61,20 @@ const link = W.linkWhatsapp(jose, "Hola & chau?");
 check(link === "https://wa.me/59899123456?text=Hola%20%26%20chau%3F", "link: " + link);
 check(W.linkWhatsapp(ana, "x") === null, "sin teléfono no hay link");
 
+// Cédula (v67)
+const conCed = [
+  v("a1", "Juan Paz", "+59899000001", "j@x.com", "sent", [VIP(1)], { idPhotoPath: "cedulas/x.jpg", idCheckedAt: "2026-12-21T10:00:00Z" }),
+  v("a2", "Juan Paz", "+59899000001", "j@x.com", "sent", [VIP(1)]),
+  v("a3", "Eva Luz", "+59899000002", "e@x.com", "sent", [VIP(1)], { idPhotoPath: "cedulas/y.jpg" }),
+  v("a4", "Raúl Mar", "+59899000003", "r@x.com", "sent", [VIP(1)], { idCheckedAt: "2026-12-21T10:00:00Z" }),
+];
+const dc = W.destinatarios(conCed, new Set(["vip"]), "confirmadas");
+const juan = dc.find((d) => d.nombre === "Juan Paz");
+check(juan.ventaIds.join() === "a1,a2" && juan.cedula === "cedulas/x.jpg" && !juan.comprobada, "Juan: dos ventas, foto de una, no comprobada en todas");
+check(dc.filter((d) => W.pasaCedula(d, "sin_foto")).map((d) => d.nombre).join() === "Raúl Mar", "sin foto");
+check(dc.filter((d) => W.pasaCedula(d, "comprobadas")).map((d) => d.nombre).join() === "Raúl Mar", "comprobadas");
+check(dc.filter((d) => W.pasaCedula(d, "sin_comprobar")).length === 2, "sin comprobar");
+
 // Buscar
 const todos = W.destinatarios(ventas, new Set(), "todas");
 check(W.filtrarDestinatarios(todos, "nunez").length === 1, "busca sin tildes");
