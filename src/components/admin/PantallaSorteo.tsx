@@ -20,6 +20,7 @@ const PantallaSorteo = ({
   participantes,
   ganadores,
   puedeSortear,
+  cierraAlSortear = false,
   onSortear,
   onCerrar,
 }: {
@@ -28,6 +29,8 @@ const PantallaSorteo = ({
   participantes: Participante[];
   ganadores: GanadorPanel[];
   puedeSortear: boolean;
+  /** Todavía no es la hora programada: sortear cierra la participación ahora. */
+  cierraAlSortear?: boolean;
   onSortear: () => Promise<GanadorPanel[]>;
   onCerrar: () => void;
 }) => {
@@ -144,8 +147,11 @@ const PantallaSorteo = ({
               >
                 {sorteando && <Loader2 className="h-7 w-7 animate-spin" />} Sortear
               </button>
-              {!puedeSortear && (
-                <p className="mt-3 text-sm text-white/60">Se habilita el {fmtCierre(sorteo.closesAt)}</p>
+              {puedeSortear && cierraAlSortear && (
+                <p className="mt-3 max-w-md text-sm text-white/60">
+                  Estaba programado para el {fmtCierre(sorteo.closesAt)}. Al tocar Sortear se cierra la participación
+                  ahora: entran los {participantes.length} anotados.
+                </p>
               )}
             </>
           ) : girando || actual ? (

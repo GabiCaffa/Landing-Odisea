@@ -4721,6 +4721,13 @@ sacarlo en redes ese mismo día.
   conexiones simultáneas; con el tráfico de anuncios se llegaría. Ahí se ve el número al cargar.
 - **El cierre es la hora del sorteo** (`raffles.closes_at`). Después no se puede anotar
   nadie, y antes de esa hora `raffle_draw()` no deja sortear.
+- **Sortear antes de la hora programada** (21/12, el autor apretó "Sortear" el lunes con el
+  sorteo programado para el jueves y "no hacía nada": el botón quedaba apagado sin
+  explicación). Ahora el botón dice **"Cerrar y sortear ahora"**, pide confirmación con la
+  hora programada y cuántos anotados entran, y antes de sortear adelanta `closes_at` a dos
+  minutos atrás (margen por si el reloj de la compu va adelantado respecto de la base). El
+  Modo pantalla hace lo mismo y lo avisa debajo del botón. La base no cambió: sigue sin
+  dejar sortear antes del cierre.
 - **Los ganadores sólo salen de `raffle_draw()`**, entre los ANOTADOS (`random()` en la
   base, `security definer`, `is_staff()`): `raffle_winners` no tiene política de insert. El
   sorteo principal se hace **una vez**; después sólo suplentes de a uno (`p_alternate`),
