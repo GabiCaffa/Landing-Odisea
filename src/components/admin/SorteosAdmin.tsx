@@ -290,16 +290,28 @@ const SorteosAdmin = () => {
 
   const hacerSorteo = async (suplente: boolean, sinConfirmar = false) => {
     if (!elegido) return [];
+    // Antes de la hora programada: sortear ahora CIERRA la participación (la
+    // base no deja sortear antes del cierre). Antes el botón quedaba apagado sin
+    // decir nada y parecía que no andaba.
+    const antes = !suplente && Date.parse(elegido.closesAt) > Date.now();
     if (!suplente && !sinConfirmar) {
       const ok = await confirm({
-        title: `Sortear ${elegido.winnersCount} ganadores`,
-        description: `Entre ${anotados.length} anotados. Se hace UNA sola vez y queda registrado; después sólo se pueden sacar suplentes.`,
-        confirmText: "Sortear",
+        title: `Sortear ${elegido.winnersCount} ganadores ahora`,
+        description: antes
+          ? `Estaba programado para el ${fmtCierre(elegido.closesAt)}. Si sorteás ahora se cierra la participación: entran los ${anotados.length} anotados y nadie más se puede anotar. Se hace UNA sola vez y queda registrado.`
+          : `Entre ${anotados.length} anotados. Se hace UNA sola vez y queda registrado; después sólo se pueden sacar suplentes.`,
+        confirmText: antes ? "Cerrar y sortear" : "Sortear",
       });
       if (!ok) return [];
     }
     setSorteando(true);
     try {
+      if (antes) {
+        // Dos minutos atrás: margen por si el reloj de esta compu va adelantado
+        // respecto del de la base (si no, la base diría "todavía no cerró").
+        const s = await updateSorteo(elegido.id, { closesAt: new Date(Date.now() - 120_000).toISOString() });
+        reemplazar(s);
+      }
       const nuevos = await sortear(elegido.id, suplente);
       setGanadores((g) => [...g, ...nuevos].sort((a, b) => a.position - b.position));
       const actualizados = await fetchSorteos();
@@ -441,11 +453,11 @@ const SorteosAdmin = () => {
                 <button
                   type="button"
                   className="btn-techno min-h-[48px] gap-2 px-5 text-sm"
-                  disabled={!cerrado || sorteando || elegido.status === "draft" || anotados.length === 0}
+                  disabled={sorteando || elegido.status === "draft" || anotados.length === 0}
                   onClick={() => void hacerSorteo(false)}
                 >
                   {sorteando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shuffle className="h-4 w-4" />}
-                  Sortear {elegido.winnersCount} ganadores
+                  {cerrado ? `Sortear ${elegido.winnersCount} ganadores` : `Cerrar y sortear ahora`}
                 </button>
               ) : (
                 <button
@@ -477,7 +489,7 @@ const SorteosAdmin = () => {
               {elegido.status === "draft"
                 ? "Pasalo a Abierto para que se vea en la web."
                 : !cerrado
-                  ? `El botón se habilita el ${fmtCierre(elegido.closesAt)}. Para anotarse, cada comprador entra al link con su cuenta (el mismo mail de la compra) y toca Participar; los pedidos por confirmar no pueden, así que conviene confirmar los pagos pendientes.`
+                  ? `Programado para el ${fmtCierre(elegido.closesAt)}: hasta esa hora la gente se puede anotar. Si sorteás antes (acá o desde el Modo pantalla), la participación se cierra en ese momento. Para anotarse, cada comprador entra al link con su cuenta (el mismo mail de la compra) y toca Participar; los pedidos por confirmar no pueden, así que conviene confirmar los pagos pendientes.`
                   : "Para transmitirlo, abrí el Modo pantalla y sorteá desde ahí: los nombres se revelan de a uno."}
             </p>
 
@@ -592,7 +604,8 @@ const SorteosAdmin = () => {
           eventoNombre={evento?.name.trim() ?? ""}
           participantes={anotados}
           ganadores={ganadores}
-          puedeSortear={cerrado && elegido.status === "open"}
+          puedeSortear={elegido.status === "open" && anotados.length > 0}
+          cierraAlSortear={!cerrado}
           onSortear={() => hacerSorteo(false, true)}
           onCerrar={() => setPantalla(false)}
         />
