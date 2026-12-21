@@ -3229,6 +3229,30 @@ quien ya tiene entrada.
   campos con la base y `/api` simulados (375 px). **No probado: un mail real ni el panel
   logueado.**
 
+### Mensaje por WhatsApp a los compradores, por tipo de entrada (sin migración)
+
+Pedido del autor: escribirle a todos los que compraron un tipo de entrada (el caso: a los del
+**VIP +30**, pedirles foto de la cédula para comprobar la edad). En **Ventas**, con un evento
+elegido, botón **"WhatsApp"** (`WhatsappVariosModal`):
+
+- **A quién**: pago confirmado (Por enviar y Enviadas), por confirmar o las dos (nunca carritos
+  ni devueltas), y los **tipos de entrada** tildados (sin tildar, todos). Las ventas sin
+  desglose salen como "Sin tipo cargado" y las invitaciones como "Invitación".
+- **Una fila por persona** (mismo teléfono, o mismo mail si no tiene): junta sus ventas y muestra
+  sólo las entradas de los tipos elegidos ("2 VIP +30"), los pedidos y el teléfono.
+- **Mensaje** con `{nombre}` (primer nombre), `{evento}` y `{entradas}`, dos mensajes listos
+  ("Pedir foto de cédula", "Aviso general") y cómo le llega al primero. Se guarda en el navegador.
+- **No manda nada solo**: cada persona tiene su botón, que abre su chat de WhatsApp con el
+  mensaje escrito (`wa.me`), y "Abrir el siguiente" va de a uno. Mandar a muchos sin abrir cada
+  chat necesita la API de WhatsApp Business. **"Copiar teléfonos"** los copia separados por coma,
+  para armar una lista de difusión. Sin teléfono, la fila lo dice y muestra el mail.
+- **Queda marcado "Abierto"** a quién ya se le abrió el chat con ESE mensaje, en ese navegador
+  (`localStorage`, por evento y texto): cambiar el texto empieza de cero. Tocar la marca la saca.
+  Abierto no es mandado: el mensaje se manda en WhatsApp.
+- Lógica en `src/lib/whatsappVarios.ts`, probada con `scripts/probar-whatsapp-varios.mjs`
+  (21 chequeos). Probado en navegador con ventas inventadas (375 px). **No probado con el panel
+  logueado.**
+
 ### Pedidos repetidos: que no se confirme dos veces la misma compra (sin migración)
 
 Pedido del autor con la ticketera ya andando: hay gente que arma el pedido, toca "Enviar",

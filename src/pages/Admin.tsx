@@ -80,6 +80,7 @@ import { CountryCode } from "libphonenumber-js";
 import InvitacionesModal from "@/components/admin/InvitacionesModal";
 import UbicacionCampos from "@/components/admin/UbicacionCampos";
 import UbicacionModal from "@/components/admin/UbicacionModal";
+import WhatsappVariosModal from "@/components/admin/WhatsappVariosModal";
 import {
   UBICACION_VACIA,
   fetchUbicacion,
@@ -2690,6 +2691,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
   // Invitaciones (v61): QR por mail sin compra.
   const [invitarOpen, setInvitarOpen] = useState(false);
   const [ubicacionOpen, setUbicacionOpen] = useState(false);
+  const [whatsappOpen, setWhatsappOpen] = useState(false);
   const [prefill, setPrefill] = useState<DeliveryPrefill | null>(null);
   // La cola de ventas abrió el formulario para una de ellas: cuál, y qué pasó.
   const [revisandoIndex, setRevisandoIndex] = useState<number | null>(null);
@@ -3368,6 +3370,15 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
               <MapPin className="w-4 h-4" /> <span className="hidden sm:inline">Ubicación</span>
             </button>
           )}
+          {filtros.evento !== TODOS && (
+            <button
+              onClick={() => setWhatsappOpen(true)}
+              className="btn-techno-outline whitespace-nowrap inline-flex items-center gap-2 px-4 sm:px-7"
+              title="Mandar un mensaje por WhatsApp a los compradores de este evento, por tipo de entrada"
+            >
+              <WhatsAppIcon className="w-4 h-4" /> <span className="hidden sm:inline">WhatsApp</span>
+            </button>
+          )}
           <button
             onClick={exportarExcel}
             disabled={exportando}
@@ -3668,6 +3679,14 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
           ventas={deliveries.filter((d) => d.eventId === filtros.evento)}
           onClose={() => setUbicacionOpen(false)}
           onListo={() => void reload()}
+        />
+      )}
+
+      {whatsappOpen && filtros.evento !== TODOS && events.find((e) => e.id === filtros.evento) && (
+        <WhatsappVariosModal
+          evento={events.find((e) => e.id === filtros.evento)!}
+          ventas={deliveries.filter((d) => d.eventId === filtros.evento)}
+          onClose={() => setWhatsappOpen(false)}
         />
       )}
 
