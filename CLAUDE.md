@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql` → `v64_busqueda_puerta.sql` → `v65_mis_entradas.sql` → `v66_historial_puerta.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql` → `v64_busqueda_puerta.sql` → `v65_mis_entradas.sql` → `v66_historial_puerta.sql` → `v67_cedula_ventas.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -3250,8 +3250,29 @@ elegido, botón **"WhatsApp"** (`WhatsappVariosModal`):
   (`localStorage`, por evento y texto): cambiar el texto empieza de cero. Tocar la marca la saca.
   Abierto no es mandado: el mensaje se manda en WhatsApp.
 - Lógica en `src/lib/whatsappVarios.ts`, probada con `scripts/probar-whatsapp-varios.mjs`
-  (21 chequeos). Probado en navegador con ventas inventadas (375 px). **No probado con el panel
+  (25 chequeos). Probado en navegador con ventas inventadas (375 px). **No probado con el panel
   logueado.**
+
+**v67 — La foto de la cédula queda guardada en la venta.** Cuando la persona la manda por
+WhatsApp, en esa misma lista cada fila tiene un botón de **cédula** (`CedulaVentaModal`): se
+pega la foto con Ctrl+V desde WhatsApp Web (o se arrastra, o se elige) y se tilda **"Edad
+comprobada"**. Se guarda en todas las compras de esa persona en la lista (`guardarCedula`).
+
+- Columnas `ticket_deliveries.id_photo_path`, `id_checked_at` e `id_checked_by` (este último
+  lo pone un trigger con `auth.uid()`; lo que mande el navegador no cuenta).
+- **La foto va al bucket privado `comprobantes`** (v39), carpeta `cedulas/`: sólo staff, URL
+  firmada de 5 min. **No** a `id-photos` (cumpleaños), que también lee el rol `cumples`. No hizo
+  falta ninguna política nueva.
+- El botón se ve gris (sin foto), ámbar (foto sin comprobar) o verde (comprobada), y arriba de
+  la lista hay un filtro **Cédula: Todas · Sin foto · Sin comprobar · Comprobadas**: con "Sin
+  foto" y "Abrir el siguiente" se le vuelve a escribir sólo a los que faltan.
+- Mismo manejo de archivos que la devolución (v51): lo subido y no guardado se borra al
+  cerrar, el reemplazado se borra después de guardar, y borrar la venta borra la foto.
+- Sin v67, guardar dice "Falta correr la migración v67".
+- Probado: v67 en pglite (6 chequeos: dos corridas, quién lo comprobó lo pone la base y no
+  cambia al tocar otra cosa, desmarcar lo limpia) y en navegador con Supabase simulado (pegar
+  con Ctrl+V, guardar en las dos compras de una persona, reemplazar borra la anterior).
+  **No probado con el panel logueado ni subiendo a Storage de verdad.**
 
 ### Pedidos repetidos: que no se confirme dos veces la misma compra (sin migración)
 

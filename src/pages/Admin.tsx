@@ -3006,7 +3006,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     const r = await borrarVentas(elegidas, (id) => {
       const d = deliveries.find((x) => x.id === id);
       // Los de pago (v45) y el de la devolución (v51).
-      return d ? [...comprobantes(d).map((c) => c.path), ...(d.refundReceiptPath ? [d.refundReceiptPath] : [])] : [];
+      return d ? [...comprobantes(d).map((c) => c.path), ...(d.refundReceiptPath ? [d.refundReceiptPath] : []), ...(d.idPhotoPath ? [d.idPhotoPath] : [])] : [];
     });
     setBorrandoLote(false);
     await reload();
@@ -3217,6 +3217,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
     // Borrar la fila no borra el archivo del bucket (misma lección que v17).
     for (const c of comprobantes(d)) await removeComprobante(c.path);
     if (d.refundReceiptPath) await removeComprobante(d.refundReceiptPath);
+    if (d.idPhotoPath) await removeComprobante(d.idPhotoPath);
     await reload();
     toast.success("Cliente eliminado");
   };
@@ -3687,6 +3688,7 @@ const DeliveriesAdmin = ({ irA }: { irA?: IrA | null }) => {
           evento={events.find((e) => e.id === filtros.evento)!}
           ventas={deliveries.filter((d) => d.eventId === filtros.evento)}
           onClose={() => setWhatsappOpen(false)}
+          onListo={() => reload()}
         />
       )}
 

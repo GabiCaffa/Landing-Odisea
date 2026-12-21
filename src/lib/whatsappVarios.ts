@@ -23,6 +23,9 @@ export interface VentaWa {
   origin: string;
   orderCode?: string;
   tickets: { ticketTypeId: string; name: string; quantity: number }[];
+  /** Foto de la cédula y edad comprobada (v67). */
+  idPhotoPath?: string;
+  idCheckedAt?: string;
 }
 
 /** Las ventas sin desglose van a un tipo propio, para poder elegirlas igual. */
@@ -95,6 +98,12 @@ export interface Destinatario {
   entradas: { name: string; quantity: number }[];
   pedidos: string[];
   ventas: number;
+  /** Las ventas de esta fila: ahí se guarda la cédula. */
+  ventaIds: string[];
+  /** La foto de la cédula, si alguna de sus ventas la tiene (v67). */
+  cedula: string | null;
+  /** La edad está comprobada en TODAS sus ventas de la lista. */
+  comprobada: boolean;
 }
 
 /**
@@ -120,8 +129,14 @@ export function destinatarios(ventas: VentaWa[], tipos: Set<string>, estados: Es
         entradas: [],
         pedidos: [],
         ventas: 0,
+        ventaIds: [],
+        cedula: null,
+        comprobada: true,
       } satisfies Destinatario);
     d.ventas += 1;
+    d.ventaIds.push(v.id);
+    if (!d.cedula && v.idPhotoPath) d.cedula = v.idPhotoPath;
+    if (!v.idCheckedAt) d.comprobada = false;
     if (v.orderCode && !d.pedidos.includes(v.orderCode)) d.pedidos.push(v.orderCode);
     for (const l of lineas) {
       const ya = d.entradas.find((e) => e.name === l.name);
@@ -131,6 +146,15 @@ export function destinatarios(ventas: VentaWa[], tipos: Set<string>, estados: Es
     por.set(clave, d);
   }
   return [...por.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}
+
+export type FiltroCedula = "todas" | "sin_foto" | "sin_comprobar" | "comprobadas";
+
+export function pasaCedula(d: Destinatario, f: FiltroCedula): boolean {
+  if (f === "sin_foto") return !d.cedula;
+  if (f === "sin_comprobar") return !d.comprobada;
+  if (f === "comprobadas") return d.comprobada;
+  return true;
 }
 
 /** "2 VIP +30 y 1 General". */

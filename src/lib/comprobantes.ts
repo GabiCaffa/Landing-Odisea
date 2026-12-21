@@ -48,14 +48,16 @@ function traducir(message: string): string {
  * La carpeta es el mes, sólo para que el bucket se pueda recorrer a mano.
  */
 export async function uploadComprobante(
-  file: File
+  file: File,
+  /** Carpeta de arriba (ej. "cedulas"); sin ella, el mes. */
+  carpeta?: string
 ): Promise<{ ok: boolean; path?: string; error?: string }> {
   try {
     const pdf = file.type === "application/pdf";
     const blob = pdf ? file : await compressImageToBlob(file, 1600, 0.85);
     const mes = new Date().toISOString().slice(0, 7);
     const nombre = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${pdf ? "pdf" : "jpg"}`;
-    const path = `${mes}/${nombre}`;
+    const path = carpeta ? `${carpeta}/${mes}/${nombre}` : `${mes}/${nombre}`;
     const { error } = await supabase.storage
       .from(COMPROBANTES_BUCKET)
       .upload(path, blob, { contentType: pdf ? "application/pdf" : "image/jpeg", upsert: false });
