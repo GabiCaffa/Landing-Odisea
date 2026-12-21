@@ -14,11 +14,13 @@ import {
   filtrarDestinatarios,
   linkWhatsapp,
   pasaCedula,
+  targetDe,
   textoEntradas,
   tiposDe,
   type Destinatario,
   type EstadosWa,
   type FiltroCedula,
+  type ModoWa,
 } from "@/lib/whatsappVarios";
 
 /**
@@ -41,6 +43,24 @@ const ESTADOS: { id: EstadosWa; texto: string }[] = [
 ];
 
 const CLAVE_MENSAJE = "wa-varios-mensaje";
+const CLAVE_MODO = "wa-varios-modo";
+
+/** En el celular wa.me ya abre la app; las opciones son para la compu. */
+const esCelular = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
+const MODOS: { id: ModoWa; texto: string; ayuda: string }[] = [
+  {
+    id: "web",
+    texto: "WhatsApp Web",
+    ayuda: "Todos los chats se abren en la misma pestaña, no una nueva por persona.",
+  },
+  {
+    id: "app",
+    texto: "App de WhatsApp",
+    ayuda:
+      "Lo más rápido: salta de chat al instante. Necesita WhatsApp instalado en la compu; la primera vez el navegador pregunta si abrirla (tildá que siempre).",
+  },
+];
 
 const FILTROS_CEDULA: { id: FiltroCedula; texto: string }[] = [
   { id: "todas", texto: "Todas" },
@@ -85,6 +105,15 @@ const WhatsappVariosModal = ({
     () => localStorage.getItem(CLAVE_MENSAJE) || MENSAJES_RAPIDOS[0].texto,
   );
   const [busqueda, setBusqueda] = useState("");
+  const celular = useMemo(esCelular, []);
+  const [modoElegido, setModoElegido] = useState<ModoWa>(() =>
+    localStorage.getItem(CLAVE_MODO) === "app" ? "app" : "web",
+  );
+  const modo: ModoWa = celular ? "wa" : modoElegido;
+  const elegirModo = (m: ModoWa) => {
+    setModoElegido(m);
+    localStorage.setItem(CLAVE_MODO, m);
+  };
 
   useEffect(() => {
     localStorage.setItem(CLAVE_MENSAJE, mensaje);
@@ -137,9 +166,17 @@ const WhatsappVariosModal = ({
 
   const abrirSiguiente = () => {
     if (!siguiente || vacio) return;
-    const url = linkWhatsapp(siguiente, armarMensaje(mensaje, siguiente, evento.name));
+    const url = linkWhatsapp(siguiente, armarMensaje(mensaje, siguiente, evento.name), modo);
     if (!url) return;
-    window.open(url, "_blank", "noopener,noreferrer");
+    if (modo === "app") {
+      window.location.href = url;
+    } else if (modo === "web") {
+      // Con nombre y SIN noopener, para que reuse la pestaña de WhatsApp Web.
+      const w = window.open(url, targetDe(modo));
+      if (w) w.opener = null;
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
     marcar(siguiente.clave);
   };
 
@@ -159,6 +196,9 @@ const WhatsappVariosModal = ({
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs text-muted-foreground">
         {conTel.length ? `Chats abiertos: ${yaAbiertos} de ${conTel.length}` : "Nadie con teléfono"}
+        {!celular && siguiente && (
+          <span className="block">Mandalo con Enter, volvé acá y apretá Enter para el siguiente.</span>
+        )}
       </p>
       <div className="flex gap-2">
         <button type="button" onClick={onClose} className="btn-techno-outline">
@@ -318,6 +358,28 @@ const WhatsappVariosModal = ({
               );
             })}
           </div>
+          {!celular && (
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs" role="radiogroup" aria-label="Abrir en">
+                <span className="text-muted-foreground">Abrir en:</span>
+                {MODOS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={modoElegido === m.id}
+                    onClick={() => elegirModo(m.id)}
+                    className={`min-h-[32px] border px-2.5 ${
+                      modoElegido === m.id ? "border-celeste bg-celeste/15 font-semibold" : "border-border"
+                    }`}
+                  >
+                    {m.texto}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">{MODOS.find((m) => m.id === modoElegido)?.ayuda}</p>
+            </div>
+          )}
           <p className="text-xs text-muted-foreground">
             Cada botón abre el chat con el mensaje escrito: lo mandás desde tu WhatsApp. Queda marcado a quién ya se
             lo abriste en este navegador.
@@ -342,7 +404,7 @@ const WhatsappVariosModal = ({
           ) : (
             <ul className="divide-y divide-border border border-border">
               {visibles.map((d) => {
-                const url = vacio ? null : linkWhatsapp(d, armarMensaje(mensaje, d, evento.name));
+                const url = vacio ? null : linkWhatsapp(d, armarMensaje(mensaje, d, evento.name), modo);
                 const abierto = abiertos.has(d.clave);
                 return (
                   <li key={d.clave} className="flex items-center gap-3 px-3 py-2 text-sm">
@@ -383,8 +445,8 @@ const WhatsappVariosModal = ({
                     {url ? (
                       <a
                         href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        target={targetDe(modo)}
+                        rel={modo === "wa" ? "noopener noreferrer" : "noreferrer"}
                         onClick={() => marcar(d.clave)}
                         className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 border border-border px-3 text-xs font-semibold hover:bg-secondary"
                         aria-label={`Abrir WhatsApp con ${d.nombre}`}

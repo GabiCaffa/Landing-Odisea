@@ -3246,11 +3246,22 @@ elegido, botón **"WhatsApp"** (`WhatsappVariosModal`):
   mensaje escrito (`wa.me`), y "Abrir el siguiente" va de a uno. Mandar a muchos sin abrir cada
   chat necesita la API de WhatsApp Business. **"Copiar teléfonos"** los copia separados por coma,
   para armar una lista de difusión. Sin teléfono, la fila lo dice y muestra el mail.
+- **Más rápido en la compu: "Abrir en"** (se recuerda en el navegador; en el celular no aparece
+  y se usa wa.me, que ya abre la app):
+  - **WhatsApp Web**: todos los chats en LA MISMA pestaña (`web.whatsapp.com/send` con
+    `window.open` a una pestaña con nombre, `odisea-whatsapp`), no una nueva por persona.
+    Igual recarga WhatsApp Web en cada chat (unos segundos).
+  - **App de WhatsApp** (`whatsapp://send`): la app de escritorio salta de chat al instante. Es
+    lo más rápido; la primera vez el navegador pregunta si abrirla.
+  - El botón "Abrir el siguiente" se queda con el foco: se manda con Enter en WhatsApp, se
+    vuelve al panel y Enter abre el siguiente. Mandar sin abrir cada chat sigue necesitando la
+    API de WhatsApp Business (o automatizar WhatsApp Web, que va contra sus reglas y puede
+    hacer que bloqueen el número).
 - **Queda marcado "Abierto"** a quién ya se le abrió el chat con ESE mensaje, en ese navegador
   (`localStorage`, por evento y texto): cambiar el texto empieza de cero. Tocar la marca la saca.
   Abierto no es mandado: el mensaje se manda en WhatsApp.
 - Lógica en `src/lib/whatsappVarios.ts`, probada con `scripts/probar-whatsapp-varios.mjs`
-  (25 chequeos). Probado en navegador con ventas inventadas (375 px). **No probado con el panel
+  (28 chequeos). Probado en navegador con ventas inventadas (375 px). **No probado con el panel
   logueado.**
 
 **v67 — La foto de la cédula queda guardada en la venta.** Cuando la persona la manda por

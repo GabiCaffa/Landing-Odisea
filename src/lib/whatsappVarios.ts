@@ -174,9 +174,28 @@ export function armarMensaje(plantilla: string, d: Destinatario, evento: string)
     .replace(/\{entradas\}/gi, textoEntradas(d.entradas));
 }
 
-export function linkWhatsapp(d: Destinatario, mensaje: string): string | null {
-  return d.telefono ? `https://wa.me/${d.telefono}?text=${encodeURIComponent(mensaje)}` : null;
+/**
+ * Dónde se abre cada chat:
+ * - `wa`: wa.me (el celular abre la app; en la compu, una pestaña nueva por chat).
+ * - `web`: WhatsApp Web, siempre en LA MISMA pestaña (la que se abrió primero).
+ * - `app`: la app de WhatsApp de la compu (`whatsapp://`), que cambia de chat al
+ *   instante sin recargar nada. Es lo más rápido; hay que tenerla instalada.
+ */
+export type ModoWa = "wa" | "web" | "app";
+
+/** Nombre de la pestaña de WhatsApp Web: abrir otro chat la reusa. */
+export const PESTANA_WA = "odisea-whatsapp";
+
+export function linkWhatsapp(d: Destinatario, mensaje: string, modo: ModoWa = "wa"): string | null {
+  if (!d.telefono) return null;
+  const texto = encodeURIComponent(mensaje);
+  if (modo === "web") return `https://web.whatsapp.com/send?phone=${d.telefono}&text=${texto}`;
+  if (modo === "app") return `whatsapp://send?phone=${d.telefono}&text=${texto}`;
+  return `https://wa.me/${d.telefono}?text=${texto}`;
 }
+
+/** `target` del link según el modo: la app no abre pestaña. */
+export const targetDe = (modo: ModoWa) => (modo === "web" ? PESTANA_WA : modo === "app" ? "_self" : "_blank");
 
 /** Buscar en la lista por nombre, teléfono o email, sin tildes. */
 export function filtrarDestinatarios(lista: Destinatario[], texto: string): Destinatario[] {

@@ -60,6 +60,9 @@ check(W.textoEntradas([{ name: "VIP", quantity: 2 }, { name: "General", quantity
 const link = W.linkWhatsapp(jose, "Hola & chau?");
 check(link === "https://wa.me/59899123456?text=Hola%20%26%20chau%3F", "link: " + link);
 check(W.linkWhatsapp(ana, "x") === null, "sin teléfono no hay link");
+check(W.linkWhatsapp(jose, "a b", "web") === "https://web.whatsapp.com/send?phone=59899123456&text=a%20b", "web");
+check(W.linkWhatsapp(jose, "a b", "app") === "whatsapp://send?phone=59899123456&text=a%20b", "app");
+check(W.targetDe("web") === W.PESTANA_WA && W.targetDe("wa") === "_blank" && W.targetDe("app") === "_self", "targets");
 
 // Cédula (v67)
 const conCed = [
