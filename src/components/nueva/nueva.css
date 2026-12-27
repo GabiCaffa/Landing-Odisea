@@ -211,6 +211,59 @@
   }
 }
 
+/* ── Hero con varias fechas que pasan solas (HeroFechas) ──
+   Las diapositivas se apilan en la misma celda: el hero mide lo que la más
+   alta y no salta al cambiar. */
+.nv-hero__aura {
+  transition: opacity 0.9s ease;
+}
+.nv-hero__diapo {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  /* La que se va sale rápido y la que entra espera: no se ven las dos encimadas. */
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+}
+.nv-hero__diapo--activa {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.55s ease 0.35s, visibility 0s;
+}
+.nv-hero__titulo--largo {
+  font-size: clamp(2.6rem, 11vw, 8.5rem);
+}
+.nv-hero__puntos {
+  grid-area: 2 / 1;
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 1.25rem;
+}
+.nv-hero__punto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+.nv-hero__punto span {
+  display: block;
+  height: 4px;
+  width: 26px;
+  background: rgba(244, 239, 230, 0.3);
+  transition: background 0.3s, width 0.3s;
+}
+.nv-hero__punto--activo span {
+  width: 40px;
+  background: var(--nv-acento);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-hero__diapo,
+  .nv-hero__diapo--activa,
+  .nv-hero__aura {
+    transition: none;
+  }
+}
+
 /* ── Cinta de fechas que corre ── */
 .nv-cinta {
   overflow: hidden;
