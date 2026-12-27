@@ -2131,6 +2131,28 @@ se sacó). El degradé va en los botones, la cinta y la palabra resaltada de los
   evento cancelado y uno que no existe. **No probado:** una fiesta de varios días ni un
   teaser (no había ninguno cargado), ni con sesión iniciada.
 
+### Hero de la home: las fechas a la venta van pasando (sin migración)
+
+**Sin banners activos** (pestaña Banners), el hero de la home ya no muestra una sola fecha:
+pasan solas **las fechas que se pueden comprar** (ni agotadas ni teaser, ni finalizadas o
+canceladas), en el orden de la home y hasta 4 (`fechasDelHero` / `HeroFechas` en
+`HomeNueva.tsx`). Cada una con el mismo diseño de antes (título gigante, fecha, lugar,
+"Comprar entradas" y el flyer; el fondo se tiñe con su flyer). Pedido del autor para las
+fechas de Punta del Este (Paradise 02/01 y Oversize XXL 09/01) junto con Año Nuevo, en vez de
+banners de imagen. **Si se carga un banner activo, vuelve a mandar el slider de banners.**
+
+- Cambia cada 6 s; se frena con el mouse encima, con la pestaña oculta, fuera de pantalla y
+  con `prefers-reduced-motion`. Puntitos de 44 px para elegir y se desliza con el dedo.
+- **Las diapositivas se apilan en la misma celda de la grilla** y sólo cambia la opacidad (la
+  que se va sale en 0,35 s y la que entra espera): el hero mide lo que la más alta y lo de
+  abajo no salta. Las ocultas van `aria-hidden` + `inert`. Un solo `<h1>` (la primera).
+- Rótulo "Próxima fecha" en la primera y "También a la venta" en las demás.
+- Nombres de más de 16 letras van más chicos (`nv-hero__titulo--largo`), y del lugar se
+  muestra lo que está antes de " - " (sin la dirección).
+- Probado con la build contra la base real en 375×812 y 1440×900 (las tres fechas, puntitos).
+  En 375 px el hero mide 837 px con la fecha de nombre más largo: los puntitos quedan apenas
+  debajo del borde, el botón de compra se ve.
+
 ### Croquis 3D del predio (sin migración)
 
 En la página del evento, al lado de "Ver en Instagram", aparece **"Ver el mapa 3D"** si el

@@ -96,9 +96,10 @@ const useAparecer = () => {
 
 /**
  * El carrusel de banners que carga el staff desde el panel (v27), el mismo
- * componente de hoy. Sin banners, la próxima fecha a pantalla completa.
+ * componente de hoy. Sin banners, las fechas a la venta a pantalla completa,
+ * pasando solas (`HeroFechas`).
  */
-const CarruselPrincipal = ({ principal }: { principal?: EntradaCarrusel }) => {
+const CarruselPrincipal = ({ fechas }: { fechas: EntradaCarrusel[] }) => {
   const [banners, setBanners] = useState<SiteBanner[] | null>(null);
   useEffect(() => {
     let vivo = true;
@@ -117,50 +118,160 @@ const CarruselPrincipal = ({ principal }: { principal?: EntradaCarrusel }) => {
         <HeroBanners banners={banners} />
       </div>
     );
-  return principal ? <HeroFecha e={principal} /> : <div className="h-16" />;
+  return fechas.length > 0 ? <HeroFechas fechas={fechas} /> : <div className="h-16" />;
 };
 
-const HeroFecha = ({ e }: { e: EntradaCarrusel }) => {
-  const f = partesFecha(e.destino.date);
-  const flyer = e.destino.image;
-  const teaser = e.revealAt ? esProximamente(e.revealAt) : false;
+/** Cuántas fechas pasan como máximo en el hero, y cada cuánto. */
+const MAX_FECHAS_HERO = 4;
+const MS_POR_FECHA = 6000;
+
+/**
+ * Las fechas que van en el hero: las que se pueden comprar (ni agotadas ni
+ * teaser), en el orden de la home. Si no hay ninguna, la primera que haya,
+ * como antes.
+ */
+const fechasDelHero = (fechas: EntradaCarrusel[], ahora = Date.now()): EntradaCarrusel[] => {
+  const aLaVenta = fechas.filter((e) => !e.agotado && !(e.revealAt && esProximamente(e.revealAt, ahora)));
+  if (aLaVenta.length > 0) return aLaVenta.slice(0, MAX_FECHAS_HERO);
+  return fechas.slice(0, 1);
+};
+
+/**
+ * El hero de la próxima fecha, con varias fechas que van pasando solas.
+ *
+ * - **Todas las diapositivas se apilan en la misma celda de la grilla** y sólo
+ *   cambia cuál se ve (opacidad). Así el hero mide lo que la más alta y lo de
+ *   abajo no salta cuando una fecha tiene el nombre más largo que otra.
+ * - Avanza cada 6 s, se frena con la pestaña oculta, fuera de pantalla, con el
+ *   mouse encima o con `prefers-reduced-motion` (mismas reglas que `HeroBanners`).
+ * - Los puntitos eligen una; también se desliza con el dedo.
+ * - Un solo `<h1>` (la primera); las demás llevan el mismo estilo en un `<p>`.
+ */
+const HeroFechas = ({ fechas }: { fechas: EntradaCarrusel[] }) => {
+  const [actual, setActual] = useState(0);
+  const [pausa, setPausa] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const ref = useRef<HTMLElement>(null);
+  const toque = useRef<number | null>(null);
+  const total = fechas.length;
+  const i = actual < total ? actual : 0;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.2 });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (total <= 1 || pausa || !visible) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setTimeout(() => {
+      if (!document.hidden) setActual((n) => (n + 1) % total);
+    }, MS_POR_FECHA);
+    return () => window.clearTimeout(id);
+  }, [total, pausa, visible, actual]);
+
+  const ir = (n: number) => setActual(((n % total) + total) % total);
+
   return (
-    <section className="nv-hero">
-      {flyer && (
-        <div
-          aria-hidden="true"
-          className="nv-hero__aura"
-          style={{ backgroundImage: `url("${imagenRedimensionada(flyer, 160)}")` }}
-        />
+    <section
+      ref={ref}
+      className="nv-hero"
+      aria-roledescription={total > 1 ? "carrusel" : undefined}
+      aria-label={total > 1 ? "Próximas fechas" : undefined}
+      onMouseEnter={() => setPausa(true)}
+      onMouseLeave={() => setPausa(false)}
+      onTouchStart={(ev) => (toque.current = ev.touches[0].clientX)}
+      onTouchEnd={(ev) => {
+        if (toque.current === null || total <= 1) return;
+        const dx = ev.changedTouches[0].clientX - toque.current;
+        toque.current = null;
+        if (Math.abs(dx) > 50) ir(i + (dx < 0 ? 1 : -1));
+      }}
+    >
+      {fechas.map((e, n) =>
+        e.destino.image ? (
+          <div
+            key={e.destino.id}
+            aria-hidden="true"
+            className="nv-hero__aura"
+            style={{
+              backgroundImage: `url("${imagenRedimensionada(e.destino.image, 160)}")`,
+              opacity: n === i ? undefined : 0,
+            }}
+          />
+        ) : null
       )}
-      <div className="nv-ancho grid w-full items-end gap-8 lg:grid-cols-[1fr_auto]">
-        <div>
-          <p className="nv-rotulo mb-5 flex items-center gap-3 text-[var(--nv-acento)]">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--nv-acento)]" />
-            Próxima fecha
-          </p>
-          <h1 className="nv-display nv-hero__titulo">{e.nombre}</h1>
-          <p className="nv-display mt-5 text-3xl sm:text-4xl">
-            {f.semana} {f.corta}
-            {e.lugar && <span className="text-[var(--nv-gris)]"> · {e.lugar}</span>}
-          </p>
-          <Link to={destinoDe(e)} className="nv-boton mt-8 w-full sm:w-auto sm:min-w-[280px]">
-            {e.agotado ? "Ver la fecha" : teaser ? "Ver qué se viene" : "Comprar entradas"}
-            <ArrowRight className="nv-flecha h-6 w-6" strokeWidth={2.5} />
-          </Link>
-        </div>
-        {flyer && !teaser && (
-          <Link to={destinoDe(e)} className="order-first justify-self-start lg:order-none lg:justify-self-end">
-            <img
-              src={imagenRedimensionada(flyer, 800)}
-              alt={`Flyer de ${e.nombre}`}
-              className="nv-hero__flyer"
-              {...({ fetchpriority: "high" } as object)}
-            />
-          </Link>
+      <div className="nv-ancho grid w-full">
+        {fechas.map((e, n) => (
+          <DiapositivaFecha key={e.destino.id} e={e} primera={n === 0} activa={n === i} />
+        ))}
+        {total > 1 && (
+          <div className="nv-hero__puntos" role="group" aria-label="Elegir fecha">
+            {fechas.map((e, n) => (
+              <button
+                key={e.destino.id}
+                type="button"
+                className={`nv-hero__punto ${n === i ? "nv-hero__punto--activo" : ""}`}
+                aria-label={`Ver ${e.nombre}`}
+                aria-current={n === i ? "true" : undefined}
+                onClick={() => ir(n)}
+              >
+                <span />
+              </button>
+            ))}
+          </div>
         )}
       </div>
     </section>
+  );
+};
+
+const DiapositivaFecha = ({ e, primera, activa }: { e: EntradaCarrusel; primera: boolean; activa: boolean }) => {
+  const f = partesFecha(e.destino.date);
+  const flyer = e.destino.image;
+  const teaser = e.revealAt ? esProximamente(e.revealAt) : false;
+  const Titulo = primera ? "h1" : "p";
+  // Un nombre largo ("PARADISE - 2 FANCY X ODISEA X SET") a 13rem no entra en una pantalla.
+  const largo = e.nombre.trim().length > 16;
+  // "Centro de Convenciones de Punta del Este - Av. Pedragosa…": en el hero va sólo el lugar.
+  const lugar = e.lugar?.split(" - ")[0].trim();
+  return (
+    <div
+      className={`nv-hero__diapo grid w-full items-end gap-8 lg:grid-cols-[1fr_auto] ${activa ? "nv-hero__diapo--activa" : ""}`}
+      aria-hidden={activa ? undefined : true}
+      // Las que no se ven no reciben el foco del teclado.
+      {...(activa ? {} : ({ inert: "" } as object))}
+    >
+      <div>
+        <p className="nv-rotulo mb-5 flex items-center gap-3 text-[var(--nv-acento)]">
+          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--nv-acento)]" />
+          {primera ? "Próxima fecha" : "También a la venta"}
+        </p>
+        <Titulo className={`nv-display nv-hero__titulo ${largo ? "nv-hero__titulo--largo" : ""}`}>{e.nombre}</Titulo>
+        <p className="nv-display mt-5 text-3xl sm:text-4xl">
+          {f.semana} {f.corta}
+          {lugar && <span className="text-[var(--nv-gris)]"> · {lugar}</span>}
+        </p>
+        <Link to={destinoDe(e)} className="nv-boton mt-8 w-full sm:w-auto sm:min-w-[280px]">
+          {e.agotado ? "Ver la fecha" : teaser ? "Ver qué se viene" : "Comprar entradas"}
+          <ArrowRight className="nv-flecha h-6 w-6" strokeWidth={2.5} />
+        </Link>
+      </div>
+      {flyer && !teaser && (
+        <Link to={destinoDe(e)} className="order-first justify-self-start lg:order-none lg:justify-self-end">
+          <img
+            src={imagenRedimensionada(flyer, 800)}
+            alt={`Flyer de ${e.nombre}`}
+            className="nv-hero__flyer"
+            loading={primera ? "eager" : "lazy"}
+            {...(primera ? ({ fetchpriority: "high" } as object) : {})}
+          />
+        </Link>
+      )}
+    </div>
   );
 };
 
@@ -583,7 +694,7 @@ const HomeNueva = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [events, ahora]
   );
-  const principal = fechas.find((e) => !e.agotado) ?? fechas[0];
+  const delHero = useMemo(() => fechasDelHero(fechas, ahora), [fechas, ahora]);
   const raiz = useAparecer();
 
   // El título de la home vive en index.html y en ningún otro lado (§6.8): no se toca acá.
@@ -592,7 +703,7 @@ const HomeNueva = () => {
     <div ref={raiz} className="nv">
       <NavNueva />
       <main>
-        <CarruselPrincipal principal={principal} />
+        <CarruselPrincipal fechas={delHero} />
         <Cinta fechas={fechas.filter((e) => !e.agotado)} />
         {/* Sólo con el tema Año Nuevo: cuánto falta para el 2027. */}
         <CuentaRegresiva />
