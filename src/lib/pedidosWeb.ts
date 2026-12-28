@@ -45,6 +45,8 @@ export interface PedidoWeb {
   lines: LineaPedido[];
   /** Total con las promos descontadas: el mismo TOTAL del mensaje. */
   total: number;
+  /** Código del beneficio para los que ya compraron (v68), si se aplicó. */
+  beneficio?: string | null;
 }
 
 /**
@@ -91,6 +93,8 @@ export function registrarPedidoWeb(p: PedidoWeb): Promise<boolean> {
         promo_id: l.promoId ?? null,
       })),
       p_value: p.total,
+      // Sólo si hay: sin v68 corrida, un parámetro de más haría fallar el pedido.
+      ...(p.beneficio ? { p_beneficio: p.beneficio } : {}),
     }),
   })
     .then(async (res) => {

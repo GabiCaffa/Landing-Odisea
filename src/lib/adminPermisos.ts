@@ -42,6 +42,7 @@ export type AdminTab =
   | "gallery"
   | "voting"
   | "raffles"
+  | "benefits"
   | "deliveries"
   | "history"
   | "expenses"
@@ -223,6 +224,8 @@ export const PERMISO_DE_TAB: Record<AdminTab, Permiso> = {
   voting: "votacion",
   // Sorteos entre compradores (v58): ve nombres, mails y teléfonos de los que compraron.
   raffles: "entregas",
+  // Beneficio para los que ya compraron (v68): la lista son los mails de los compradores.
+  benefits: "entregas",
   deliveries: "entregas",
   // La historia son montos y compradores: lo mismo que Entregas (v47).
   history: "entregas",
@@ -245,6 +248,7 @@ export const ORDEN_TABS: readonly AdminTab[] = [
   "transfers",
   "expenses",
   "mails",
+  "benefits",
   "birthdays",
   "accounts",
   "users",

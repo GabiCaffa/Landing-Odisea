@@ -198,6 +198,7 @@ function interpretar(
   const notes = [
     data.birthdayPromo ? "PROMO CUMPLEAÑOS" : "",
     ...data.promos,
+    ...data.beneficios.map((b) => `Beneficio ${b}`),
     data.documentId ? `Doc: ${data.documentId}` : "",
     unmatched.length ? `Sin cruzar: ${unmatched.join(", ")}` : "",
   ]
@@ -411,7 +412,12 @@ const CargarVentasModal = ({
       ),
       ...revisarEvento(selectedEvent),
       ...revisarMoneda(data.currency, selectedEvent?.currency),
-      ...revisarPrecios(lines, selectedEvent?.tickets ?? [], selectedEvent?.currency),
+      // Las líneas con el beneficio de los que ya compraron (v68) vienen descontadas, como las de promo.
+      ...revisarPrecios(
+        lines.filter((l) => !data.beneficios.some((b) => foldText(b).includes(` en ${foldText(l.name)} (`))),
+        selectedEvent?.tickets ?? [],
+        selectedEvent?.currency
+      ),
       ...actual.parsed.warnings.map((texto): AvisoVenta => ({ nivel: "aviso", texto })),
     ];
   }, [actual, estado?.guardadaId, estado?.comprobante?.hash, existing, events]);
@@ -810,6 +816,11 @@ const CargarVentasModal = ({
               {data.promos.map((p) => (
                 <Fila key={p} label="Promo">
                   <span className="font-semibold text-celeste-deep">{p}</span>
+                </Fila>
+              ))}
+              {data.beneficios.map((b) => (
+                <Fila key={b} label="Beneficio">
+                  <span className="font-semibold text-celeste-deep">{b}</span>
                 </Fila>
               ))}
               {actual.promosSinCruzar.length > 0 && (
