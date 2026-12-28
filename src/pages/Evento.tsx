@@ -22,6 +22,7 @@ import { fmtPrecio } from "@/lib/moneda";
 import { tieneCroquis } from "@/croquis/eventos";
 import SorteoDestacado from "@/components/SorteoDestacado";
 import { leerCarrito } from "@/lib/recuperarCarrito";
+import { leerBeneficio } from "@/lib/beneficios";
 
 const CompraEntradas = lazy(() => import("@/components/CompraEntradas"));
 
@@ -411,6 +412,8 @@ const Evento = () => {
                       diasDeLaFiesta={dias.length}
                       // El carrito abandonado que vuelve desde el mail (v60).
                       recuperado={leerCarrito(search, entradas)}
+                      // El beneficio de los que ya compraron, del link del mail (v68).
+                      beneficio={leerBeneficio(search)}
                     />
                   </Suspense>
                 </>

@@ -1,6 +1,7 @@
 import { ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  BadgePercent,
   Archive,
   ArrowRightLeft,
   Wallet,
@@ -168,6 +169,12 @@ const TAB_META: Record<AdminTab, TabMeta> = {
     icon: <Gift className="h-[18px] w-[18px]" />,
     kicker: "Entre los que compraron",
     title: "SORTEOS",
+  },
+  benefits: {
+    label: "Beneficios",
+    icon: <BadgePercent className="h-[18px] w-[18px]" />,
+    kicker: "Descuento para los que ya compraron",
+    title: "BENEFICIOS",
   },
   appearance: {
     label: "Apariencia",

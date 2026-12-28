@@ -102,7 +102,7 @@ bajo), se configura **Resend** como SMTP propio (dominio `odiseaoficial.com`, re
 `v29_ticket_stock.sql` → `v30_operador_banners_etiquetas.sql` →
 `v32_orden_eventos_home.sql` → `v33_galeria_eventos_anteriores.sql` → `v34_evento_etiqueta.sql` → `v35_votacion_disfraces.sql` → `v36_votacion_slug.sql` → `v37_galeria_albumes.sql` → `v38_album_link_externo.sql` →
 `v39_comprobantes_ventas.sql` → `v40_ventas_por_estado.sql` → `v41_pedidos_sin_vencimiento.sql` →
-`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql` → `v64_busqueda_puerta.sql` → `v65_mis_entradas.sql` → `v66_historial_puerta.sql` → `v67_cedula_ventas.sql`.
+`v42_votacion_ganadores.sql` → `v43_mi_pedido_y_cupo_lote.sql` → `v44_mis_pedidos.sql` → `v45_varios_comprobantes.sql` → `v46_cumples_con_evento.sql` → `v47_historia_odisea.sql` → `v48_moneda_evento.sql` → `v49_evento_proximamente.sql` → `v50_cancelados_y_devoluciones.sql` → `v51_comprobante_devolucion.sql` → `v52_roles_y_caja.sql` → `v53_orden_no_enviada.sql` → `v54_campanas_mail.sql` → `v55_carritos_abandonados.sql` → `v56_base_mailing.sql` → `v57_campana_varias_listas.sql` → `v58_sorteos.sql` → `v59_ticketera.sql` → `v60_carrito_vuelve.sql` → `v61_invitaciones.sql` → `v62_ubicacion_evento.sql` → `v63_rol_puerta.sql` → `v64_busqueda_puerta.sql` → `v65_mis_entradas.sql` → `v66_historial_puerta.sql` → `v67_cedula_ventas.sql` → `v68_beneficio_compradores.sql`.
 > **v39 y v40 nacieron como v35 y v36** en otra rama, al mismo tiempo que las votaciones
 > de Franco usaban esos números. Se renumeraron antes de correrlas: si alguna vez aparece
 > un `v35_comprobantes_ventas.sql` o `v36_ventas_por_estado.sql`, es la versión vieja.
@@ -3306,6 +3306,55 @@ comprobada"**. Se guarda en todas las compras de esa persona en la lista (`guard
   cambia al tocar otra cosa, desmarcar lo limpia) y en navegador con Supabase simulado (pegar
   con Ctrl+V, guardar en las dos compras de una persona, reemplazar borra la anterior).
   **No probado con el panel logueado ni subiendo a Storage de verdad.**
+
+### Beneficio por días para los que ya compraron (v68)
+
+Pedido del autor para **Año Nuevo Colonia**: los que compraron **Navidad Colonia** tienen 30% el
+28/12, 20% el 29/12 y desde el 30/12 el precio de siempre; sólo en la web, sólo ellos, ajustable
+cuando se quiera, con un mail avisándoles. Las promos (v21/v24) no sirven: son para todos.
+
+- **Pestaña Beneficios** (`BeneficiosAdmin`, mismo permiso que Entregas: la lista son mails de
+  compradores). Se crea el beneficio (nombre que ve el comprador, evento con descuento, eventos
+  que dan derecho) y sus **días**: desde / hasta / porcentaje, editables en cualquier momento (la
+  página toma lo nuevo al instante). Al crearlo arma la lista; "Sumar compradores nuevos" la
+  completa sin cambiarle el código a nadie.
+- **Quién tiene derecho**: ventas `pending`/`sent` de los eventos de origen con `value > 0`
+  (las invitaciones no). Un código por email (`beneficio_codigos`, 12 caracteres al azar).
+- **El código vale sólo con el MISMO mail** (decisión del autor). El link del mail es
+  `/evento/<slug>?beneficio=<código>`; la página pregunta `ver_beneficio(código, evento, email)`
+  (pública) medio segundo después de escribir el mail, y la base sólo dice el porcentaje, hasta
+  cuándo, el próximo tramo, el **primer nombre** y si el mail coincide: **nunca devuelve el mail**.
+  Con otro mail se ve "Tu 30% OFF se aplica comprando con el mismo mail…". A la medianoche pasa
+  solo al tramo siguiente (vuelve a preguntar cuando termina el actual).
+- **El porcentaje va sobre el precio de ticketera** (decisión del autor), como el "15% OFF": precio
+  de la web + comisión (`comision_ticketera`), redondeado como el tachado, menos el %. Con 15% de
+  comisión: $1000 → $805 al 30% y $920 al 20%; $700 → $564. Nunca más caro que el de la web. La
+  cuenta vive en `src/lib/beneficioPrecio.ts` (sin base, probada).
+- **Beneficio y promo no se suman**: por línea gana el que más descuenta.
+- **Mensaje de WhatsApp**: línea `BENEFICIO: <nombre> 30% en General (-$390)` por tipo, con el
+  subtotal ya descontado (los ítems siguen sumando el TOTAL). Se tocaron `buildPurchaseMessage` y
+  `parsePurchaseMessage` a la vez; Cargar ventas lo muestra, lo anota en Notas (no cuenta como
+  comentario) y no avisa "¿lote anterior?" en esas líneas.
+- **El pedido** (`crear_pedido_web`, ahora con `p_beneficio` opcional) guarda
+  `beneficio_codigo_id` y `beneficio_porcentaje` sólo si el código es de ese evento, de ese mail y
+  hay tramo vigente; si no, se guarda igual sin beneficio. El front manda `p_beneficio` sólo si se
+  aplicó (sin v68 corrida, un parámetro de más haría fallar el pedido). El total sigue validado
+  como antes (≤ lista): lo confirma el staff con el comprobante.
+- **El mail** (`api/beneficio.js` + `api/_beneficio.js`, mismo molde que la ubicación): asunto y
+  HTML editables (se guardan en el navegador por beneficio), vista previa, "Mandarme una prueba"
+  (con tu propio código si estás en la lista), "Mandar a los que faltan" o a los tildados. Tandas
+  de 100, marca cada tanda (`marcar_beneficio_enviado`), nunca repite. **Es publicidad**: lleva
+  baja y `List-Unsubscribe` y no le llega a quien se dio de baja (v54). Variables `{{nombre}}`
+  `{{evento}}` `{{fecha}}` `{{link}}` `{{descuento}}` (el de hoy) `{{descuentos}}` (los días que
+  quedan, como renglones) `{{baja}}`. Remitente: `MAIL_CAMPANA_FROM` o `MAIL_RECUPERO_FROM`.
+- En la lista, cada comprador tiene un botón para **copiar su link** (para mandarlo por WhatsApp).
+- Probado: v68 en pglite (25 chequeos: dos corridas, quién entra a la lista, re-armar no cambia
+  códigos, ver con y sin mail, otro evento, sin tramo, apagado, pedido con/sin beneficio y la
+  llamada vieja de 9 parámetros, bajas, permisos), `scripts/probar-beneficio.mjs` (29: la cuenta,
+  el mail, el envío con Supabase y Resend simulados) y en navegador la página real de Año Nuevo
+  Colonia con `ver_beneficio`, WhatsApp y el pedido interceptados (otro mail no aplica; el correcto
+  baja $700 a $564; mensaje y pedido con el beneficio) y la pestaña con datos simulados. **No
+  probado contra la base real ni mandando un mail real.**
 
 ### Pedidos repetidos: que no se confirme dos veces la misma compra (sin migración)
 

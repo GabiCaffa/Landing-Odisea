@@ -21,6 +21,7 @@ import { useComisionTicketera, useTheme } from "@/contexts/ThemeContext";
 import { precioConComision } from "@/lib/siteSettings";
 import { buildPurchaseMessage } from "@/lib/purchaseMessage";
 import type { CarritoRecuperado } from "@/lib/recuperarCarrito";
+import { BeneficioVisto, descuentoBeneficio, fmtMomento, precioConBeneficio, verBeneficio } from "@/lib/beneficios";
 import { generarCodigoPedido, guardarPedidoLocal, prepararPedidoWeb, registrarPedidoWeb } from "@/lib/pedidosWeb";
 import { rastrear } from "@/lib/pixel";
 import { Moneda, fmtSimple } from "@/lib/moneda";
@@ -86,9 +87,56 @@ interface CompraEntradasProps {
    * el carrito abandonado en vez de crear otro pedido.
    */
   recuperado?: CarritoRecuperado | null;
+  /**
+   * El código del beneficio para los que ya compraron (v68), que viene en el
+   * link del mail (`?beneficio=…`). Se aplica sólo si el mail escrito es el del
+   * código y hoy hay un tramo vigente: lo decide la base (`ver_beneficio`).
+   */
+  beneficio?: string | null;
 }
 
 type Step = "auth-prompt" | "purchase";
+
+/** El cartel del beneficio (v68): qué descuento hay hoy y si ya se aplicó. */
+const AvisoBeneficio = ({ b, pct }: { b: BeneficioVisto; pct: number }) => {
+  const saludo = b.nombre ? `${b.nombre}, ` : "";
+  let texto: React.ReactNode;
+  if (b.porcentaje === null) {
+    texto = b.proximoPorcentaje
+      ? <>Tu beneficio de <b>{b.proximoPorcentaje}% OFF</b> arranca el {fmtMomento(b.proximoDesde)}.</>
+      : <>Este beneficio ya terminó. Igual podés comprar al precio de la web.</>;
+  } else if (pct > 0) {
+    texto = (
+      <>
+        <b>{saludo}ya tenés tu {pct}% OFF aplicado</b> por haber comprado antes. Vale hasta el {fmtMomento(b.hasta)}
+        {b.proximoPorcentaje ? `; después, ${b.proximoPorcentaje}% OFF` : ""}.
+      </>
+    );
+  } else if (b.coincide === false) {
+    texto = (
+      <>
+        <b>Tu {b.porcentaje}% OFF</b> se aplica comprando con el mismo mail con el que compraste antes (al que te
+        llegó el link).
+      </>
+    );
+  } else {
+    texto = (
+      <>
+        <b>{saludo}tenés {b.porcentaje}% OFF</b> por haber comprado antes. Poné el mail con el que compraste y se
+        aplica solo.
+      </>
+    );
+  }
+  return (
+    <div
+      className={`rounded-lg border px-3 py-2 text-xs ${
+        pct > 0 ? "border-celeste bg-celeste/15" : "border-celeste/40 bg-celeste/5"
+      }`}
+    >
+      <p>{texto}</p>
+    </div>
+  );
+};
 
 const CompraEntradas = ({
   modo = "modal",
@@ -104,6 +152,7 @@ const CompraEntradas = ({
   preseleccion,
   encima = false,
   recuperado = null,
+  beneficio = null,
 }: CompraEntradasProps) => {
   const { currentUser, events, register } = useAuth();
   // Moneda del evento (v48). Todo precio de esta pantalla, el total y el
@@ -247,6 +296,34 @@ const CompraEntradas = ({
     return () => window.clearInterval(id);
   }, [isOpen]);
 
+  /**
+   * El beneficio del link (v68). Se vuelve a preguntar cuando cambia el mail
+   * (medio segundo después de dejar de escribir) y cuando termina el tramo de
+   * hoy, así a la medianoche pasa solo del 30% al 20%.
+   */
+  const [benef, setBenef] = useState<BeneficioVisto | null>(null);
+  const [emailBenef, setEmailBenef] = useState("");
+  useEffect(() => {
+    const id = window.setTimeout(() => setEmailBenef(formData.email.trim().toLowerCase()), 500);
+    return () => window.clearTimeout(id);
+  }, [formData.email]);
+  const cambioTramo = [benef?.hasta, benef?.proximoDesde].filter(
+    (t): t is string => !!t && Date.parse(t) <= ahora
+  ).length;
+  useEffect(() => {
+    if (!isOpen || !beneficio || !eventId) {
+      setBenef(null);
+      return;
+    }
+    let vivo = true;
+    verBeneficio(beneficio, eventId, emailBenef).then((b) => {
+      if (vivo) setBenef(b);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [isOpen, beneficio, eventId, emailBenef, cambioTramo]);
+
   if (!isOpen) return null;
 
   const cerrar = () => onClose?.();
@@ -268,16 +345,23 @@ const CompraEntradas = ({
    * el total se recalculaba en dos lugares; con descuentos de por medio eso es
    * pedir que algún día muestren números distintos.
    */
+  // El beneficio del link (v68), si es del mail escrito y hoy vale.
+  const pctBeneficio = benef?.coincide && benef.porcentaje ? benef.porcentaje : 0;
   const lineas = tickets.map((t) => {
     const qty = quantities[t.name] ?? 0;
     const bruto = t.price * qty;
-    const d = qty > 0 ? mejorDescuento(promos, t.ticketTypeId, t.price, qty, ahora) : null;
+    const promo = qty > 0 ? mejorDescuento(promos, t.ticketTypeId, t.price, qty, ahora) : null;
+    // Beneficio y promo no se suman: gana el que más descuenta (como dos promos, v21).
+    const montoBeneficio = qty > 0 && pctBeneficio ? descuentoBeneficio(t.price, qty, comisionTicketera, pctBeneficio) : 0;
+    const usaBeneficio = montoBeneficio > (promo?.monto ?? 0);
+    const d = usaBeneficio ? null : promo;
     return {
       ticket: t,
       qty,
       bruto,
       descuento: d,
-      subtotal: bruto - (d?.monto ?? 0),
+      beneficio: usaBeneficio ? montoBeneficio : 0,
+      subtotal: bruto - (usaBeneficio ? montoBeneficio : (d?.monto ?? 0)),
       // Lo que costaría en una ticketera: el número tachado. Es COSMÉTICO
       // —no entra en el total ni en el mensaje de WhatsApp, que siguen
       // saliendo de `subtotal`— y se calcula por unidad y se multiplica (y no
@@ -289,7 +373,8 @@ const CompraEntradas = ({
   });
 
   const total = lineas.reduce((acc, l) => acc + l.subtotal, 0);
-  const ahorro = lineas.reduce((acc, l) => acc + (l.descuento?.monto ?? 0), 0);
+  const ahorro = lineas.reduce((acc, l) => acc + (l.descuento?.monto ?? 0) + l.beneficio, 0);
+  const usaBeneficio = lineas.some((l) => l.beneficio > 0);
   /** Lo que esta misma compra costaría en una ticketera. 0 si no hay
    *  comisión configurada, o sea si no hay que tachar nada. */
   const totalConComision =
@@ -340,6 +425,13 @@ const CompraEntradas = ({
           label: l.descuento!.promo.name,
           ticketName: l.ticket.name,
           monto: l.descuento!.monto,
+        })),
+      beneficios: lineas
+        .filter((l) => l.beneficio > 0)
+        .map((l) => ({
+          label: `${benef?.beneficio || "Beneficio"} ${pctBeneficio}%`,
+          ticketName: l.ticket.name,
+          monto: l.beneficio,
         })),
       total,
       currency: moneda,
@@ -404,6 +496,7 @@ const CompraEntradas = ({
             promoId: l.descuento?.promo.promoId ?? null,
           })),
         total,
+        beneficio: usaBeneficio ? beneficio : null,
       });
     }
     // Píxel de Meta: la compra se cierra por WhatsApp, así que no hay un
@@ -616,6 +709,9 @@ const CompraEntradas = ({
                 </button>
               </div>
             )}
+            {benef && (
+              <AvisoBeneficio b={benef} pct={pctBeneficio} />
+            )}
             {/* Banner usuario logueado */}
             {!currentUser && modo === "pagina" && (
               // Reemplaza al paso de autenticación que el modal muestra antes:
@@ -758,6 +854,11 @@ const CompraEntradas = ({
                         escribió el admin ("2x1") — nunca el mecanismo interno
                         ("cada 2, 1 al 100%"), que no le dice nada al cliente.
                       */}
+                      {pctBeneficio > 0 && (
+                        <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-celeste px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent-foreground">
+                          {pctBeneficio}% OFF · {plata(precioConBeneficio(ticket.price, comisionTicketera, pctBeneficio))} c/u
+                        </p>
+                      )}
                       {promosDe(ticket.ticketTypeId).map((p) => {
                         const l = lineas.find((x) => x.ticket.name === ticket.name);
                         const aplicada = l?.descuento?.promo.promoId === p.promoId;

@@ -52,6 +52,12 @@ export const MSG = {
    */
   promo: "PROMO:",
   /**
+   * Beneficio para los que ya compraron (v68): mismo formato que PROMO, una
+   * línea por tipo de entrada ("BENEFICIO: Compradores Navidad 30% en General
+   * (-$390)"). Como las promos, el subtotal de la línea ya viene descontado.
+   */
+  beneficio: "BENEFICIO:",
+  /**
    * Número de pedido (v40). Lo genera el sitio al tocar "Enviar" y con él
    * queda registrado el pedido "por confirmar"; el panel lo busca por acá para
    * actualizar ESE pedido en vez de cargar otra venta.
@@ -118,6 +124,8 @@ export interface PurchaseMessageInput {
   total: number;
   /** Promos de entrada aplicadas (v21). Vacío o ausente = ninguna. */
   promos?: PurchaseMessagePromo[];
+  /** Beneficio para los que ya compraron (v68), por tipo de entrada. */
+  beneficios?: PurchaseMessagePromo[];
   /** Cuenta de cobro del evento (v13). Sin cuenta, el mensaje la pide. */
   account?: PaymentAccount | null;
   /** Número del pedido registrado en la web (v40). Sin número no va la línea. */
@@ -145,6 +153,9 @@ export function buildPurchaseMessage(input: PurchaseMessageInput): string {
   // llega un número que no le cierra y parece un error del cliente.
   for (const p of input.promos ?? []) {
     msg += `${MSG.promo} ${p.label} en ${p.ticketName} (-${plata(p.monto)})\n`;
+  }
+  for (const b of input.beneficios ?? []) {
+    msg += `${MSG.beneficio} ${b.label} en ${b.ticketName} (-${plata(b.monto)})\n`;
   }
   msg += `\n${MSG.total} ${plata(input.total)}\n`;
   if (input.orderCode) {
@@ -228,6 +239,8 @@ export interface ParsedPurchase {
    * mano.
    */
   promoLines: ParsedPromoLine[];
+  /** Líneas "BENEFICIO:" (v68), tal cual, sin la etiqueta. */
+  beneficios: string[];
   /** Desglose legible ("2 General · 1 VIP"), para el campo Notas. */
   itemsSummary: string;
   /** Número de pedido de la web (v40), sin el "#". null en los mensajes viejos. */
@@ -464,6 +477,11 @@ export function parsePurchaseMessage(text: string): ParsePurchaseResult {
     .filter((l) => foldText(l).startsWith(wantPromo))
     .map((l) => l.slice(MSG.promo.length).trim())
     .filter(Boolean);
+  const wantBeneficio = foldText(MSG.beneficio);
+  const beneficios = lines
+    .filter((l) => foldText(l).startsWith(wantBeneficio))
+    .map((l) => l.slice(MSG.beneficio.length).trim())
+    .filter(Boolean);
   const promoLines: ParsedPromoLine[] = [];
   for (const p of promos) {
     const m = PROMO_LINE_RE.exec(p);
@@ -511,6 +529,7 @@ export function parsePurchaseMessage(text: string): ParsePurchaseResult {
       birthdayPromo,
       promos,
       promoLines,
+      beneficios,
       itemsSummary,
       orderCode,
       currency,

@@ -163,6 +163,7 @@ import BannersAdmin from "@/components/admin/BannersAdmin";
 import GaleriaAdmin from "@/components/admin/GaleriaAdmin";
 import VotacionAdmin from "@/components/admin/VotacionAdmin";
 import SorteosAdmin from "@/components/admin/SorteosAdmin";
+import BeneficiosAdmin from "@/components/admin/BeneficiosAdmin";
 import OrdenHomeEventos from "@/components/admin/OrdenHomeEventos";
 import FiestaFormModal from "@/components/admin/FiestaFormModal";
 import {
@@ -305,6 +306,7 @@ const Admin = () => {
       {activeTab === "gallery" && <GaleriaAdmin />}
       {activeTab === "voting" && <VotacionAdmin />}
       {activeTab === "raffles" && <SorteosAdmin />}
+      {activeTab === "benefits" && <BeneficiosAdmin />}
       {activeTab === "appearance" && <AppearanceAdmin />}
       {activeTab === "deliveries" && <DeliveriesAdmin irA={irA?.tab === "deliveries" ? irA : null} />}
       {activeTab === "history" && <HistoriaAdmin />}
